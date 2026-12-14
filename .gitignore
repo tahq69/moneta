@@ -1,0 +1,37 @@
+# Build output
+/bin/
+/tmp/
+web/dist/*
+!web/dist/.gitkeep
+
+# Local data: the database, backups, logs and secrets never go into git
+/data/
+*.db
+*.db-wal
+*.db-shm
+secret.key
+settings.json
+!testdata/**/*.db
+
+# Real bank statements must never be committed; fixtures live in testdata/ and are fake
+*.xls
+*.xlsx
+*.csv
+!testdata/**
+
+# Dependencies and caches
+node_modules/
+*.tsbuildinfo
+coverage/
+web/test-results/
+web/playwright-report/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json

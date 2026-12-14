@@ -1,0 +1,149 @@
+# Moneta: agent guide
+
+Moneta is a household budget app for Windows: one Go program (`moneta.exe`) that serves a JSON
+API and an embedded React UI on `127.0.0.1`, with a tray icon, an installer and in-app updates.
+Users are non-technical families (first ones in Latvia). Priorities: pay off debts, see where
+the money goes, plan savings.
+
+## Sources of truth
+
+- **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M12. Read the sections
+  a task touches before writing code (each milestone in §11 lists them). It is a living
+  document: when the build changes the plan, update the spec in the same change.
+- **[docs/progress.md](docs/progress.md)**: where the build is now (milestone checklist), the
+  decisions taken (incl. answers to the spec's §12 open questions) and known deviations. Read it at
+  the start of every session; update it when a task is done or a decision is made.
+- This file: how to work in the repo. Keep it current when conventions change.
+
+## Commands (go-task; run from the repo root)
+
+| Command | What |
+| --- | --- |
+| `task setup` | pnpm install + download Go modules and tools |
+| `task dev` | Go API with live reload on :8080 + Vite on :5173 → open http://localhost:5173 |
+| `task gen` | Regenerate `web/src/api/openapi.json` + `schema.d.ts` from the Go API. **Run after any API change** |
+| `task test` | `go test ./...` + Vitest |
+| `task lint` | go vet, golangci-lint, oxlint, tsc |
+| `task fmt` | gofumpt + goimports |
+| `task build` | `bin/moneta.exe` (GUI subsystem, UI embedded); `task build:console` keeps a console |
+| `task check` | Everything CI runs: generated types up to date, lint, test, build. **Must pass before a commit** |
+
+Single Go test: `go test ./internal/server -run TestHealth`. Single web test:
+`pnpm --dir web exec vitest run src/lib/format.test.ts`.
+
+Environment: Windows 11, PowerShell and Git Bash. Go and Task were installed with winget; a
+new shell may be needed for them to be on PATH (Go: `C:\Program Files\Go\bin`). Go dev tools
+(air, golangci-lint, later sqlc and goose) are pinned in `tools/go.mod` and run as
+`go tool -modfile=tools/go.mod <tool>`; add new ones with
+`go get -modfile=tools/go.mod -tool <pkg>@latest`. Never install them globally.
+
+## Layout
+
+```text
+cmd/moneta/          main: flags (--dev, --addr, --data-dir), `moneta openapi <file>`, server start
+internal/api/        Huma handlers, thin: validate → call service → respond. Register in api.Register
+internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA
+internal/service/    business logic (rules, matching, payoff, recurring, forecast …)   [to come]
+internal/importer/   statement and schedule parsers, pure functions, no database      [to come]
+internal/store/      sqlc queries + generated code                                     [to come]
+internal/migrations/ goose SQL files, embedded                                         [to come]
+internal/packs/      rule packs and import profiles as JSON data, embedded             [to come]
+internal/backup/ internal/update/ internal/whatsnew/                                    [to come]
+web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
+testdata/            fake statements and fake old-version databases                    [to come]
+tools/               separate Go module pinning dev tools
+docs/                spec.md, progress.md
+```
+
+Follow spec §9.1 for new packages. Packages marked "to come" are created by the milestone that
+needs them; don't make empty ones.
+
+## Rules that are never broken (spec §2)
+
+- **Money is integer cents** (`int64` in Go, `number` checked with `Number.isInteger` in TS).
+  Negative = money out. Never floats, never `cents / 100` outside the formatter.
+  Balance = `opening_balance + sum(amount - fee)`.
+- **Household isolation.** Every query filters by the current user's household. An object from
+  another household returns **404** (not 403). Every endpoint gets an isolation test.
+- **Traceable decisions.** Anything the app classifies records its source (`manual` | `rule` |
+  `auto_match` | `import`), the rule id, and `locked` for manual choices.
+- **Preview uses the same code path as the real run.** Implement the operation once with a
+  "dry run" switch; never a separate preview implementation.
+- **Manual choices win.** Rules and re-runs never touch locked rows.
+- **Imports are undoable** as a batch, including everything derived (transfers, mirrors, links).
+- **Updates never lose data.** Migrations are append-only (never edit a released migration),
+  run on start after a backup, and an older app refuses a newer schema.
+- **Privacy.** Real statements, databases, names, IBANs and amounts never go into git, tests,
+  docs, logs, commit messages or chat output. Fixtures are invented. `slog` lines never contain
+  personal data (no counterparties, descriptions, amounts, names).
+- **i18n.** Every UI string exists in both `web/src/locales/ru.json` and `en.json` (Russian
+  plurals `_one/_few/_many/_other`). API error messages are translated on the server from
+  `Accept-Language`. No hard-coded user-facing text in components or Go errors shown to users.
+- **Non-technical users.** No jargon in the UI; every error says what to do next.
+- **Phone first for daily tasks** (~390px wide): classify transactions, dashboard.
+
+## Backend conventions (Go)
+
+- Stdlib `net/http` + Huma v2 (`humago` adapter). Operation IDs are kebab-case
+  (`get-health`, `list-transactions`); paths live under `/api/`. The generated TS client depends
+  on these, so renaming one is an API change.
+- SQLite (`modernc.org/sqlite`, pure Go, WAL), **sqlc** for queries, **goose** for migrations.
+  No ORM. Use transactions for multi-row writes.
+- Errors: wrap with `fmt.Errorf("doing x: %w", err)`; map domain errors to HTTP in the api layer.
+- Importers and domain calculations (rules engine, payoff, recurring detection, forecast) are
+  pure functions with table-driven tests. Importers get golden-file tests over fake statements.
+- API tests: `httptest` + a temporary SQLite file per test with the real migrations.
+- Requests in tests use `httptest.NewRequestWithContext(t.Context(), …)` (noctx linter).
+- Formatting: gofumpt + goimports via `task fmt`; the linter config is `.golangci.yml`.
+
+## Frontend conventions (web/)
+
+- React 19, TypeScript 7 (native `tsc`), Vite 8, Tailwind CSS 4, shadcn/ui (`radix-nova`
+  style, lucide icons), TanStack Query, i18next, Vitest + Testing Library, oxlint. pnpm only.
+- Imports use the `@/` alias for `web/src`.
+- **API**: only through `@/api/client` (openapi-fetch) with types from `schema.d.ts`, generated by
+  `task gen`. Never hand-write API types. Don't edit `openapi.json` or `schema.d.ts` by hand.
+- **shadcn**: add components with `pnpm --dir web dlx shadcn@latest add <name>`; never edit the
+  files in `src/components/ui/`. Compose them in `src/components/`.
+- Theme tokens only (`bg-background`, `text-muted-foreground`, `text-positive`,
+  `text-negative`, `warning`); light and dark. Charts: palette `--series-1..8` in a fixed order
+  by entity, one y-axis, and every chart has a table view.
+- Money via `formatMoney(cents, lang)`, dates via `formatDate` (`@/lib/format`), locale from the
+  UI language (ru-RU / en-GB). Never a fixed locale, never `toFixed` on money.
+- Confirmations: AlertDialog, never `window.confirm`. Notifications: sonner toasts.
+- Pickers: native `<select>` on phones for short lists; categories use the wide combobox
+  (spec §6.4); months use a month-picker popover, never `<input type="month">`.
+- Page content is left-aligned next to the sidebar, max width about `max-w-6xl`.
+- Router: not chosen yet (spec suggests TanStack Router). Decide in M0 and record in progress.md.
+
+## How to work on a task
+
+1. Read `docs/progress.md`, then the spec sections for the task.
+2. If the spec is ambiguous or touches an open question (§12) not yet answered in progress.md,
+   ask the owner rather than guessing; if a sensible default exists, take it and record it in
+   progress.md as a decision ("assumed, confirm later").
+3. Domain logic: write the tests first (spec §11 lists tests to carry over per milestone).
+4. Implement in small vertical slices: migration → sqlc query → service → handler → `task gen`
+   → UI → strings in both locales.
+5. Run `task check`. Check screens at desktop and ~390px width, in light and dark.
+6. Update `docs/progress.md` (tick items, add decisions), and the spec or this file if the plan or a
+   convention changed.
+7. Commit only when asked. Branch first if on `main` once the repo has a remote. Conventional
+   commit messages (`feat(import): …`, `fix(rules): …`, `chore: …`).
+
+**Done means** (spec §11): backend tests for each behaviour incl. household isolation; `task
+check` passes; screens checked at desktop and phone width in both themes; every string in ru and
+en; this guide, the README and the spec updated where behaviour or plan changed.
+
+## Gotchas
+
+- `web/dist/.gitkeep` must exist for `//go:embed all:dist` to compile; `pnpm build` recreates
+  it after Vite empties the folder. Without a built UI the server answers 503 with a hint.
+- `go vet ./...` and the linter walk into `web/`, because `web/embed.go` is a Go package. Keep
+  other Go files out of `web/`.
+- openapi-typescript needs the TypeScript 5 compiler API, so `task gen` runs it pinned through
+  `pnpm dlx` with `typescript@5.9.3`; the app itself uses TypeScript 7. The same applies to any
+  other tool that imports `typescript` as a library.
+- gofumpt needs `module-path: moneta` (set in `.golangci.yml`) because the module path has no dot.
+- `-H=windowsgui` builds have no stdout: use `task build:console` or `--dev` to see logs.
+- Default ports: 47800 for the installed app, 8080 for `--dev` (Vite proxies `/api` to it), 5173 for Vite.

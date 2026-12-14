@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "Moneta",
+    "tagline": "Household budget",
+    "serverVersion": "Server version {{version}}",
+    "serverDown": "Cannot reach the server. Restart Moneta from the Start menu."
+  }
+}

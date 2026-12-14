@@ -1,0 +1,16 @@
+# Live reload for `task dev:api`.
+root = "."
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -o ./tmp/moneta.exe ./cmd/moneta"
+entrypoint = ["./tmp/moneta.exe", "--dev", "--data-dir", "./data"]
+include_ext = ["go", "sql", "json"]
+exclude_dir = ["web", "data", "tmp", "bin", "tools", "docs", "testdata", "installer", ".github"]
+delay = 300
+
+[log]
+time = false
+
+[misc]
+clean_on_exit = true

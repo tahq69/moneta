@@ -1,0 +1,92 @@
+# Moneta tasks. Run `task` to list them. Requires Go, Node and pnpm; Go dev
+# tools (air, golangci-lint) are pinned in tools/go.mod and run with `go tool`.
+version: "3"
+
+vars:
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  GOTOOL: go tool -modfile=tools/go.mod
+  LDFLAGS: -s -w -X main.version={{.VERSION}}
+
+tasks:
+  default:
+    cmds: [task --list]
+    silent: true
+
+  setup:
+    desc: Install web dependencies and download Go modules and tools
+    cmds:
+      - go mod download
+      - go mod download -modfile=tools/go.mod
+      - pnpm --dir web install
+
+  dev:
+    desc: Go API with live reload on :8080 + Vite on :5173 (open http://localhost:5173)
+    deps: [dev:api, dev:web]
+
+  dev:api:
+    desc: Go API only, live reload (air), data in ./data
+    cmds:
+      - "{{.GOTOOL}} air"
+
+  dev:web:
+    desc: Vite dev server only (forwards /api to :8080)
+    cmds:
+      - pnpm --dir web dev
+
+  gen:
+    desc: Regenerate the TypeScript API types from the Go server's OpenAPI document
+    cmds:
+      - go run ./cmd/moneta openapi web/src/api/openapi.json
+      # openapi-typescript needs the TypeScript 5 compiler API (TS 7 is native), so it runs pinned via dlx.
+      - pnpm dlx --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 openapi-typescript web/src/api/openapi.json -o web/src/api/schema.d.ts
+
+  gen:verify:
+    desc: Fail if the generated API types are out of date
+    cmds:
+      - task: gen
+      - git diff --exit-code -- web/src/api/openapi.json web/src/api/schema.d.ts
+
+  web:build:
+    desc: Build the React app into web/dist (embedded by the Go build)
+    cmds:
+      - pnpm --dir web build
+
+  build:
+    desc: Build bin/moneta.exe (Windows GUI program, UI embedded)
+    deps: [web:build]
+    cmds:
+      - go build -trimpath -ldflags "{{.LDFLAGS}} -H=windowsgui" -o bin/moneta.exe ./cmd/moneta
+
+  build:console:
+    desc: Build bin/moneta-console.exe (same, but with a console window for logs)
+    deps: [web:build]
+    cmds:
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/moneta-console.exe ./cmd/moneta
+
+  test:
+    desc: Go and web unit tests
+    cmds:
+      - go test ./...
+      - pnpm --dir web test
+
+  lint:
+    desc: go vet, golangci-lint, web lint and type check
+    cmds:
+      - go vet ./...
+      - "{{.GOTOOL}} golangci-lint run ./..."
+      - pnpm --dir web lint
+      - pnpm --dir web typecheck
+
+  fmt:
+    desc: Format Go code
+    cmds:
+      - "{{.GOTOOL}} golangci-lint fmt ./..."
+
+  check:
+    desc: Everything CI runs (generated types, lint, tests, build). Must pass before a commit.
+    cmds:
+      - task: gen:verify
+      - task: lint
+      - task: test
+      - task: build

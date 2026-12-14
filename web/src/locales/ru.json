@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "Moneta",
+    "tagline": "Семейный бюджет",
+    "serverVersion": "Версия сервера {{version}}",
+    "serverDown": "Нет связи с сервером. Перезапустите Moneta из меню «Пуск»."
+  }
+}
