@@ -421,7 +421,9 @@ theme: light/dark/system). Switching the language takes effect at once and is sa
 
 ### 6.3 Accounts
 
-A list grouped by person (and "shared") with balances. Create and edit with the fields from §4.1.
+A list grouped by person (and "shared") with balances; above it the sums (everyday money, savings, loans)
+and a filter by person. Under a person's heading the name leaves out the owner. Create and edit in a sheet
+with the fields from §4.1.
 The display name is shown live while editing. Archive and delete (delete only when the account
 has no rows). An account detail can link to its transactions and imports.
 

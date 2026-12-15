@@ -106,5 +106,155 @@
     "installing": "Please do not turn off the computer. This page opens again by itself when the update is ready.",
     "lateTitle": "The update takes longer than usual",
     "late": "Start Moneta from the Start menu. Your data is safe."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "back": "Back",
+    "continue": "Continue",
+    "skip": "Skip",
+    "undo": "Undo",
+    "nothingFound": "Nothing found"
+  },
+  "accounts": {
+    "add": "Add an account",
+    "newTitle": "New account",
+    "editTitle": "Account",
+    "empty": "No accounts yet",
+    "emptyHint": "Add the bank accounts, cards and cash your household uses.",
+    "everyday": "Money for every day",
+    "savings": "Savings",
+    "debt": "Loans",
+    "whose": "Whose accounts",
+    "everyone": "Everyone",
+    "shared": "Shared",
+    "archived": "Archived",
+    "owner": "Owner",
+    "type": "Type",
+    "bank": "Bank",
+    "bankChoose": "Choose a bank",
+    "bankOther": "Another bank",
+    "bankName": "Name of the bank",
+    "label": "Label",
+    "labelOptional": "Label (optional)",
+    "labelHint": "Only needed when two accounts look the same. For example: car.",
+    "taken": "You already have “{{name}}”. Add a label to tell them apart.",
+    "openingBalance": "Balance at the start",
+    "openingBalanceHint": "What was on the account before its first payment in Moneta. Not sure? Leave it empty: your first statement can fill it in.",
+    "openingDebt": "Amount owed at the start",
+    "openingDebtHint": "How much was left to pay before the first payment in Moneta.",
+    "amountInvalid": "Type an amount, for example {{example}}.",
+    "archive": "Archive",
+    "archiveHint": "An archived account leaves the lists and the totals. Its history stays.",
+    "restore": "Bring back",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteText": "It has no payments, so nothing else changes.",
+    "saved": "“{{name}}” is saved.",
+    "archivedNow": "“{{name}}” is archived.",
+    "restored": "“{{name}}” is back.",
+    "deleted": "“{{name}}” is deleted.",
+    "types": {
+      "checking": "Checking",
+      "card": "Card",
+      "savings": "Savings",
+      "investment": "Investment",
+      "cash": "Cash",
+      "loan": "Loan"
+    },
+    "sharedWith": {
+      "checking": "Shared",
+      "card": "Shared",
+      "savings": "Shared",
+      "investment": "Shared",
+      "cash": "Shared",
+      "loan": "Shared"
+    }
+  },
+  "people": {
+    "title": "People in your household",
+    "description": "Everyone here can own accounts. Only those with a login can open Moneta.",
+    "add": "Add a person",
+    "newTitle": "New person",
+    "you": "You",
+    "login": "Logs in as {{username}}",
+    "loginOff": "Login turned off",
+    "noLogin": "No login",
+    "accounts_one": "{{count}} account",
+    "accounts_other": "{{count}} accounts",
+    "name": "Name",
+    "nameHint": "It starts the names of their accounts.",
+    "canLogIn": "Can log in",
+    "canLogInHint": "Sees and changes the whole budget.",
+    "ownLogin": "You cannot turn off your own login.",
+    "newPassword": "New password (optional)",
+    "newPasswordHint": "Leave it empty to keep the password.",
+    "firstPasswordHint": "At least 8 characters. Tell it to them; they can change it later.",
+    "ownPassword": "You change your password under Profile.",
+    "usernameTaken": "Someone already uses this username. Choose another one.",
+    "remove": "Remove",
+    "removeTitle": "Remove {{name}}?",
+    "removeText": "They own no accounts, so nothing else changes.",
+    "removeBlocked": "To remove {{name}}, first give their accounts to someone else.",
+    "saved": "{{name}}: saved.",
+    "removed": "{{name}}: removed.",
+    "usernameHint": "For logging in. No spaces."
+  },
+  "file": {
+    "choose": "Choose a file",
+    "drop": "or drop it here",
+    "change": "Choose another file"
+  },
+  "wizard": {
+    "step": "Step {{step}} of {{count}}",
+    "finish": "Finish",
+    "language": {
+      "title": "Welcome to Moneta",
+      "text": "Your household budget, kept on this computer only. Which language do you prefer?"
+    },
+    "start": {
+      "title": "Is Moneta new to you?",
+      "text": "You can also bring your budget from another computer.",
+      "fresh": "Start a new budget",
+      "freshHint": "A few short questions.",
+      "restore": "Restore from a backup",
+      "restoreHint": "You have a backup file from Moneta."
+    },
+    "restore": {
+      "title": "Bring your budget back",
+      "text": "Choose the backup file you saved on the other computer.",
+      "file": "Backup file",
+      "submit": "Restore",
+      "doneTitle": "Your budget is back",
+      "doneText": "Log in with the same username and password as before."
+    },
+    "you": {
+      "title": "Tell us about you",
+      "text": "This creates your login."
+    },
+    "people": {
+      "title": "Who else is in your household?",
+      "text": "Add your partner and children. Accounts get an owner, and children do not need a login."
+    },
+    "banks": {
+      "title": "Which banks do you use?",
+      "text": "Moneta gets ready to read their statements.",
+      "otherHint": "Its first statement will need a little help from you: you will show where the dates and amounts are."
+    },
+    "accounts": {
+      "title": "Which accounts do you have?",
+      "text": "Tap the ones you have. You can also add them later, with your first statement.",
+      "suggestions": "Maybe you have",
+      "remove": "Remove {{name}}"
+    },
+    "done": {
+      "title": "Your budget is ready",
+      "text": "Next, give it something to work with.",
+      "import": "Import your first statement",
+      "importHint": "A file from your internet bank.",
+      "look": "Look around first",
+      "lookHint": "You can import any time from the menu."
+    }
   }
 }

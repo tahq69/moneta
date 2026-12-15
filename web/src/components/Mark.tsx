@@ -1,0 +1,52 @@
+import {
+  BanknoteIcon,
+  CreditCardIcon,
+  HandCoinsIcon,
+  LandmarkIcon,
+  type LucideIcon,
+  PiggyBankIcon,
+  TrendingUpIcon,
+  UsersIcon,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+
+import { type AccountType, type Person, personColor } from '@/lib/accounts'
+
+/** The round picture at the start of a line. It repeats what the line says, so screen readers skip it. */
+export function Mark({ color, children }: { color?: string; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary font-medium [&_svg]:size-5"
+      style={color ? { background: `color-mix(in srgb, ${color} 30%, transparent)` } : undefined}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** The first letter in the person's colour; "shared" gets people without a colour. */
+export function PersonMark({ person }: { person: Pick<Person, 'id' | 'name'> | 'shared' }) {
+  if (person === 'shared') {
+    return (
+      <Mark>
+        <UsersIcon strokeWidth={1.5} />
+      </Mark>
+    )
+  }
+  return <Mark color={personColor(person.id)}>{[...person.name.trim()][0]?.toUpperCase()}</Mark>
+}
+
+const ICONS: Record<AccountType, LucideIcon> = {
+  checking: LandmarkIcon,
+  card: CreditCardIcon,
+  savings: PiggyBankIcon,
+  investment: TrendingUpIcon,
+  cash: BanknoteIcon,
+  loan: HandCoinsIcon,
+}
+
+export function AccountIcon({ type }: { type: AccountType }) {
+  const Icon = ICONS[type]
+  return <Icon aria-hidden strokeWidth={1.5} />
+}

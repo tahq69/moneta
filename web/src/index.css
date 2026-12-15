@@ -62,6 +62,13 @@
     initial-value: #2fc4cf;
 }
 
+/* How far the colour of a TogglePill has spread. Only a registered variable can be animated by itself. */
+@property --spread {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+}
+
 /* The jobs of the colours in palette.css. theme.test.ts checks that text stays readable on the light in
    every colour it can take, and that no colour here comes from outside the palette. */
 :root {
@@ -275,6 +282,29 @@ body::-webkit-scrollbar-track {
   }
 }
 
+/* The pages of a wizard: one slides out, the next follows from the other side, its parts one after another.
+   --way is 1 on the way on and -1 on the way back; --order says whose turn it is. */
+.step-in {
+  animation: step-in 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--order) * 50ms) backwards;
+}
+.step-out {
+  animation: step-out 140ms ease-in forwards;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--way) * 4rem) 0;
+    filter: blur(0.5rem);
+  }
+}
+@keyframes step-out {
+  to {
+    opacity: 0;
+    translate: calc(var(--way) * -2.5rem) 0;
+    filter: blur(0.375rem);
+  }
+}
+
 /* "Transparency effects" turned off in Windows: solid surfaces and no light, which is also faster. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
@@ -298,5 +328,9 @@ body::-webkit-scrollbar-track {
 @media (prefers-reduced-motion: reduce) {
   html {
     transition: none;
+  }
+  .step-in,
+  .step-out {
+    animation: none;
   }
 }

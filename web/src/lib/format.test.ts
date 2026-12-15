@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatMoney } from './format'
+import { formatAmount, formatDate, formatDateTime, formatMoney, parseAmount } from './format'
 
 // Intl uses narrow no-break spaces in some locales; normalize for readable asserts.
 const plain = (s: string) => s.replace(/[  ]/g, ' ')
@@ -32,5 +32,29 @@ describe('formatDateTime', () => {
   it('shows the time on this device', () => {
     const local = new Date(2026, 2, 5, 14, 30).toISOString()
     expect(formatDateTime(local, 'en')).toBe('5 Mar 2026, 14:30')
+  })
+})
+
+describe('parseAmount', () => {
+  it.each([
+    ['1234,56', 123456],
+    ['1 234,56 €', 123456],
+    ['€1,234.56', 123456],
+    ['1.234.567,8', 123456780],
+    ['1,234', 123400],
+    ['12.5', 1250],
+    ['0,07', 7],
+    ['−20', -2000],
+    ['-0', 0],
+  ])('reads %s', (text, cents) => {
+    expect(parseAmount(text)).toBe(cents)
+  })
+
+  it.each(['', 'abc', '1,2,3', '12.345,6,7', '1.2345', '--5', '99999999999999999'])('refuses "%s"', (text) => {
+    expect(parseAmount(text)).toBeUndefined()
+  })
+
+  it.each(['en', 'lv', 'ru'])('reads back what formatAmount writes in %s', (language) => {
+    for (const cents of [0, 5, -999, 123456789]) expect(parseAmount(formatAmount(cents, language))).toBe(cents)
   })
 })

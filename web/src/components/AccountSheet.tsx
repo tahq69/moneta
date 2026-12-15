@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { FormSheet, SheetForm } from '@/components/FormSheet'
+import { AccountIcon, Mark } from '@/components/Mark'
+import { MoneyField } from '@/components/MoneyField'
+import { SelectField } from '@/components/SelectField'
+import { TextField } from '@/components/TextField'
+import { Button } from '@/components/ui/button'
+import {
+  type Account,
+  ACCOUNT_TYPES,
+  type AccountFields,
+  accountName,
+  BANKS,
+  type Person,
+  personColor,
+} from '@/lib/accounts'
+
+const OTHER = 'other' // the choice in the list of banks, never the name of a bank
+
+type Props = {
+  people: Person[]
+  /** All accounts of the household: names must differ. */
+  accounts: Account[]
+  /** The account to change. Without it the sheet makes a new one. */
+  account?: Account
+  onSave: (fields: AccountFields) => Promise<unknown>
+  onArchive?: (account: Account) => void
+  onDelete?: (account: Account) => void
+}
+
+/** Makes or changes an account. Its name is put together from the choices and shown while they change. */
+export function AccountSheet({ open, onClose, ...form }: Props & { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <FormSheet open={open} onClose={onClose} title={t(form.account ? 'accounts.editTitle' : 'accounts.newTitle')}>
+      <AccountForm {...form} />
+    </FormSheet>
+  )
+}
+
+function AccountForm({ people, accounts, account, onSave, onArchive, onDelete }: Props) {
+  const { t } = useTranslation()
+  const [owner, setOwner] = useState(account?.owner ?? people.find((p) => p.you)?.id ?? 'shared')
+  const [type, setType] = useState(account?.type ?? 'checking')
+  const [bank, setBank] = useState(account?.bank || undefined)
+  const [otherBank, setOtherBank] = useState('')
+  const [label, setLabel] = useState(account?.label ?? '')
+  // A loan is typed as the amount owed, without a minus.
+  const [amount, setAmount] = useState<number | undefined>(
+    account?.type === 'loan' ? -account.openingBalance : (account?.openingBalance ?? 0),
+  )
+  const [tried, setTried] = useState(false)
+
+  const banks = [...new Set([...BANKS, ...accounts.map((a) => a.bank).filter(Boolean)])]
+  const bankName = type === 'cash' ? '' : ((bank === OTHER ? otherBank : bank) ?? '').trim()
+  const fields = { owner, type, bank: bankName, label: label.trim() }
+  const name = accountName(fields, people, t)
+  const taken = accounts.some((a) => {
+    return a.id !== account?.id && accountName(a, people, t).toLowerCase() === name.toLowerCase()
+  })
+  const isLoan = type === 'loan'
+
+  async function save() {
+    setTried(true)
+    if (taken || amount === undefined || (type !== 'cash' && !bankName)) return
+    await onSave({ ...fields, openingBalance: isLoan && amount ? -amount : amount })
+  }
+
+  return (
+    <SheetForm
+      onSubmit={save}
+      submit={t('common.save')}
+      more={
+        account &&
+        onArchive && (
+          <div className="mt-8">
+            <p className="text-sm text-muted-foreground">{t('accounts.archiveHint')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" onClick={() => onArchive(account)}>
+                {t(account.archived ? 'accounts.restore' : 'accounts.archive')}
+              </Button>
+              {onDelete && !account.hasPayments && (
+                <ConfirmDialog
+                  title={t('accounts.deleteTitle', { name: accountName(account, people, t) })}
+                  text={t('accounts.deleteText')}
+                  action={t('accounts.delete')}
+                  onConfirm={() => onDelete(account)}
+                >
+                  <Button type="button" variant="destructive">
+                    {t('accounts.delete')}
+                  </Button>
+                </ConfirmDialog>
+              )}
+            </div>
+          </div>
+        )
+      }
+    >
+      <p aria-live="polite" className="flex min-h-14 items-center gap-4 text-lg font-medium">
+        <Mark color={owner === 'shared' ? undefined : personColor(owner)}>
+          <AccountIcon type={type} />
+        </Mark>
+        <span className="min-w-0 wrap-break-word">{name}</span>
+      </p>
+      <SelectField
+        label={t('accounts.owner')}
+        options={[
+          ...people.map((p) => ({ value: p.id as number | 'shared', label: p.name })),
+          { value: 'shared', label: t('accounts.shared') },
+        ]}
+        value={owner}
+        onValueChange={setOwner}
+      />
+      <SelectField
+        label={t('accounts.type')}
+        options={ACCOUNT_TYPES.map((value) => ({
+          value,
+          label: t(`accounts.types.${value}`),
+          icon: <AccountIcon type={value} />,
+        }))}
+        value={type}
+        onValueChange={setType}
+      />
+      {type !== 'cash' && (
+        <SelectField
+          label={t('accounts.bank')}
+          placeholder={t('accounts.bankChoose')}
+          error={tried && !bank ? t('accounts.bankChoose') : undefined}
+          options={[...banks.map((b) => ({ value: b, label: b })), { value: OTHER, label: t('accounts.bankOther') }]}
+          value={bank}
+          onValueChange={setBank}
+        />
+      )}
+      {type !== 'cash' && bank === OTHER && (
+        <TextField label={t('accounts.bankName')} maxLength={40} value={otherBank} onValueChange={setOtherBank} />
+      )}
+      <TextField
+        label={t(taken ? 'accounts.label' : 'accounts.labelOptional')}
+        hint={t('accounts.labelHint')}
+        error={taken ? t('accounts.taken', { name }) : undefined}
+        required={false}
+        maxLength={30}
+        autoComplete="off"
+        value={label}
+        onValueChange={setLabel}
+      />
+      <MoneyField
+        label={t(isLoan ? 'accounts.openingDebt' : 'accounts.openingBalance')}
+        hint={t(isLoan ? 'accounts.openingDebtHint' : 'accounts.openingBalanceHint')}
+        value={amount}
+        onValueChange={setAmount}
+      />
+    </SheetForm>
+  )
+}

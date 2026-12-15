@@ -15,7 +15,10 @@ const stories = (theme: 'light' | 'dark') => ({
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright({ launchOptions: { channel: 'msedge' } }), // part of Windows
+      provider: playwright({
+        launchOptions: { channel: 'msedge' }, // part of Windows
+        contextOptions: { reducedMotion: 'reduce' }, // axe must not judge a page that is still fading in
+      }),
       instances: [{ browser: 'chromium' as const }],
     },
   },

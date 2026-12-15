@@ -106,5 +106,156 @@
     "installing": "Lūdzu, neizslēdziet datoru. Šī lapa atvērsies pati, kad atjauninājums būs gatavs.",
     "lateTitle": "Atjaunināšana ilgst ilgāk nekā parasti",
     "late": "Palaidiet Moneta no sākuma izvēlnes. Jūsu dati ir drošībā."
+  },
+  "common": {
+    "cancel": "Atcelt",
+    "close": "Aizvērt",
+    "save": "Saglabāt",
+    "back": "Atpakaļ",
+    "continue": "Turpināt",
+    "skip": "Izlaist",
+    "undo": "Atsaukt",
+    "nothingFound": "Nekas nav atrasts"
+  },
+  "accounts": {
+    "add": "Pievienot kontu",
+    "newTitle": "Jauns konts",
+    "editTitle": "Konts",
+    "empty": "Vēl nav neviena konta",
+    "emptyHint": "Pievienojiet bankas kontus, kartes un skaidro naudu, ko izmanto jūsu ģimene.",
+    "everyday": "Nauda ikdienai",
+    "savings": "Uzkrājumi",
+    "debt": "Aizdevumi",
+    "whose": "Kuru konti",
+    "everyone": "Visi",
+    "shared": "Kopīgi",
+    "archived": "Arhīvs",
+    "owner": "Īpašnieks",
+    "type": "Veids",
+    "bank": "Banka",
+    "bankChoose": "Izvēlieties banku",
+    "bankOther": "Cita banka",
+    "bankName": "Bankas nosaukums",
+    "label": "Piezīme",
+    "labelOptional": "Piezīme (nav obligāta)",
+    "labelHint": "Vajadzīga tikai tad, ja divi konti izskatās vienādi. Piemēram: auto.",
+    "taken": "Jums jau ir “{{name}}”. Pievienojiet piezīmi, lai tos atšķirtu.",
+    "openingBalance": "Sākuma atlikums",
+    "openingBalanceHint": "Cik kontā bija pirms pirmā maksājuma Moneta. Nezināt? Atstājiet tukšu: to var aizpildīt pirmais konta izraksts.",
+    "openingDebt": "Sākuma parāds",
+    "openingDebtHint": "Cik bija jāatmaksā pirms pirmā maksājuma Moneta.",
+    "amountInvalid": "Ierakstiet summu, piemēram, {{example}}.",
+    "archive": "Arhivēt",
+    "archiveHint": "Arhivēts konts vairs nav redzams sarakstos un kopsummās. Tā vēsture paliek.",
+    "restore": "Atjaunot",
+    "delete": "Dzēst",
+    "deleteTitle": "Dzēst “{{name}}”?",
+    "deleteText": "Tajā nav maksājumu, tāpēc nekas cits nemainīsies.",
+    "saved": "“{{name}}” ir saglabāts.",
+    "archivedNow": "“{{name}}” ir arhivēts.",
+    "restored": "“{{name}}” ir atjaunots.",
+    "deleted": "“{{name}}” ir dzēsts.",
+    "types": {
+      "checking": "Norēķinu konts",
+      "card": "Karte",
+      "savings": "Krājkonts",
+      "investment": "Ieguldījumu konts",
+      "cash": "Skaidra nauda",
+      "loan": "Aizdevums"
+    },
+    "sharedWith": {
+      "checking": "Kopīgs",
+      "card": "Kopīga",
+      "savings": "Kopīgs",
+      "investment": "Kopīgs",
+      "cash": "Kopīga",
+      "loan": "Kopīgs"
+    }
+  },
+  "people": {
+    "title": "Cilvēki jūsu ģimenē",
+    "description": "Ikvienam šeit var būt savi konti. Moneta var atvērt tikai tie, kam ir lietotājvārds.",
+    "add": "Pievienot cilvēku",
+    "newTitle": "Jauns cilvēks",
+    "you": "Jūs",
+    "login": "Lietotājvārds: {{username}}",
+    "loginOff": "Pieslēgšanās izslēgta",
+    "noLogin": "Nepieslēdzas",
+    "accounts_zero": "{{count}} kontu",
+    "accounts_one": "{{count}} konts",
+    "accounts_other": "{{count}} konti",
+    "name": "Vārds",
+    "nameHint": "Ar to sākas šī cilvēka kontu nosaukumi.",
+    "canLogIn": "Var pieslēgties",
+    "canLogInHint": "Redz un maina visu budžetu.",
+    "ownLogin": "Savu pieslēgšanos izslēgt nevar.",
+    "newPassword": "Jauna parole (nav obligāta)",
+    "newPasswordHint": "Atstājiet tukšu, ja parole nemainās.",
+    "firstPasswordHint": "Vismaz 8 rakstzīmes. Pasakiet to šim cilvēkam; vēlāk to var nomainīt.",
+    "ownPassword": "Savu paroli varat mainīt sadaļā “Profils”.",
+    "usernameTaken": "Šāds lietotājvārds jau ir. Izvēlieties citu.",
+    "remove": "Noņemt",
+    "removeTitle": "Noņemt: {{name}}?",
+    "removeText": "Šim cilvēkam nav kontu, tāpēc nekas cits nemainīsies.",
+    "removeBlocked": "Lai noņemtu ({{name}}), vispirms nododiet šī cilvēka kontus kādam citam.",
+    "saved": "{{name}}: saglabāts.",
+    "removed": "{{name}}: noņemts.",
+    "usernameHint": "Lai pieslēgtos. Bez atstarpēm."
+  },
+  "file": {
+    "choose": "Izvēlēties failu",
+    "drop": "vai ievelciet to šeit",
+    "change": "Izvēlēties citu failu"
+  },
+  "wizard": {
+    "step": "{{step}}. solis no {{count}}",
+    "finish": "Pabeigt",
+    "language": {
+      "title": "Laipni lūdzam Moneta",
+      "text": "Jūsu ģimenes budžets, kas glabājas tikai šajā datorā. Kuru valodu izvēlaties?"
+    },
+    "start": {
+      "title": "Vai sākat no jauna?",
+      "text": "Varat arī pārnest budžetu no cita datora.",
+      "fresh": "Sākt jaunu budžetu",
+      "freshHint": "Daži īsi jautājumi.",
+      "restore": "Atjaunot no rezerves kopijas",
+      "restoreHint": "Jums ir Moneta rezerves kopijas fails."
+    },
+    "restore": {
+      "title": "Atgūstiet savu budžetu",
+      "text": "Izvēlieties rezerves kopijas failu, ko saglabājāt citā datorā.",
+      "file": "Rezerves kopijas fails",
+      "submit": "Atjaunot",
+      "doneTitle": "Jūsu budžets ir atgūts",
+      "doneText": "Pieslēdzieties ar to pašu lietotājvārdu un paroli, ko iepriekš."
+    },
+    "you": {
+      "title": "Pastāstiet par sevi",
+      "text": "Tā tiks izveidots jūsu lietotājs."
+    },
+    "people": {
+      "title": "Kas vēl ir jūsu ģimenē?",
+      "text": "Pievienojiet partneri un bērnus. Katram kontam būs īpašnieks, un bērniem nav jāpieslēdzas."
+    },
+    "banks": {
+      "title": "Kuras bankas izmantojat?",
+      "text": "Moneta sagatavosies lasīt to izrakstus.",
+      "otherHint": "Pirmajam izrakstam vajadzēs jūsu palīdzību: parādīsiet, kur ir datumi un summas."
+    },
+    "accounts": {
+      "title": "Kādi konti jums ir?",
+      "text": "Pieskarieties tiem, kas jums ir. Tos var pievienot arī vēlāk kopā ar pirmo izrakstu.",
+      "suggestions": "Varbūt jums ir",
+      "remove": "Noņemt: {{name}}"
+    },
+    "done": {
+      "title": "Jūsu budžets ir gatavs",
+      "text": "Tagad iedodiet tam, ar ko strādāt.",
+      "import": "Ielādēt pirmo izrakstu",
+      "importHint": "Fails no jūsu internetbankas.",
+      "look": "Vispirms apskatīties",
+      "lookHint": "Ielādēt var jebkurā laikā no izvēlnes."
+    }
   }
 }

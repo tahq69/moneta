@@ -27,3 +27,22 @@ export function formatDate(isoDate: string, language: string): string {
 export function formatDateTime(isoTime: string, language: string): string {
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(isoTime))
 }
+
+/** An amount as people type it into a field: no currency sign, no groups ("1234,56"). */
+export function formatAmount(cents: number, language: string): string {
+  return new Intl.NumberFormat(localeFor(language), { minimumFractionDigits: 2, useGrouping: false }).format(cents / 100)
+}
+
+/**
+ * Reads a typed or pasted amount as cents: "1 234,56", "€1,234.5", "−20". Undefined if it is not an amount.
+ * A point or a comma before one or two last digits starts the cents; before three it groups thousands.
+ */
+export function parseAmount(text: string): number | undefined {
+  const plain = text.replace(/[\s€]/g, '').replace(/^[−–]/, '-')
+  const match = /^(-?)(\d+|\d{1,3}(?:([.,'])\d{3})(?:\3\d{3})*)(?:[.,](\d{1,2}))?$/.exec(plain)
+  if (!match) return undefined
+  const [, minus, whole, , cents = ''] = match
+  const value = Number(whole.replace(/\D/g, '') + cents.padEnd(2, '0'))
+  if (!Number.isSafeInteger(value)) return undefined
+  return minus && value ? -value : value
+}

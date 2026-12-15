@@ -25,3 +25,6 @@ export const Filled = meta.story({ args: { value: 'Everyday account' } })
 export const WithHint = meta.story({ args: { hint: 'Only your household sees this name.' } })
 export const Password = meta.story({ args: { label: 'Password', type: 'password', value: 'a good password' } })
 export const Disabled = meta.story({ args: { value: 'Everyday account', disabled: true } })
+export const WithProblem = meta.story({
+  args: { value: 'anna', hint: 'You will use it to log in.', error: 'Someone already uses this username.' },
+})

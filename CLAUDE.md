@@ -156,7 +156,11 @@ needs them; don't make empty ones.
 - Router: TanStack Router, routes in code in `src/router.tsx`; `staticData.title` is the i18n key
   of the header title. `App.tsx` shows the first run or the login instead of the router.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
-- Forms: `TextField`, `FormError`, `SubmitButton`.
+- Forms: `TextField`, `MoneyField` (cents), `SelectField` (short lists), `SwitchField`, `FileField`, `FormError`,
+  `SubmitButton`. Creating and changing a thing happens in a `FormSheet` with a `SheetForm`; `ConfirmDialog` asks
+  before deleting. Lists are made of `ListRow`. Names of accounts come only from `@/lib/accounts`.
+- Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
+  the invented family of `.storybook/fakeHousehold.ts`. Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,
   error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.
   - `X.stories.tsx` sits next to `X.tsx`; for the generated shadcn files it is in `src/stories/ui/`.
@@ -166,6 +170,8 @@ needs them; don't make empty ones.
   - Stories that call the API or open dialogs get `docs: { story: { inline: false, height } }`.
   - Every story is also a test: it must render, pass its `play` and have no accessibility problems,
     in light and dark. One story file: `pnpm --dir web exec vitest run src/pages/LoginPage.stories.tsx`.
+  - Stories run with reduced motion in tests. Give every animation a `prefers-reduced-motion` answer, so people who
+    turned animations off, and the tests, see the result at once.
   - Data is invented, like everywhere (see Privacy).
 
 ## How to work on a task
@@ -211,6 +217,8 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
 - Updates are off in every build without a repository (`REPOSITORY`), so also in `task dev`.
 - The shadcn combobox has no names for screen readers on its arrow and its popup: use `showTrigger={false}`
   with your own named `ComboboxTrigger`, and `aria-label` on `ComboboxContent` (see its stories).
+- Lists that open inside a sheet must be inside its element (`useSheetElement`, done in `SelectField`): the dialog
+  blocks everything outside.
 - Storybook reads props with `react-docgen`, because its own reader needs the TypeScript 6 compiler API.
 - Default ports: 47800 for the installed app, 8080 for `--dev` (Vite proxies `/api` to it), 5173 for Vite,
   6006 for Storybook.

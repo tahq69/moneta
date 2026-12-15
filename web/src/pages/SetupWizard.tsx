@@ -1,0 +1,456 @@
+import { ChevronRightIcon, CompassIcon, FileDownIcon, HistoryIcon, PlusIcon, SproutIcon, XIcon } from 'lucide-react'
+import { type FormEvent, type ReactNode, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { AccountSheet } from '@/components/AccountSheet'
+import { FileField } from '@/components/FileField'
+import { FormError } from '@/components/FormError'
+import { ListRow } from '@/components/ListRow'
+import { AccountIcon, Mark } from '@/components/Mark'
+import { PeopleEditor } from '@/components/PeopleEditor'
+import { SubmitButton } from '@/components/SubmitButton'
+import { TextField } from '@/components/TextField'
+import { TogglePill } from '@/components/TogglePill'
+import { WizardFrame } from '@/components/WizardFrame'
+import { Button } from '@/components/ui/button'
+import { FieldGroup } from '@/components/ui/field'
+import { type Account, type AccountFields, accountName, BANKS, type Person, type PersonFields } from '@/lib/accounts'
+import { type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/i18n'
+import { reducedMotion } from '@/lib/motion'
+
+const STEPS = ['language', 'start', 'you', 'people', 'banks', 'accounts'] as const
+type Step = (typeof STEPS)[number] | 'restore' | 'restored' | 'done'
+
+const TINTS: Partial<Record<Step, string>> = {
+  start: 'var(--series-7)',
+  restore: 'var(--series-7)',
+  you: 'var(--series-1)',
+  people: 'var(--series-5)',
+  banks: 'var(--series-3)',
+  accounts: 'var(--series-4)',
+  done: 'var(--series-6)',
+  restored: 'var(--series-6)',
+}
+
+const LEAVE = 140 // ms that a page takes to slide out, as long as .step-out in index.css
+
+const ME = 1 // the id of the first person until everything is saved
+
+export type Answers = {
+  householdName: string
+  me: { name: string; username: string; password: string }
+  /** Without the first person. */
+  people: (Person & { password: string })[]
+  banks: string[]
+  accounts: Account[]
+}
+
+const nothing: Answers = {
+  householdName: '',
+  me: { name: '', username: '', password: '' },
+  people: [],
+  banks: [],
+  accounts: [],
+}
+
+type Props = {
+  /** Writes everything at once; until then nothing is saved (docs/spec.md §3.1). */
+  onFinish: (answers: Answers) => Promise<unknown>
+  onRestore: (file: File) => Promise<unknown>
+  onOpen: (page: '/' | '/import') => void
+  /** For the stories: where to start and what is already filled in. */
+  at?: Step
+  answers?: Partial<Answers>
+}
+
+// The first run. Designed in Storybook (Pages/First-run wizard); when its API exists in M1, it takes
+// the place of SetupPage. The step with the starter rules joins in M4.
+export function SetupWizard({ onFinish, onRestore, onOpen, at = 'language', answers: start }: Props) {
+  const { t } = useTranslation()
+  const [{ step, way, leaving }, setPage] = useState<{ step: Step; way?: 1 | -1; leaving: boolean }>({
+    step: at,
+    leaving: false,
+  })
+  const [answers, setAnswers] = useState<Answers>({ ...nothing, ...start })
+  const change = (next: Partial<Answers>) => setAnswers((old) => ({ ...old, ...next }))
+  const everyone: Person[] = [
+    { id: ME, name: answers.me.name, username: answers.me.username, active: true, you: true },
+    ...answers.people,
+  ]
+
+  function show(next: Step, way: 1 | -1 = 1) {
+    if (reducedMotion()) return setPage({ step: next, way, leaving: false })
+    setPage((old) => ({ ...old, way, leaving: true }))
+    setTimeout(() => setPage({ step: next, way, leaving: false }), LEAVE)
+  }
+
+  // Restoring belongs to the question "new or restore"; the last pages come after all steps.
+  const index = STEPS.findIndex((s) => s === (step === 'restore' ? 'start' : step))
+  const number = index < 0 ? STEPS.length + 1 : index + 1
+  const go = (by: 1 | -1) => show(STEPS[index + by], by)
+  const nav = { onBack: () => go(-1), onNext: () => go(1) }
+  const part = { answers, everyone, change, ...nav }
+  const texts = step === 'restored' ? ['wizard.restore.doneTitle', 'wizard.restore.doneText'] : [`wizard.${step}.title`, `wizard.${step}.text`]
+
+  return (
+    <WizardFrame
+      page={step}
+      way={way}
+      leaving={leaving}
+      title={t(texts[0])}
+      text={t(texts[1])}
+      step={number}
+      count={STEPS.length}
+      tint={TINTS[step]}
+      languages={step !== 'language'}
+    >
+      {step === 'language' && <LanguageStep onNext={nav.onNext} />}
+      {step === 'start' && <StartStep {...nav} onRestore={() => show('restore')} />}
+      {step === 'restore' && (
+        <RestoreStep onBack={() => show('start', -1)} onRestore={(file) => onRestore(file).then(() => show('restored'))} />
+      )}
+      {step === 'restored' && <Button onClick={() => onOpen('/')}>{t('login.submit')}</Button>}
+      {step === 'you' && <YouStep {...part} />}
+      {step === 'people' && <PeopleStep {...part} />}
+      {step === 'banks' && <BanksStep {...part} />}
+      {step === 'accounts' && <AccountsStep {...part} onNext={() => onFinish(answers).then(() => show('done'))} />}
+      {step === 'done' && (
+        <>
+          <Choice icon={<FileDownIcon />} name="done.import" hint="done.importHint" onClick={() => onOpen('/import')} />
+          <Choice icon={<CompassIcon />} name="done.look" hint="done.lookHint" onClick={() => onOpen('/')} />
+        </>
+      )}
+    </WizardFrame>
+  )
+}
+
+type StepProps = {
+  answers: Answers
+  everyone: Person[]
+  change: (next: Partial<Answers>) => void
+  onBack: () => void
+  onNext: () => unknown
+}
+
+/** The answer of a step with its buttons. Saving may take a while or fail: then it says so. */
+function StepForm({
+  onBack,
+  onNext,
+  submit,
+  ready = true,
+  children,
+}: {
+  onBack?: () => void
+  onNext: () => unknown
+  submit?: string
+  /** Nothing to send yet: the button comes later. */
+  ready?: boolean
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string>()
+
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    setPending(true)
+    setError(undefined)
+    try {
+      await onNext()
+    } catch (problem) {
+      setError((problem as Error).message)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void send(e)} className="flex flex-col gap-8">
+      {children}
+      <FormError message={error} />
+      <div className="flex flex-wrap justify-between gap-2">
+        {onBack && (
+          <Button type="button" variant="ghost" className="-ml-3" onClick={onBack}>
+            {t('common.back')}
+          </Button>
+        )}
+        {ready && (
+          <SubmitButton pending={pending} className="ml-auto">
+            {submit ?? t('common.continue')}
+          </SubmitButton>
+        )}
+      </div>
+    </form>
+  )
+}
+
+/** One of two ways to go on. */
+function Choice({ icon, name, hint, onClick }: { icon: ReactNode; name: string; hint: string; onClick: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <ListRow
+      mark={<Mark>{icon}</Mark>}
+      title={<span className="text-lg font-medium">{t(`wizard.${name}`)}</span>}
+      detail={t(`wizard.${hint}`)}
+      end={<ChevronRightIcon aria-hidden className="size-5" />}
+      onClick={onClick}
+    />
+  )
+}
+
+function LanguageStep({ onNext }: { onNext: () => void }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <StepForm onNext={onNext}>
+      <div role="group" aria-label={t('preferences.language')} className="flex flex-col gap-2">
+        {LANGUAGES.map((language: Language) => (
+          <TogglePill
+            key={language}
+            quiet
+            lang={language}
+            pressed={i18n.language === language}
+            className="h-14! justify-start text-lg"
+            onClick={() => setLanguage(language)}
+          >
+            {LANGUAGE_NAMES[language]}
+          </TogglePill>
+        ))}
+      </div>
+    </StepForm>
+  )
+}
+
+function StartStep({ onBack, onNext, onRestore }: { onBack: () => void; onNext: () => void; onRestore: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Choice icon={<SproutIcon />} name="start.fresh" hint="start.freshHint" onClick={onNext} />
+      <Choice icon={<HistoryIcon />} name="start.restore" hint="start.restoreHint" onClick={onRestore} />
+      <Button variant="ghost" className="mt-8 -ml-3" onClick={onBack}>
+        {t('common.back')}
+      </Button>
+    </>
+  )
+}
+
+function RestoreStep({ onBack, onRestore }: { onBack: () => void; onRestore: (file: File) => Promise<unknown> }) {
+  const { t } = useTranslation()
+  const [file, setFile] = useState<File>()
+  return (
+    <StepForm onBack={onBack} onNext={() => file && onRestore(file)} submit={t('wizard.restore.submit')} ready={!!file}>
+      <FileField label={t('wizard.restore.file')} accept=".db" file={file} onFileChange={setFile} />
+    </StepForm>
+  )
+}
+
+function YouStep({ answers, change, onBack, onNext }: StepProps) {
+  const { t } = useTranslation()
+  const { me } = answers
+  const [repeated, setRepeated] = useState(me.password)
+  const [tried, setTried] = useState(false)
+  const set = (next: Partial<Answers['me']>) => change({ me: { ...me, ...next } })
+  const different = me.password !== repeated
+
+  return (
+    <StepForm
+      onBack={onBack}
+      onNext={() => {
+        setTried(true)
+        if (!different) onNext()
+      }}
+    >
+      <FieldGroup>
+        <TextField
+          label={t('setup.householdName')}
+          hint={t('setup.householdHint')}
+          value={answers.householdName}
+          onValueChange={(householdName) => change({ householdName })}
+        />
+        <TextField
+          label={t('setup.displayName')}
+          value={me.name}
+          onValueChange={(name) => set({ name })}
+          autoComplete="name"
+        />
+        <TextField
+          label={t('login.username')}
+          hint={t('setup.usernameHint')}
+          pattern="\S+"
+          value={me.username}
+          onValueChange={(username) => set({ username })}
+          autoComplete="username"
+          autoCapitalize="none"
+        />
+        <TextField
+          label={t('login.password')}
+          hint={t('password.hint')}
+          type="password"
+          minLength={8}
+          maxLength={200}
+          value={me.password}
+          onValueChange={(password) => set({ password })}
+          autoComplete="new-password"
+        />
+        <TextField
+          label={t('password.repeat')}
+          error={tried && different ? t('password.mismatch') : undefined}
+          type="password"
+          maxLength={200}
+          value={repeated}
+          onValueChange={setRepeated}
+          autoComplete="new-password"
+        />
+      </FieldGroup>
+    </StepForm>
+  )
+}
+
+const nextId = (items: { id: number }[]) => Math.max(ME, ...items.map((i) => i.id)) + 1
+
+function PeopleStep({ answers, everyone, change, onBack, onNext }: StepProps) {
+  const { t } = useTranslation()
+  const { people, accounts } = answers
+
+  function save({ name, login, username, password }: PersonFields, person?: Person) {
+    const old = people.find((p) => p.id === person?.id)
+    const saved = {
+      id: old?.id ?? nextId(people),
+      name,
+      username: login ? username : undefined,
+      active: login,
+      password: login ? password || (old?.password ?? '') : '',
+    }
+    change({ people: old ? people.map((p) => (p === old ? saved : p)) : [...people, saved] })
+    return Promise.resolve()
+  }
+
+  return (
+    <StepForm onBack={onBack} onNext={onNext} submit={people.length ? undefined : t('common.skip')}>
+      <div>
+        <PeopleEditor
+          people={everyone.map((p) => ({ ...p, accounts: accounts.filter((a) => a.owner === p.id).length }))}
+          onSave={save}
+          onRemove={(person) => change({ people: people.filter((p) => p.id !== person.id) })}
+          lockYou
+        />
+      </div>
+    </StepForm>
+  )
+}
+
+function BanksStep({ answers, change, onBack, onNext }: StepProps) {
+  const { t } = useTranslation()
+  const { banks } = answers
+  const known = BANKS.filter((bank) => bank !== 'Swedbank Life') // it has no accounts for every day
+  const typed = banks.find((bank) => !known.includes(bank))
+  const other = typed !== undefined
+  const toggle = (bank: string) =>
+    change({ banks: banks.includes(bank) ? banks.filter((b) => b !== bank) : [...banks, bank] })
+
+  return (
+    <StepForm
+      onBack={onBack}
+      onNext={() => {
+        change({ banks: [...new Set(banks.map((b) => b.trim()))] })
+        onNext()
+      }}
+      submit={banks.length ? undefined : t('common.skip')}
+    >
+      <div role="group" aria-label={t('wizard.banks.title')} className="flex flex-wrap gap-2">
+        {known.map((bank) => (
+          <TogglePill key={bank} pressed={banks.includes(bank)} onClick={() => toggle(bank)}>
+            {bank}
+          </TogglePill>
+        ))}
+        <TogglePill pressed={other} onClick={() => toggle(typed ?? '')}>
+          {t('accounts.bankOther')}
+        </TogglePill>
+      </div>
+      {other && (
+        <TextField
+          label={t('accounts.bankName')}
+          hint={t('wizard.banks.otherHint')}
+          maxLength={40}
+          value={typed}
+          onValueChange={(name) => change({ banks: banks.map((b) => (b === typed ? name : b)) })}
+        />
+      )}
+    </StepForm>
+  )
+}
+
+function AccountsStep({ answers, everyone, change, onBack, onNext }: StepProps) {
+  const { t } = useTranslation()
+  const { accounts, banks } = answers
+  const [open, setOpen] = useState(false)
+  const name = (account: Omit<AccountFields, 'openingBalance'>) => accountName(account, everyone, t)
+
+  // What most households have: for everyone with a login one account in each bank.
+  const suggestions = everyone
+    .filter((person) => person.username)
+    .flatMap((person) =>
+      banks.map((bank): AccountFields => {
+        return { owner: person.id, bank, type: bank === 'Revolut' ? 'card' : 'checking', label: '', openingBalance: 0 }
+      }),
+    )
+    .filter((s) => !accounts.some((a) => name(a) === name(s)))
+
+  function add(fields: AccountFields) {
+    const account = { ...fields, id: nextId(accounts), balance: fields.openingBalance, archived: false, hasPayments: false }
+    change({ accounts: [...accounts, account] })
+    setOpen(false)
+    return Promise.resolve()
+  }
+
+  return (
+    <StepForm onBack={onBack} onNext={onNext} submit={t('wizard.finish')}>
+      <div>
+        {accounts.length > 0 && (
+          <ul className="mb-6">
+            {accounts.map((account) => (
+              <li key={account.id} className="flex min-h-14 items-center gap-4">
+                <Mark>
+                  <AccountIcon type={account.type} />
+                </Mark>
+                <span className="min-w-0 flex-1 wrap-break-word">{name(account)}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('wizard.accounts.remove', { name: name(account) })}
+                  onClick={() => change({ accounts: accounts.filter((a) => a !== account) })}
+                >
+                  <XIcon />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {suggestions.length > 0 && (
+          <div role="group" aria-label={t('wizard.accounts.suggestions')} className="mb-6">
+            <p className="mb-3 text-sm text-muted-foreground">{t('wizard.accounts.suggestions')}</p>
+            <div className="flex flex-wrap gap-2">
+              {suggestions.map((s) => (
+                <Button
+                  key={name(s)}
+                  type="button"
+                  variant="outline"
+                  className="h-auto! min-h-10 whitespace-normal"
+                  onClick={() => void add(s)}
+                >
+                  <PlusIcon aria-hidden />
+                  {name(s)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+          <PlusIcon aria-hidden />
+          {t('accounts.add')}
+        </Button>
+      </div>
+      <AccountSheet open={open} onClose={() => setOpen(false)} people={everyone} accounts={accounts} onSave={add} />
+    </StepForm>
+  )
+}
