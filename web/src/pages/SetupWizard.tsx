@@ -1,11 +1,11 @@
-import { ChevronRightIcon, CompassIcon, FileDownIcon, HistoryIcon, PlusIcon, SproutIcon, XIcon } from 'lucide-react'
+import { CompassIcon, FileDownIcon, HistoryIcon, PlusIcon, SproutIcon, XIcon } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AccountSheet } from '@/components/AccountSheet'
+import { ChoiceRow } from '@/components/ChoiceRow'
 import { FileField } from '@/components/FileField'
 import { FormError } from '@/components/FormError'
-import { ListRow } from '@/components/ListRow'
 import { AccountIcon, Mark } from '@/components/Mark'
 import { PeopleEditor } from '@/components/PeopleEditor'
 import { SubmitButton } from '@/components/SubmitButton'
@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { type Account, type AccountFields, accountName, BANKS, type Person, type PersonFields } from '@/lib/accounts'
 import { type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/i18n'
-import { reducedMotion } from '@/lib/motion'
+import { usePages } from '@/lib/usePages'
 
 const STEPS = ['language', 'start', 'you', 'people', 'banks', 'accounts'] as const
 type Step = (typeof STEPS)[number] | 'restore' | 'restored' | 'done'
@@ -31,8 +31,6 @@ const TINTS: Partial<Record<Step, string>> = {
   done: 'var(--series-6)',
   restored: 'var(--series-6)',
 }
-
-const LEAVE = 140 // ms that a page takes to slide out, as long as .step-out in index.css
 
 const ME = 1 // the id of the first person until everything is saved
 
@@ -67,22 +65,13 @@ type Props = {
 // the place of SetupPage. The step with the starter rules joins in M4.
 export function SetupWizard({ onFinish, onRestore, onOpen, at = 'language', answers: start }: Props) {
   const { t } = useTranslation()
-  const [{ step, way, leaving }, setPage] = useState<{ step: Step; way?: 1 | -1; leaving: boolean }>({
-    step: at,
-    leaving: false,
-  })
+  const { page: step, move, show } = usePages<Step>(at)
   const [answers, setAnswers] = useState<Answers>({ ...nothing, ...start })
   const change = (next: Partial<Answers>) => setAnswers((old) => ({ ...old, ...next }))
   const everyone: Person[] = [
     { id: ME, name: answers.me.name, username: answers.me.username, active: true, you: true },
     ...answers.people,
   ]
-
-  function show(next: Step, way: 1 | -1 = 1) {
-    if (reducedMotion()) return setPage({ step: next, way, leaving: false })
-    setPage((old) => ({ ...old, way, leaving: true }))
-    setTimeout(() => setPage({ step: next, way, leaving: false }), LEAVE)
-  }
 
   // Restoring belongs to the question "new or restore"; the last pages come after all steps.
   const index = STEPS.findIndex((s) => s === (step === 'restore' ? 'start' : step))
@@ -95,8 +84,7 @@ export function SetupWizard({ onFinish, onRestore, onOpen, at = 'language', answ
   return (
     <WizardFrame
       page={step}
-      way={way}
-      leaving={leaving}
+      move={move}
       title={t(texts[0])}
       text={t(texts[1])}
       step={number}
@@ -116,8 +104,8 @@ export function SetupWizard({ onFinish, onRestore, onOpen, at = 'language', answ
       {step === 'accounts' && <AccountsStep {...part} onNext={() => onFinish(answers).then(() => show('done'))} />}
       {step === 'done' && (
         <>
-          <Choice icon={<FileDownIcon />} name="done.import" hint="done.importHint" onClick={() => onOpen('/import')} />
-          <Choice icon={<CompassIcon />} name="done.look" hint="done.lookHint" onClick={() => onOpen('/')} />
+          <ChoiceRow icon={<FileDownIcon />} title={t('wizard.done.import')} hint={t('wizard.done.importHint')} onClick={() => onOpen('/import')} />
+          <ChoiceRow icon={<CompassIcon />} title={t('wizard.done.look')} hint={t('wizard.done.lookHint')} onClick={() => onOpen('/')} />
         </>
       )}
     </WizardFrame>
@@ -184,20 +172,6 @@ function StepForm({
   )
 }
 
-/** One of two ways to go on. */
-function Choice({ icon, name, hint, onClick }: { icon: ReactNode; name: string; hint: string; onClick: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <ListRow
-      mark={<Mark>{icon}</Mark>}
-      title={<span className="text-lg font-medium">{t(`wizard.${name}`)}</span>}
-      detail={t(`wizard.${hint}`)}
-      end={<ChevronRightIcon aria-hidden className="size-5" />}
-      onClick={onClick}
-    />
-  )
-}
-
 function LanguageStep({ onNext }: { onNext: () => void }) {
   const { t, i18n } = useTranslation()
   return (
@@ -224,8 +198,8 @@ function StartStep({ onBack, onNext, onRestore }: { onBack: () => void; onNext: 
   const { t } = useTranslation()
   return (
     <>
-      <Choice icon={<SproutIcon />} name="start.fresh" hint="start.freshHint" onClick={onNext} />
-      <Choice icon={<HistoryIcon />} name="start.restore" hint="start.restoreHint" onClick={onRestore} />
+      <ChoiceRow icon={<SproutIcon />} title={t('wizard.start.fresh')} hint={t('wizard.start.freshHint')} onClick={onNext} />
+      <ChoiceRow icon={<HistoryIcon />} title={t('wizard.start.restore')} hint={t('wizard.start.restoreHint')} onClick={onRestore} />
       <Button variant="ghost" className="mt-8 -ml-3" onClick={onBack}>
         {t('common.back')}
       </Button>

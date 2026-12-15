@@ -26,6 +26,8 @@ type Props = {
   accounts: Account[]
   /** The account to change. Without it the sheet makes a new one. */
   account?: Account
+  /** The bank to begin with, when a new account comes from a statement. */
+  bank?: string
   onSave: (fields: AccountFields) => Promise<unknown>
   onArchive?: (account: Account) => void
   onDelete?: (account: Account) => void
@@ -41,11 +43,11 @@ export function AccountSheet({ open, onClose, ...form }: Props & { open: boolean
   )
 }
 
-function AccountForm({ people, accounts, account, onSave, onArchive, onDelete }: Props) {
+function AccountForm({ people, accounts, account, bank: suggested, onSave, onArchive, onDelete }: Props) {
   const { t } = useTranslation()
   const [owner, setOwner] = useState(account?.owner ?? people.find((p) => p.you)?.id ?? 'shared')
   const [type, setType] = useState(account?.type ?? 'checking')
-  const [bank, setBank] = useState(account?.bank || undefined)
+  const [bank, setBank] = useState(account?.bank || suggested)
   const [otherBank, setOtherBank] = useState('')
   const [label, setLabel] = useState(account?.label ?? '')
   // A loan is typed as the amount owed, without a minus.

@@ -1,4 +1,5 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react'
+import { cn } from 'cn'
 import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,6 +21,8 @@ type Props<Value> = {
   label: string
   hint?: string
   error?: string
+  /** Smaller, and the label is only for screen readers: where the place already says what it is. */
+  compact?: boolean
   placeholder?: string
   options: Option<Value>[]
   value: Value | undefined
@@ -28,7 +31,7 @@ type Props<Value> = {
 
 /** One choice from a short list. It opens from a button, so the keyboard of a phone stays closed. */
 export function SelectField<Value extends string | number>(props: Props<Value>) {
-  const { label, hint, error, placeholder, options, value, onValueChange } = props
+  const { label, hint, error, compact, placeholder, options, value, onValueChange } = props
   const { t } = useTranslation()
   const id = useId()
   const sheet = useSheetElement()
@@ -36,7 +39,7 @@ export function SelectField<Value extends string | number>(props: Props<Value>) 
 
   return (
     <Field data-invalid={error ? true : undefined}>
-      <FieldLabel id={`${id}-label`} htmlFor={id}>
+      <FieldLabel id={`${id}-label`} htmlFor={id} className={compact ? 'sr-only' : undefined}>
         {label}
       </FieldLabel>
       <Combobox
@@ -50,7 +53,10 @@ export function SelectField<Value extends string | number>(props: Props<Value>) 
           aria-labelledby={`${id}-label ${id}-value`}
           aria-describedby={error || hint ? `${id}-hint` : undefined}
           aria-invalid={error ? true : undefined}
-          className="flex h-11 items-center gap-3 rounded-lg border border-input px-4 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm dark:bg-input/30"
+          className={cn(
+            'flex items-center gap-3 rounded-lg border border-input text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm dark:bg-input/30',
+            compact ? 'h-9 px-3' : 'h-11 px-4',
+          )}
         >
           {chosen?.icon}
           <span id={`${id}-value`} className={`min-w-0 flex-1 truncate ${chosen ? '' : 'text-muted-foreground'}`}>

@@ -50,13 +50,11 @@ export function fakeActions(
   return {
     async saveAccount(fields: AccountFields, old?: Account) {
       await soon()
-      setAccounts((list) =>
-        old
-          ? list.map((a) =>
-              a.id === old.id ? { ...a, ...fields, balance: a.balance + fields.openingBalance - a.openingBalance } : a,
-            )
-          : [...list, account(Date.now(), fields.owner, fields.bank, fields.type, fields.openingBalance, { ...fields, hasPayments: false })],
-      )
+      const saved = old
+        ? { ...old, ...fields, balance: old.balance + fields.openingBalance - old.openingBalance }
+        : account(Date.now(), fields.owner, fields.bank, fields.type, fields.openingBalance, { ...fields, hasPayments: false })
+      setAccounts((list) => (old ? list.map((a) => (a.id === old.id ? saved : a)) : [...list, saved]))
+      return saved
     },
     async archiveAccount({ id }: Account, archived: boolean) {
       await soon()

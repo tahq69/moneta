@@ -11,7 +11,7 @@ const types: Option<string>[] = [
   { value: 'cash', label: 'Cash', icon: <AccountIcon type="cash" /> },
 ]
 
-function Example({ start, ...props }: { start?: string; hint?: string; error?: string }) {
+function Example({ start, ...props }: { start?: string; hint?: string; error?: string; compact?: boolean }) {
   const [value, setValue] = useState(start)
   return (
     <div className="max-w-sm">
@@ -36,6 +36,9 @@ const meta = preview.meta({
 export const Empty = meta.story({ args: { hint: 'It decides how money that moves is counted.' } })
 export const Chosen = meta.story({ args: { start: 'savings' } })
 export const WithProblem = meta.story({ args: { error: 'Choose a type.' } })
+
+/** For the head of a table. */
+export const Compact = meta.story({ args: { start: 'savings', compact: true } })
 
 export const Open = meta.story({
   args: { start: 'savings' },

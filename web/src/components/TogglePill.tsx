@@ -41,7 +41,7 @@ export function TogglePill({ pressed, onClick, quiet, lang, className, children 
       {/* The same words in the colours of "on", cut to a growing circle: they change exactly at its edge. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 flex items-center rounded-full [justify-content:inherit] [padding-inline:inherit] bg-primary text-primary-foreground [clip-path:circle(var(--spread)_at_var(--point))] transition-[--spread] duration-250 ease-out motion-reduce:transition-none"
+        className="pointer-events-none absolute inset-0 flex items-center rounded-full [gap:inherit] [justify-content:inherit] [padding-inline:inherit] bg-primary text-primary-foreground [clip-path:circle(var(--spread)_at_var(--point))] transition-[--spread] duration-250 ease-out motion-reduce:transition-none"
         style={{ '--spread': pressed ? '150%' : '0%', '--point': point } as CSSProperties}
       >
         {children}

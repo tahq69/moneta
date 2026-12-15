@@ -165,12 +165,13 @@ body::before {
 }
 
 /* The generated parts (components/ui) at a size for fingers. Plain CSS, because we don't edit those files. */
-[data-slot='button']:is([data-size='default'], [data-size='lg']) {
+/* By variant and not by slot: a button that opens or closes something has the name of that thing as its slot. */
+:is(button, a)[data-variant]:is([data-size='default'], [data-size='lg']) {
   height: 2.5rem;
   padding-inline: 1.125rem;
   border-radius: 999px;
 }
-[data-slot='button']:is([data-size='icon'], [data-size='icon-sm']) {
+:is(button, a)[data-variant]:is([data-size='icon'], [data-size='icon-sm']) {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 999px;

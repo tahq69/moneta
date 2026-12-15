@@ -391,7 +391,8 @@ at the bottom with the first four icons, without labels, and "More" for the rest
 - Accounts
 - Import
 - Reports: tags, tax refund (when built)
-- Settings: General, Categories, Rules, Tags, Import profiles, Members, Profile, Backups
+- Settings: General, Categories, Rules, Tags, Statement formats (the import profiles of §8.1), Members,
+  Profile, Backups
 
 Header: page title, preferences menu (language: English / Latviešu / Русский;
 theme: light/dark/system). Switching the language takes effect at once and is saved for the user.
@@ -536,6 +537,12 @@ person's pots and the moves between people.
 **Changed**, see §8. Upload or paste → format detected (or mapped) → preview → pick account →
 import → result (imported, duplicates, ignored, categorized by rules, transfers matched, debts
 linked, balance reconciled or the difference). Import history with undo.
+
+In the UI an import profile is called a **statement format**: "profile" already means the user's own page,
+and it is a technical word. Preview and account are one page: the number of new payments, the account and the
+button beside the list of lines (new, not readable, already here, left out, each with the reason).
+Settings → Statement formats lists, renames, resets and deletes them. Their columns are changed only
+with a file at hand: import one and press "Check the columns".
 
 ### 6.11 Settings → Members, Profile, Backups
 

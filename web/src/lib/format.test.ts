@@ -1,4 +1,4 @@
-import { formatAmount, formatDate, formatDateTime, formatMoney, parseAmount } from './format'
+import { formatAmount, formatDate, formatDateTime, formatMoney, formatPeriod, parseAmount } from './format'
 
 // Intl uses narrow no-break spaces in some locales; normalize for readable asserts.
 const plain = (s: string) => s.replace(/[  ]/g, ' ')
@@ -32,6 +32,13 @@ describe('formatDateTime', () => {
   it('shows the time on this device', () => {
     const local = new Date(2026, 2, 5, 14, 30).toISOString()
     expect(formatDateTime(local, 'en')).toBe('5 Mar 2026, 14:30')
+  })
+})
+
+describe('formatPeriod', () => {
+  it('does not repeat what both days share', () => {
+    expect(plain(formatPeriod('2026-10-01', '2026-10-31', 'en'))).toBe('1–31 Oct 2026')
+    expect(formatPeriod('2026-10-30', '2026-10-30', 'en')).toBe('30 Oct 2026')
   })
 })
 

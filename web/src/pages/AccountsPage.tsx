@@ -1,9 +1,10 @@
 import { ChevronDownIcon, LandmarkIcon, PlusIcon } from 'lucide-react'
-import { type ReactNode, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AccountSheet } from '@/components/AccountSheet'
+import { Columns } from '@/components/Columns'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
 import { AccountIcon, Mark, PersonMark } from '@/components/Mark'
@@ -159,18 +160,6 @@ function Accounts({ accounts, people, onSave, onArchive, onDelete }: Data & Acti
       </Panel>
       {editor}
     </Columns>
-  )
-}
-
-/** On the light: the sums and what to do. On glass: the list. */
-function Columns({ side, children }: { side: ReactNode; children: ReactNode }) {
-  return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-12">
-      <div className="flex flex-col items-start gap-6 pt-2 pl-1 lg:sticky lg:top-8 lg:gap-8 lg:self-start lg:pt-8 lg:pl-0">
-        {side}
-      </div>
-      <div className="min-w-0">{children}</div>
-    </div>
   )
 }
 

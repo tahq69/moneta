@@ -7,6 +7,8 @@
     "#.storybook/a11y": "./.storybook/a11y.ts",
     "#.storybook/fakeApi": "./.storybook/fakeApi.ts",
     "#.storybook/fakeHousehold": "./.storybook/fakeHousehold.ts",
+    "#.storybook/fakeStatements": "./.storybook/fakeStatements.ts",
+    "#.storybook/useFakeImports": "./.storybook/useFakeImports.ts",
     "#.storybook/*": "./.storybook/*.tsx"
   },
   "scripts": {

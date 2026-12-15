@@ -158,9 +158,13 @@ needs them; don't make empty ones.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
 - Forms: `TextField`, `MoneyField` (cents), `SelectField` (short lists), `SwitchField`, `FileField`, `FormError`,
   `SubmitButton`. Creating and changing a thing happens in a `FormSheet` with a `SheetForm`; `ConfirmDialog` asks
-  before deleting. Lists are made of `ListRow`. Names of accounts come only from `@/lib/accounts`.
+  before deleting. Lists are made of `ListRow` (a long one in a `LongList`). Names of accounts come only from
+  `@/lib/accounts`. Something to know about what is shown is a `Message`; a problem with a form is a `FormError`.
+- Pages with the numbers on the light and one `Panel` beside them use `Columns`. Steps that follow each other in one
+  place: `usePages` with `StepTitle`, `GrowingPanel` and `Slide` (see `ImportPage`, `WizardFrame`).
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
-  the invented family of `.storybook/fakeHousehold.ts`. Their milestone connects them and deletes that part.
+  the invented family of `.storybook/fakeHousehold.ts` and the statements of `fakeStatements.ts`.
+  Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,
   error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.
   - `X.stories.tsx` sits next to `X.tsx`; for the generated shadcn files it is in `src/stories/ui/`.

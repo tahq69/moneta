@@ -12,9 +12,9 @@ Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
-on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard).
-They take their data as props and are not in the app yet: M1 adds the API, then `router.tsx` and `App.tsx`
-use them. Waiting for the owner's comments on them. Next: the shared parts of the later pages (category
+on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard)
+and of M2 (import, statement formats). They take their data as props and are not in the app yet: M1 and M2 add the API, then `router.tsx` and
+`App.tsx` use them. Waiting for the owner's comments on them. Next: the shared parts of the later pages (category
 ring, sliding tabs, payment row, category picker, loan slider), then those pages one by one, dashboard first.
 
 ## Milestones
@@ -25,7 +25,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | --- | --- | --- | --- |
 | M0 | Foundation | M | ◐ |
 | M1 | People and accounts | S | ◐ |
-| M2 | Import engine and profiles | L | ☐ |
+| M2 | Import engine and profiles | L | ◐ |
 | M3 | Transactions and categories | M | ☐ |
 | M4 | Rules engine and the wizard | L | ☐ |
 | M5 | Transfers and savings | L | ☐ |
@@ -77,6 +77,16 @@ and later install v0.0.2 over it without losing anything.
 - [ ] Restore from a backup file in the first run
 - [ ] Connect the screens, replace `SetupPage` with `SetupWizard`, e2e
 
+### M2 Import engine and profiles (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Import (file or pasted text, unknown file, columns, check and
+  account, result, history with undo), Pages/Statement formats, Blocks/ColumnMapper
+- [ ] Reading files on the server (CSV, XLSX, pasted text), formats as data (Swedbank, Revolut), detection
+- [ ] Swedbank Life XLS as a built-in format
+- [ ] Import: accounts by statement key, duplicates, opening balance, comparison with the bank, history, undo
+- [ ] Show the learned statement keys in the account, with "forget" (§4.3): not designed yet
+- [ ] Connect the screens, e2e
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -118,6 +128,10 @@ the owner's confirmation.
 | 2026-12-15 | Each person has a colour (`--series-*` by id); choosing a person in Accounts gives the light that colour | Same idea as the categories |
 | 2026-12-15 | The opening balance of a loan is typed as the amount owed, without a minus | Nobody thinks of a loan as a negative balance |
 | 2026-12-15 | Pages of a wizard (`WizardFrame`) keep the steps, the title and the top of the glass at one place; the pages slide in the direction people go, and the glass changes its size between them | Owner decision: the line with the steps jumped from page to page |
+| 2026-12-15 | The UI says "statement format", not "import profile" (assumed, confirm later) | "Profile" is already the user's own page in Settings, and the word says nothing to a family |
+| 2026-12-15 | Checking a statement and choosing its account are one page (assumed, confirm later) | What is new depends on the account, and it is one step less every month |
+| 2026-12-15 | Lines that cannot be read do not stop an import: they are shown with the reason and left out (assumed, confirm later) | One broken line should not block a month; the comparison with the bank's balance shows what is missing |
+| 2026-12-15 | The columns of a format are changed only with a file at hand, on the import page (assumed, confirm later) | Without examples nobody can tell if a column is right |
 
 ## Open questions still waiting for the owner
 

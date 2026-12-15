@@ -23,6 +23,12 @@ export function formatDate(isoDate: string, language: string): string {
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeZone: 'UTC' }).format(d)
 }
 
+/** The days from one to another, without repeating what they share: "1–31 Oct 2026". */
+export function formatPeriod(from: string, to: string, language: string): string {
+  const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+  return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(day(from), day(to))
+}
+
 /** A moment ("2026-03-05T10:00:00Z") as date and time on this device's clock. */
 export function formatDateTime(isoTime: string, language: string): string {
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(isoTime))
