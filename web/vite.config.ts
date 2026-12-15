@@ -1,7 +1,25 @@
 import path from 'node:path'
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
+
+// Every story is a test, in both themes: it must render, pass its play function and the
+// accessibility check.
+const stories = (theme: 'light' | 'dark') => ({
+  extends: true as const,
+  plugins: [storybookTest({ storybookScript: 'pnpm storybook', initialGlobals: { theme } })],
+  test: {
+    name: `stories-${theme}`,
+    browser: {
+      enabled: true,
+      headless: true,
+      provider: playwright({ launchOptions: { channel: 'msedge' } }), // part of Windows
+      instances: [{ browser: 'chromium' as const }],
+    },
+  },
+})
 
 // Go serves /api on :8080 in dev (`task dev`); Vite forwards to it.
 export default defineConfig({
@@ -14,9 +32,19 @@ export default defineConfig({
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: ['./src/test/setup.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.{ts,tsx}'],
+          environment: 'jsdom',
+          globals: true,
+          setupFiles: ['./src/test/setup.ts'],
+        },
+      },
+      stories('light'),
+      stories('dark'),
+    ],
   },
 })

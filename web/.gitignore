@@ -12,6 +12,7 @@ node_modules
 dist/*
 !dist/.gitkeep
 dist-ssr
+storybook-static
 *.local
 
 # Editor directories and files

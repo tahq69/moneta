@@ -1,0 +1,483 @@
+/* Light as the material. The room takes the colour of what you are looking at. */
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #35c3c9;
+}
+.aura {
+  --calm: #2fc4cf;
+  --ground: #eef3f7;
+  --glow: 46%;
+  --warm: #ffc9a3;
+  --ink: #101a24;
+  --soft: #44525f;
+  --glass: rgb(255 255 255 / 66%);
+  --edge: rgb(255 255 255 / 90%);
+  --track: rgb(255 255 255 / 85%);
+  --later: #b3bfca;
+  --press: #101a24;
+  --on-press: #ffffff;
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: var(--ground);
+  color: var(--ink);
+  font: 350 1rem/1.45 'Geologica Variable', sans-serif;
+  font-variant-numeric: tabular-nums;
+  transition: --tint 700ms var(--ease);
+}
+.dark .aura {
+  --calm: #1b98a8;
+  --ground: #080d14;
+  --glow: 42%;
+  --warm: #7a3350;
+  --ink: #f2f6fa;
+  --soft: #b4c0cc;
+  --glass: rgb(16 24 34 / 62%);
+  --edge: rgb(255 255 255 / 12%);
+  --track: rgb(255 255 255 / 16%);
+  --later: #465362;
+  --press: #f2f6fa;
+  --on-press: #101a24;
+}
+.aura::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(55rem 45rem at 30% 42%, color-mix(in oklab, var(--tint) var(--glow), transparent), transparent 70%),
+    radial-gradient(50rem 40rem at 96% 100%, color-mix(in oklab, var(--warm) 75%, transparent), transparent 70%),
+    radial-gradient(46rem 34rem at 100% 0%, color-mix(in oklab, var(--tint) calc(var(--glow) * 0.7), transparent), transparent 70%);
+}
+.aura b {
+  font-weight: 500;
+}
+.aura small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.aura main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem);
+  gap: 2rem;
+  height: 100svh;
+  min-height: 44rem;
+  padding: 1.25rem 1.25rem 1.25rem 7rem;
+}
+.aura :is(a, button):focus-visible,
+.aura .panel:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.aura button {
+  cursor: pointer;
+}
+.aura button:active {
+  scale: 0.97;
+}
+
+/* Dock */
+.aura .dock {
+  position: fixed;
+  top: 50%;
+  left: 1.25rem;
+  z-index: 3;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-radius: 1.75rem;
+  translate: 0 -50%;
+}
+.aura :is(.dock, .glass, .more) {
+  background: var(--glass);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 1.5rem 4rem -1.5rem rgb(10 25 40 / 35%);
+}
+.aura .dock a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: 1.25rem;
+  transition: background-color 150ms;
+}
+.aura .dock svg {
+  width: 1.25rem;
+}
+.aura .dock a:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.aura .dock a[aria-current] {
+  background: var(--press);
+  color: var(--on-press);
+}
+.aura .dock button {
+  display: none;
+}
+.aura .dock span {
+  position: absolute;
+  left: calc(100% + 0.875rem);
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--press);
+  color: var(--on-press);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -0.375rem 0;
+  pointer-events: none;
+  transition: opacity 150ms, translate 200ms var(--ease);
+}
+.aura .dock a:is(:hover, :focus-visible) span {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Ring */
+.aura .room {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  min-width: 0;
+}
+.aura h1 {
+  align-self: start;
+  position: absolute;
+  top: 1.75rem;
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.aura .wheel {
+  position: relative;
+  width: min(100%, 33rem, calc(100svh - 15rem));
+  min-width: 18rem;
+  aspect-ratio: 1;
+}
+.aura .wheel svg {
+  width: 100%;
+  overflow: visible;
+  rotate: -90deg;
+  animation: aura-turn 1200ms var(--ease);
+}
+@keyframes aura-turn {
+  from {
+    rotate: -200deg;
+    opacity: 0;
+  }
+}
+.aura .wheel circle {
+  fill: none;
+  stroke-width: 38;
+  cursor: pointer;
+  pointer-events: stroke;
+  transition: stroke-width 350ms var(--ease), opacity 250ms, stroke-dasharray 500ms var(--ease), stroke-dashoffset 500ms var(--ease);
+}
+.aura .wheel .track {
+  stroke: var(--track);
+  pointer-events: none;
+}
+.aura .wheel circle:hover {
+  stroke-width: 44;
+}
+.aura .wheel circle[data-on] {
+  stroke-width: 56;
+}
+.aura .wheel circle[data-off] {
+  opacity: 0.4;
+}
+.aura .wheel .track:hover {
+  stroke-width: 38;
+}
+.aura .wheel > div {
+  position: absolute;
+  inset: 20%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+.aura .wheel p {
+  font-size: 1rem;
+}
+.aura .wheel p:last-child {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.aura .wheel .amount {
+  font-size: clamp(2.5rem, 4.6vw, 4.25rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.055em;
+}
+.aura .parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  max-width: 40rem;
+}
+.aura :is(.parts, .chips) button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  transition: background-color 200ms, color 200ms, scale 150ms;
+}
+.aura :is(.parts, .chips) button:hover {
+  background: var(--glass);
+}
+.aura .parts button[aria-pressed='true'] {
+  background: var(--press);
+  color: var(--on-press);
+}
+.aura :is(.parts, .chips) i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+/* The one sheet of glass */
+.aura .glass {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.75rem;
+  border-radius: 2rem;
+}
+.aura .tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.aura .tabs::before {
+  content: '';
+  position: absolute;
+  inset: 0.25rem auto 0.25rem 0.25rem;
+  width: calc((100% - 0.5rem) / 3);
+  border-radius: 999px;
+  background: var(--press);
+  translate: calc(var(--at) * 100%) 0;
+  transition: translate 400ms var(--ease);
+}
+.aura .tabs button {
+  position: relative;
+  min-height: 2.5rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: color 200ms;
+}
+.aura .tabs [aria-selected='true'] {
+  color: var(--on-press);
+}
+.aura .panel {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent;
+  animation: aura-slide 380ms var(--ease);
+}
+@keyframes aura-slide {
+  from {
+    opacity: 0;
+    translate: calc(var(--step) * 2rem) 0;
+  }
+}
+.aura .rows li > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.55rem 0;
+}
+.aura .rows svg {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.625rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--own) 20%, transparent);
+  color: color-mix(in oklab, var(--own) 70%, var(--ink));
+}
+.aura .rows strong {
+  width: 2.5rem;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+.aura .rows span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.aura [data-in] {
+  color: var(--c-in);
+}
+:root:not(.dark) .aura [data-in] {
+  color: #086442;
+}
+.aura .ask {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  background: var(--press);
+  color: var(--on-press);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.aura .chips {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0.25rem 0 0.75rem 2.5rem;
+  animation: aura-drop 300ms var(--ease);
+}
+@keyframes aura-drop {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+.aura .note {
+  padding: 1rem 0;
+  color: var(--soft);
+}
+.aura .loans {
+  display: grid;
+  gap: 1.5rem;
+  padding: 0.5rem 0;
+}
+.aura .loans p {
+  display: flex;
+  justify-content: space-between;
+}
+.aura .loans i {
+  display: block;
+  height: 0.75rem;
+  margin: 0.5rem 0;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--own) calc(var(--share) * 100%), color-mix(in srgb, var(--ink) 11%, transparent) 0);
+}
+.aura input {
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  background: linear-gradient(90deg, var(--press) var(--fill), color-mix(in srgb, var(--ink) 14%, transparent) 0) center / 100% 0.375rem no-repeat;
+  cursor: grab;
+}
+.aura input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0.5rem solid var(--press);
+  border-radius: 50%;
+  background: var(--on-press);
+  transition: scale 150ms;
+}
+.aura input:active::-webkit-slider-thumb {
+  scale: 1.15;
+}
+.aura input:focus-visible {
+  outline: 3px solid var(--ink);
+  border-radius: 1rem;
+}
+.aura .more {
+  inset: auto 1rem 6rem auto;
+  margin: 0;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 1.5rem;
+  color: var(--ink);
+}
+.aura .more a {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 2rem 0.75rem 1rem;
+}
+
+@media (max-width: 960px) {
+  .aura main {
+    display: block;
+    height: auto;
+    padding: 1rem 0 0;
+  }
+  .aura h1 {
+    position: static;
+    padding: 0 1.25rem;
+    font-size: 1.5rem;
+  }
+  .aura .wheel {
+    width: min(84vw, 26rem);
+  }
+  .aura .room {
+    gap: 1rem;
+  }
+  .aura .parts {
+    flex-wrap: nowrap;
+    justify-content: start;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 0.25rem 1.25rem;
+    scrollbar-width: none;
+  }
+  .aura .parts button {
+    flex: none;
+  }
+  .aura .glass {
+    margin-top: 1rem;
+    padding-bottom: 7rem;
+    border-radius: 2rem 2rem 0 0;
+  }
+  .aura .panel {
+    overflow: visible;
+  }
+  .aura .dock {
+    top: auto;
+    bottom: 1rem;
+    left: 1rem;
+    right: 1rem;
+    grid-template-columns: repeat(5, 1fr);
+    translate: 0;
+    backdrop-filter: blur(24px) saturate(1.8);
+    background: color-mix(in srgb, var(--ground) 92%, transparent);
+  }
+  .aura .dock a:nth-of-type(n + 5) {
+    display: none;
+  }
+  .aura .dock :is(a, button) {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3rem;
+    margin: 0 auto;
+    border-radius: 1.25rem;
+  }
+  .aura .dock svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  /* Icons only; the names stay for screen readers and in the "More" list. */
+  .aura .dock a span,
+  .aura .dock button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

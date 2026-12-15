@@ -1167,6 +1167,9 @@ wizard only covers choices.
 dev server on 5173, which forwards `/api` to Go. Open `http://localhost:5173`. `task check` runs
 everything CI runs.
 
+**Storybook** (`task storybook`) shows every component, block and page on its own with made-up data.
+New pages are designed there first, before the functions behind them exist.
+
 **Test levels**:
 
 | Level | Tool | What |
@@ -1174,7 +1177,7 @@ everything CI runs.
 | Unit (Go) | `go test`, table-driven tests | Importers (golden files: fake statement → expected rows), rules engine, matching, payoff simulation, recurring detection, forecast, display names |
 | API (Go) | `httptest` + a temporary SQLite file per test, with real migrations | Every endpoint, household isolation, error messages in all three languages |
 | Migrations and updates (Go) | Fake databases created by each released version, kept in `testdata/db/v1.2.0.db` | The new version opens each old database, migrates it, and the key numbers (balances, counts, rules) are unchanged. This is how "updates never lose data" is tested |
-| Components (web) | Vitest + React Testing Library (MSW to fake the API) | The wizard steps, the column mapper, the category picker, money and date formatting |
+| Components (web) | Storybook stories run as tests (Vitest in Edge, fake API), Vitest + React Testing Library for logic | Every component, block and page in each of its states, in light and dark, with an accessibility check; the wizard steps, the column mapper, the category picker, money and date formatting |
 | End to end | Playwright against the built .exe with a temporary data folder | First-run wizard → import a fake statement → categorize with the wizard → rule created → dashboard numbers; at desktop and phone widths, light and dark |
 | Installer smoke test (`task smoke`, Windows) | Node script (`installer/smoke.mjs`) | Install an old version silently, add data through the API, update from inside the app, run the installer over the running app, uninstall; the data is still there after each step. A release also does this from the previous release |
 

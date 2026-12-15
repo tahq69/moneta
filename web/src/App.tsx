@@ -10,11 +10,11 @@ import { Spinner } from '@/components/ui/spinner'
 import { setLanguage, storedLanguage } from '@/lib/i18n'
 import { LoginPage } from '@/pages/LoginPage'
 import { SetupPage } from '@/pages/SetupPage'
-import { router } from '@/router'
+import { router as appRouter } from '@/router'
 
 // Decides between the first run, the login and the app. The address stays as it is, so
 // after the login people land on the page they asked for.
-export default function App() {
+export default function App({ router = appRouter }: { router?: typeof appRouter }) {
   const { t } = useTranslation()
   const { setTheme } = useTheme()
   const session = useSession()

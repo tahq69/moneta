@@ -8,7 +8,11 @@ file in the same change as the work it describes.
 **M0 Foundation**: everything is built, and `task smoke` installs 0.0.1, updates it to 0.0.2 from
 inside the app and finds the data again. What is left needs a public GitHub repository (spec §12
 question 14): the CI and release workflows have never run on GitHub, and no version is published.
-Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0. Next is M1.
+Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
+
+**UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
+then build the functions behind them. Done: Storybook with everything that exists. Next: the first
+page to design.
 
 ## Milestones
 
@@ -90,6 +94,10 @@ the owner's confirmation.
 | 2026-12-15 | A release carries `whatsnew.json`, the in-app notes of that version | The old version can show what the new one brings, in the user's language |
 | 2026-12-15 | Inno Setup 7 comes from NuGet with a fixed SHA-256 (`installer/build.ps1`) | Same compiler here and in CI, nothing to install |
 | 2026-12-15 | The smoke test uses its own program, "Moneta Test" (other AppId, temporary folders) | It can run on a PC that has the real Moneta |
+| 2026-12-15 | The UI is prototyped in Storybook before the functions are built | Owner decision |
+| 2026-12-15 | Stories use a small typed fake of the API (`web/.storybook/fakeApi.ts`), not MSW | The Storybook addon for MSW does not support its current version; our client needs only `fetch` replaced |
+| 2026-12-15 | Stories run as tests in Edge, in light and dark, with an accessibility check that fails the build | Keeps the stories working. It found that the red text was too pale, so `--destructive` is a bit darker in light and lighter in dark than shadcn's |
+| 2026-12-15 | Look of the app: the "Aura" direction (soft light that takes the colour of the chosen category, one glass panel, a floating icon menu, Geologica). On phones the menu shows icons without labels | Owner decision, after comparing candidates in Storybook (`web/src/stories/directions/`). Not applied to the app yet |
 
 ## Open questions still waiting for the owner
 

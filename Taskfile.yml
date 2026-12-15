@@ -36,6 +36,11 @@ tasks:
     cmds:
       - pnpm --dir web dev
 
+  storybook:
+    desc: Every component, block and page on its own, with fake data (open http://localhost:6006)
+    cmds:
+      - pnpm --dir web storybook
+
   gen:
     desc: Regenerate the typed SQL queries (sqlc) and the TypeScript API types (OpenAPI)
     cmds:
@@ -124,7 +129,7 @@ tasks:
       - powershell -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1 -Version {{.VERSION}} -Exe bin/smoke/moneta.exe -OutDir bin/smoke -TestBuild
 
   test:
-    desc: Go and web unit tests
+    desc: Go and web unit tests, and every Storybook story in light and dark (in Edge)
     cmds:
       - go test ./...
       - pnpm --dir web test

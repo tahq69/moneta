@@ -21,8 +21,9 @@ the money goes, plan savings.
 | --- | --- |
 | `task setup` | pnpm install + download Go modules and tools |
 | `task dev` | Go API with live reload on :8080 + Vite on :5173 → open http://localhost:5173 |
+| `task storybook` | Every component, block and page with fake data → http://localhost:6006. No Go server needed |
 | `task gen` | Regenerate the sqlc code (`internal/store/db`) and `web/src/api/openapi.json` + `schema.d.ts`. **Run after any API, query or migration change** |
-| `task test` | `go test ./...` + Vitest |
+| `task test` | `go test ./...` + Vitest, incl. every story in light and dark (in Edge) |
 | `task lint` | go vet, golangci-lint, oxlint, tsc |
 | `task fmt` | gofumpt + goimports |
 | `task build` | `bin/moneta.exe` (GUI subsystem, UI embedded); `task build:console` keeps a console |
@@ -65,6 +66,7 @@ internal/update/     update check (GitHub Releases), checked download of the ins
 internal/importer/   statement and schedule parsers, pure functions, no database      [to come]
 internal/packs/      rule packs and import profiles as JSON data, embedded             [to come]
 web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
+web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the stories
 testdata/            fake statements and fake old-version databases                    [to come]
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
@@ -146,6 +148,16 @@ needs them; don't make empty ones.
   of the header title. `App.tsx` shows the first run or the login instead of the router.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
 - Forms: `TextField`, `FormError`, `SubmitButton`.
+- **Storybook**: every component, block and page has stories, for each state people can meet (empty,
+  error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.
+  - `X.stories.tsx` sits next to `X.tsx`; for the generated shadcn files it is in `src/stories/ui/`.
+  - Format: `import preview from '#.storybook/preview'`, `preview.meta({…})`, `meta.story({…})`.
+  - A page that needs the app's layout and links uses `PageStory` with a `path`. Other answers of the
+    server: `parameters.api`, e.g. `{ 'GET /api/update': fails('…') }`; it is typed by the schema.
+  - Stories that call the API or open dialogs get `docs: { story: { inline: false, height } }`.
+  - Every story is also a test: it must render, pass its `play` and have no accessibility problems,
+    in light and dark. One story file: `pnpm --dir web exec vitest run src/pages/LoginPage.stories.tsx`.
+  - Data is invented, like everywhere (see Privacy).
 
 ## How to work on a task
 
@@ -188,4 +200,6 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
 - Never change the `AppId` in `installer/moneta.iss`: Windows would install the next version as a
   second program.
 - Updates are off in every build without a repository (`REPOSITORY`), so also in `task dev`.
-- Default ports: 47800 for the installed app, 8080 for `--dev` (Vite proxies `/api` to it), 5173 for Vite.
+- Storybook reads props with `react-docgen`, because its own reader needs the TypeScript 6 compiler API.
+- Default ports: 47800 for the installed app, 8080 for `--dev` (Vite proxies `/api` to it), 5173 for Vite,
+  6006 for Storybook.

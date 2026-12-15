@@ -1,0 +1,34 @@
+/* Category colours, checked for colour-blind readers in this order, light and dark. */
+:root {
+  --c1: #257de0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --c5: #ee7fac;
+  --c6: #008a17;
+  --c7: #6a4ce2;
+  --c8: #ec4647;
+  --c-in: #0f8a5f;
+  --c-none: #7b8494;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dark {
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --c5: #e24d8b;
+  --c6: #0aac23;
+  --c7: #9887ef;
+  --c8: #eb6263;
+  --c-in: #4fd3a0;
+  --c-none: #98a1b2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .direction *,
+  .direction *::before,
+  .direction *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

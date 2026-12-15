@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, redirect, type RouterHistory } from '@tanstack/react-router'
 
 import { AppLayout } from '@/components/AppLayout'
 import { EmptyPage } from '@/pages/EmptyPage'
@@ -69,4 +69,7 @@ const routeTree = root.addChildren([
   ]),
 ])
 
-export const router = createRouter({ routeTree })
+/** Storybook passes a history in memory, to open the app at any page. */
+export const createAppRouter = (history?: RouterHistory) => createRouter({ routeTree, history })
+
+export const router = createAppRouter()
