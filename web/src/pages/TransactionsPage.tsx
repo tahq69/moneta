@@ -12,6 +12,7 @@ import { MonthPicker } from '@/components/MonthPicker'
 import { MonthSummary } from '@/components/MonthSummary'
 import { Panel } from '@/components/Panel'
 import { TransactionFilters } from '@/components/TransactionFilters'
+import { type TransactionActions, TransactionMenu } from '@/components/TransactionMenu'
 import { TransactionRow } from '@/components/TransactionRow'
 import { TransactionSheet } from '@/components/TransactionSheet'
 import { Button } from '@/components/ui/button'
@@ -37,6 +38,7 @@ import {
   type Transaction,
   type TransactionFields,
 } from '@/lib/transactions'
+import { usePhone } from '@/lib/usePhone'
 import { useTint } from '@/lib/useTint'
 
 type Data = {
@@ -54,6 +56,8 @@ type Data = {
   categories: Category[]
   /** Ids of the last used categories, the newest first. */
   recent: number[]
+  /** The name of the rule in the filters. */
+  rule?: string
   accounts: Account[]
   people: Person[]
 }
@@ -64,6 +68,11 @@ type Actions = {
   onChoose: (transaction: Transaction, category?: number) => Promise<unknown>
   onSave: (transaction: Transaction, fields: TransactionFields) => Promise<unknown>
   onOpenImport: () => void
+  /** Opens the page that makes a rule from this payment, with its category chosen. */
+  onMakeRule: (transaction: Transaction) => void
+  onOpenRule: TransactionActions['onOpenRule']
+  /** Rules may sort the payment again. Answers with the category it has now. */
+  onRelease: (transaction: Transaction) => Promise<number | undefined>
 }
 type Props = Actions & {
   /** They are the search part of the address (see readFilters). */
@@ -82,8 +91,10 @@ export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
   return <Transactions {...data} {...props} />
 }
 
-function Transactions({ filters, onFilters, onMore, onChoose, onSave, ...data }: Data & Actions & { filters: Filters }) {
+function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
+  const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...data } = props
   const { t, i18n } = useTranslation()
+  const phone = usePhone()
   const { transactions, count, sum, month, summary, categories, recent, accounts, people } = data
   const views = useCategories(categories)
   // What is open stays while it slides out, and every opening starts afresh.
@@ -111,20 +122,54 @@ function Transactions({ filters, onFilters, onMore, onChoose, onSave, ...data }:
   async function choose(transaction: Transaction, category?: number) {
     const before = transaction.category
     if (before === category) return
+    // The first choice for a payment is the moment to make a rule of it.
+    if (before === undefined) return onMakeRule({ ...transaction, category })
+    await put(transaction, category)
+  }
+
+  async function put(transaction: Transaction, category?: number) {
+    const before = transaction.category
     const name = nameOf(transaction)
     try {
       await onChoose(transaction, category)
-      const undo = () => void choose({ ...transaction, category }, before)
+      const undo = () => void put({ ...transaction, category }, before)
       toast.success(
         category === undefined
           ? t('transactions.cleared', { name })
           : t('transactions.chosen', { name, category: views.get(category)?.path }),
         // One message at a time: people go through many payments in a row.
-        { id: 'category', action: { label: t('common.undo'), onClick: undo } },
+        {
+          id: 'category',
+          action: { label: t('common.undo'), onClick: undo },
+          cancel: category !== undefined && {
+            label: t('transactions.makeRuleShort'),
+            onClick: () => onMakeRule({ ...transaction, category }),
+          },
+        },
       )
     } catch (problem) {
       toast.error((problem as Error).message)
     }
+  }
+
+  const actions: TransactionActions = {
+    onMakeRule,
+    onOpenRule,
+    onRelease: async (transaction) => {
+      const name = nameOf(transaction)
+      setSheet((s) => ({ ...s, open: false }))
+      try {
+        const category = await onRelease(transaction)
+        toast.success(
+          category === undefined
+            ? t('transactions.releasedNone', { name })
+            : t('transactions.chosen', { name, category: views.get(category)?.path }),
+          { id: 'category', action: { label: t('common.undo'), onClick: () => void put({ ...transaction, category }, transaction.category) } },
+        )
+      } catch (problem) {
+        toast.error((problem as Error).message)
+      }
+    },
   }
 
   async function more() {
@@ -179,8 +224,9 @@ function Transactions({ filters, onFilters, onMore, onChoose, onSave, ...data }:
           />
         )}
         {countFilters(filters) > 0 && count > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 md:flex-nowrap">
             <p aria-live="polite" className="tabular-nums">
+              {data.rule && <span className="block">{t('transactions.byRule', { rule: data.rule })}</span>}
               {t('transactions.found', { count })} · {money(sum)}
             </p>
             <Button variant="ghost" className="max-md:-ml-4.5 md:-mr-4" onClick={clear}>
@@ -201,6 +247,7 @@ function Transactions({ filters, onFilters, onMore, onChoose, onSave, ...data }:
             <ul>
               {day.map((transaction) => {
                 const choosing = picker.open && picker.transaction?.id === transaction.id
+                const open = () => setSheet((s) => ({ open: true, transaction, time: s.time + 1 }))
                 return (
                   <TransactionRow
                     key={transaction.id}
@@ -208,7 +255,12 @@ function Transactions({ filters, onFilters, onMore, onChoose, onSave, ...data }:
                     category={transaction.category === undefined ? undefined : views.get(transaction.category)}
                     account={filters.account || accounts.length < 2 ? undefined : accountOf(transaction.account)}
                     choosing={choosing}
-                    onOpen={() => setSheet((s) => ({ open: true, transaction, time: s.time + 1 }))}
+                    onOpen={open}
+                    menu={
+                      !phone && (
+                        <TransactionMenu transaction={transaction} name={nameOf(transaction)} onOpen={open} {...actions} />
+                      )
+                    }
                     onChooseCategory={(button) => setPicker({ open: !choosing, transaction, button })}
                   />
                 )
@@ -243,6 +295,7 @@ function Transactions({ filters, onFilters, onMore, onChoose, onSave, ...data }:
           account={accountOf(sheet.transaction.account)}
           categories={categories}
           recent={recent}
+          {...actions}
           onSave={async (fields) => {
             await onSave(sheet.transaction!, fields)
             setSheet((s) => ({ ...s, open: false }))

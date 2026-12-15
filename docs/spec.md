@@ -167,8 +167,8 @@ Settings.
    also be created during the first import.
 7. **Starter rules**: the optional **rule packs** (§7.1) for the chosen banks and country, each
    with its rule count and a few examples, ticked or unticked by the user. Default: ticked for
-   the bank packs, ticked for the merchant pack. "Start with no rules" is a valid choice.
-   Categories: the default set (§10.4), or a short set (about 8 top-level categories) for people
+   the bank packs, ticked for the merchant pack. "Start with no rules" is a valid choice: untick them all.
+   Categories (idea): the default set (§10.4), or a short set (about 8 top-level categories) for people
    who want to grow their own.
 8. **Done**: a short "what next" (import your first statement) with a button to the Import page.
 
@@ -278,7 +278,7 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 - **Row detail** (a side sheet on desktop, a full page on phones): all fields, the raw import row,
   the other leg of a transfer, the debt, the series, and **provenance**: "Category set by rule
   «Rimi → Groceries» · open rule", or "Set by hand · let rules decide again".
-- **Ellipsis menu** on each row:
+- **Ellipsis menu** on each row (where the list is wide enough; the row detail has the same actions):
   - Categorize… (opens the wizard with the category action)
   - Transfer to my own account…
   - Debt payment (principal)…
@@ -310,7 +310,7 @@ none". See §12 if something else was meant.)
 To keep quick fixes quick:
 
 - A row that already has a category: picking another category in the cell changes it directly,
-  then shows a toast "Make this a rule?" that opens the wizard.
+  then shows a toast with "Make it a rule", which opens the wizard, and "Undo".
 - The wizard always has a **"Only this transaction"** button that saves without a rule.
 - A preference (idea): "Open the rule wizard when categorizing an uncategorized row: on / off".
 
@@ -320,7 +320,9 @@ the wizard with their action chosen.
 ### 5.4 The wizard (one component, six actions)
 
 A **full page** (route such as `transactions/:id/classify?action=transfer`), because the preview
-needs room. On phones it is a step-by-step flow. Steps:
+needs room. On wide screens the steps stand side by side on one page: the conditions on the light, the preview and
+the buttons in the panel. On phones they are two steps: the rule, then the check. The action (step 1) is asked only when
+there is more than one, so from M5 on.
 
 **Step 1: What should happen** (action and target, prefilled from the menu item):
 
@@ -338,8 +340,9 @@ needs room. On phones it is a step-by-step flow. Steps:
 - Prefilled from the row: `counterparty contains "<counterparty>"`. For transfers and debt rows
   the default is the longest digit-free chunk of the description, because contract and payment
   numbers change every month (v1 learned this the hard way).
-- The row's text is shown as **clickable tokens**: tap a word to add "contains <word>"; select a
-  span to add it as one phrase.
+- The row's text is shown as **clickable tokens**: press a word to look for it, press the word beside it to make a
+  phrase, press again to leave it out. The name of the payment is one token.
+- Several words in one text condition mean "any of them is enough".
 - Available conditions:
   - text field (counterparty, description, either, reference)
   - operator: contains, equals, starts with, (idea) regex
@@ -362,6 +365,8 @@ needs room. On phones it is a step-by-step flow. Steps:
   - **Kept, set by hand**: locked rows are not touched. A checkbox "also change these" unlocks
     them (off by default).
   - **Kept, another rule wins**: names the winning rule, with a link and "put my rule above it".
+  - **No longer fit** (when a rule is changed): rows the rule had sorted and does not match now. They go to the
+    other rules or back to uncategorized.
   - For transfers: which rows will be **paired** with which, and which stay one-sided.
   - For series: a small timeline of matched payments with the guessed cadence, gaps marked.
 - Each listed row can be excluded with a tick box. Excluded rows are not changed now (the rule may
@@ -472,9 +477,11 @@ one is missing the app shows the name that was entered.
   it currently classifies** (link to the Transactions page filtered by `rule=<id>`), last matched
   date, enabled toggle.
 - Ordering: the list order is the priority (drag to reorder, first wins). New rules from the
-  wizard go above the pack rules. Filters: by action, by category or target, "unused", "from a
-  pack".
-- Edit opens the wizard (§5.4) with the preview.
+  wizard go below the household's other rules and above the pack rules. Search finds names, words and categories;
+  filters: "unused", "from a pack", and by action when there is more than one (M5).
+- A press on a rule opens its sheet (conditions, category, on or off, how much it sorted, its payments, "Put it
+  first", delete). "Change the rule" opens the wizard (§5.4) with the preview.
+- In the UI packs are called "ready-made rules". Adding them does not touch payments; "Apply all rules" does.
 - "Apply all rules" re-runs every rule over all unlocked rows and shows a preview of the changes
   first (counts per rule), then applies.
 - Deleting a rule asks what happens to the rows it classified: keep them (they become "manual,
@@ -1028,7 +1035,7 @@ testdata/              fake statements, fake databases from older releases
 - Confirmations use an AlertDialog, never `window.confirm`. Notifications use toasts
   (sonner): a soft green, red or amber surface with an icon in the full colour for success, errors
   and warnings, plain for the rest.
-- Page content is left-aligned next to the menu (max width about 6xl).
+- Page content is left-aligned next to the menu (max width 100rem).
 - Colours come from one palette (`web/src/palette.css`, shown in Storybook under Directions/Palette):
   named families with the same steps, plus the eight category colours. Nothing else defines a colour.
 - Look ("Aura"): a soft light behind every page, which takes the colour of the category the page is

@@ -47,7 +47,7 @@ export const categoryName = ({ names }: Pick<Category, 'names'>, language: strin
   names[nameLanguage(names, language)] ?? ''
 
 /** Small letters without accents: people type "partika" for "Pārtika". */
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

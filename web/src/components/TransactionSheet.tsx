@@ -1,9 +1,10 @@
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon, ListChecksIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CategoryField } from '@/components/CategoryField'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
+import type { TransactionActions } from '@/components/TransactionMenu'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,7 +12,7 @@ import type { Category } from '@/lib/categories'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import type { Transaction, TransactionFields } from '@/lib/transactions'
 
-type Props = {
+type Props = Partial<TransactionActions> & {
   transaction: Transaction
   /** The name of its account. */
   account: string
@@ -30,7 +31,7 @@ export function TransactionSheet({ open, onClose, ...form }: Props & { open: boo
   )
 }
 
-function TransactionForm({ transaction, account, categories, recent, onSave }: Props) {
+function TransactionForm({ transaction, account, categories, recent, onSave, ...actions }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const [category, setCategory] = useState(transaction.category)
@@ -82,17 +83,39 @@ function TransactionForm({ transaction, account, categories, recent, onSave }: P
           {money(amount)}
         </p>
       </div>
-      <CategoryField
-        label={t('transactions.category')}
-        placeholder={t('transactions.chooseCategory')}
-        hint={origin}
-        categories={categories}
-        recent={recent}
-        first={amount > 0 ? 'income' : 'spending'}
-        about={`${name} · ${money(amount)}`}
-        value={category}
-        onValueChange={(value) => typeof value === 'number' && setCategory(value)}
-      />
+      <div>
+        <CategoryField
+          label={t('transactions.category')}
+          placeholder={t('transactions.chooseCategory')}
+          hint={origin}
+          categories={categories}
+          recent={recent}
+          first={amount > 0 ? 'income' : 'spending'}
+          about={`${name} · ${money(amount)}`}
+          value={category}
+          onValueChange={(value) => typeof value === 'number' && setCategory(value)}
+        />
+        <div className="mt-1 -ml-4 flex flex-col items-start">
+          {origin && by?.source === 'rule' && actions.onOpenRule && (
+            <Button type="button" variant="ghost" onClick={() => actions.onOpenRule!(by.id)}>
+              <ListChecksIcon aria-hidden />
+              {t('transactions.openRule')}
+            </Button>
+          )}
+          {by?.source !== 'rule' && actions.onMakeRule && (
+            <Button type="button" variant="ghost" onClick={() => actions.onMakeRule!({ ...transaction, category })}>
+              <SparklesIcon aria-hidden />
+              {t('transactions.makeRule')}
+            </Button>
+          )}
+          {origin && by?.source === 'manual' && actions.onRelease && (
+            <Button type="button" variant="ghost" onClick={() => actions.onRelease!(transaction)}>
+              <Undo2Icon aria-hidden />
+              {t('transactions.release')}
+            </Button>
+          )}
+        </div>
+      </div>
       <Field>
         <FieldLabel htmlFor={id}>{t('transactions.noteOptional')}</FieldLabel>
         <Textarea

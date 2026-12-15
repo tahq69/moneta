@@ -8,16 +8,20 @@ type Props = Omit<ComponentProps<typeof Input>, 'id' | 'onChange' | 'value'> & {
   hint?: string
   /** What is wrong with the value; it takes the place of the hint. */
   error?: string
+  /** The label is only for screen readers: where the place already says what it is. */
+  compact?: boolean
   value: string
   onValueChange: (value: string) => void
 }
 
 /** A labelled text input with an optional hint or problem under it. */
-export function TextField({ label, hint, error, onValueChange, ...input }: Props) {
+export function TextField({ label, hint, error, compact, onValueChange, ...input }: Props) {
   const id = useId()
   return (
     <Field data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={compact ? 'sr-only' : undefined}>
+        {label}
+      </FieldLabel>
       <Input
         id={id}
         required

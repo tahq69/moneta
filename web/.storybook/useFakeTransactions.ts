@@ -68,6 +68,7 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
       (x) =>
         (!filters.account || x.account === filters.account) &&
         (!filters.direction || (filters.direction === 'in') === x.amount > 0) &&
+        (!filters.rule || (x.by?.source === 'rule' && x.by.id === filters.rule)) &&
         (filters.category === undefined || hasCategory(x)) &&
         (!words || [x.who, x.description, x.note, x.reference].some((text) => text?.toLowerCase().includes(words))),
     )
@@ -108,6 +109,9 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
   return {
     read,
     categories,
+    recent,
+    transactions,
+    setTransactions,
     actions: {
       onChoose: (transaction: Transaction, to?: number) => save(transaction, { category: to }),
       onSave: save,

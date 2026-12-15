@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,10 +21,12 @@ type Props = {
   text: string
   action: string
   onConfirm: () => void
+  /** A second, milder way to do it. */
+  other?: { action: string; onConfirm: () => void }
 }
 
 /** Asks before something that cannot be undone. */
-export function ConfirmDialog({ children, title, text, action, onConfirm }: Props) {
+export function ConfirmDialog({ children, title, text, action, onConfirm, other }: Props) {
   const { t } = useTranslation()
   return (
     <AlertDialog>
@@ -33,8 +36,14 @@ export function ConfirmDialog({ children, title, text, action, onConfirm }: Prop
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{text}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
+        {/* Three buttons with long names do not fit next to each other. */}
+        <AlertDialogFooter className={cn(other && 'sm:flex-col-reverse')}>
           <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+          {other && (
+            <AlertDialogAction variant="secondary" onClick={other.onConfirm}>
+              {other.action}
+            </AlertDialogAction>
+          )}
           <AlertDialogAction variant="destructive" onClick={onConfirm}>
             {action}
           </AlertDialogAction>

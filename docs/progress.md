@@ -13,9 +13,10 @@ Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
-M2 (import, statement formats) and M3 (transactions with the month summary, categories). They take their data as
-props and are not in the app yet: their milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting
-for the owner's comments on them. Next: the screens of M4 (rules, the wizard), then the later pages.
+M2 (import, statement formats), M3 (transactions with the month summary, categories) and M4 (rules, the page that
+makes a rule from a payment, ready-made rules). They take their data as props and are not in the app yet: their
+milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
+the screens of M5 (transfers and savings), then the later pages.
 
 ## Milestones
 
@@ -27,7 +28,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M1 | People and accounts | S | ◐ |
 | M2 | Import engine and profiles | L | ◐ |
 | M3 | Transactions and categories | M | ◐ |
-| M4 | Rules engine and the wizard | L | ☐ |
+| M4 | Rules engine and the wizard | L | ◐ |
 | M5 | Transfers and savings | L | ☐ |
 | M6 | Debts | L | ☐ |
 | M7 | Recurring series | M | ☐ |
@@ -98,6 +99,19 @@ and later install v0.0.2 over it without losing anything.
 - [ ] Connect the screens (the filters are the search part of the address: `readFilters`), e2e on a phone. Keep the
   old month on the page while the next one is loading, or the ring has nothing to turn from
 
+### M4 Rules engine and the wizard (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Rule (from a payment, new, change; on phones in two steps),
+  Pages/Rules (order, search, one rule, ready-made rules, apply all), the step "Starter rules" of the first-run wizard,
+  and the ways in from Pages/Transactions and from the last page of an import
+- [ ] Migration, queries and service: rules with conditions and order; the engine as a pure function, tests first
+- [ ] Rule packs as data files (`internal/packs/`), `seed_key`, new rules of a pack offered after an update
+- [ ] API: check a draft over the last 1000 payments, save and apply with undo, apply all, order, delete with a
+  choice. The shapes the screens expect are in `web/src/lib/rules.ts`; `web/.storybook/useFakeRules.ts` shows what
+  each action has to do
+- [ ] Rules run on import
+- [ ] Connect the screens, e2e
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -149,8 +163,17 @@ the owner's confirmation.
 | 2026-12-15 | A category has one of the eight colours; one inside another takes the colour of its parent. The family can change it (assumed, confirm later) | The light, the ring and the pictures need the same colour everywhere |
 | 2026-12-15 | The kind (spending or income) of a category is chosen once, when it is made (assumed, confirm later) | Changing it would turn past months around |
 | 2026-12-15 | A category with others inside cannot be deleted until they are moved or deleted; one that is used asks where its payments and rules go (assumed, confirm later) | Nothing disappears by surprise |
-| 2026-12-15 | Choosing a category saves at once, and the message offers "Undo" (assumed, confirm later). The wizard for payments without a category (§5.3) comes with M4 | Two presses per payment on a phone |
-| 2026-12-15 | Until M5 and M6 the filter by kind has only money in and money out; the "…" menu of a row and choosing many rows at once come with M4 | There is nothing behind them yet |
+| 2026-12-15 | Choosing a category saves at once, and the message offers "Undo" (assumed, confirm later). A payment that had none opens the page of a rule instead, see below | Two presses per payment on a phone |
+| 2026-12-15 | Until M5 and M6 the filter by kind has only money in and money out. Choosing many rows at once stays an idea (§5.2) | There is nothing behind them yet |
+| 2026-12-15 | The first category of a payment opens the page of a rule, with "Only this payment" beside "Create the rule"; changing a category that is there saves at once, and its message offers "Make it a rule" and "Undo" (assumed, confirm later: the spec's reading of the owner's request, §5.3) | Every new shop becomes a rule, quick fixes stay quick |
+| 2026-12-15 | Words of the payment are buttons: press them to say what the rule looks for. Several words in one condition mean "any of them"; all conditions together must fit (assumed, confirm later) | No separate "or" groups to explain; series (M7) can still have them in the data |
+| 2026-12-15 | A rule is called by what it does ("Corner Shop → Groceries") until somebody types a name (assumed, confirm later) | One field less, and the name follows the language and the words |
+| 2026-12-15 | The check before saving has a group "No longer fit" when a rule is made narrower: its payments go to the other rules or lose their category (assumed, confirm later) | Otherwise payments would change without being shown |
+| 2026-12-15 | New rules of the family go below its other ones and above the ready-made ones; "Put it first" moves one to the top (assumed, confirm later) | What people decide wins over what we ship, and an old rule does not stop working because of a new one |
+| 2026-12-15 | The UI says "ready-made rules", not "rule packs". Adding them changes no payments by itself: "Apply all rules" does, after showing what changes (assumed, confirm later) | "Pack" says nothing to a family, and nothing changes unseen |
+| 2026-12-15 | Deleting a rule that sorted payments offers two ways in one dialog: keep their categories or clear them | Spec §6.6 |
+| 2026-12-15 | The "…" menu of a row is only where the list is wide enough; on phones and small windows a press on the payment opens its sheet with the same actions (assumed, confirm later) | No room, and small targets next to each other |
+| 2026-12-15 | Dragging uses dnd-kit (`SortableList`): mouse, touch and keyboard, with spoken messages in three languages | The order of rules decides, so everybody must be able to change it |
 
 ## Open questions still waiting for the owner
 
@@ -162,6 +185,8 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Notes for later milestones
 
+- M5–M7: the page of a rule has only the action "category" now. Transfers, debts and series add a choice at its top
+  (`RulePage`) and their entries to `TransactionMenu` and `TransactionSheet`. Suggestions (§7.10) are M8.
 - M1: the first-run step (`SetupPage`, `service.Auth.Setup`) grows into the wizard of spec §3.1.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are

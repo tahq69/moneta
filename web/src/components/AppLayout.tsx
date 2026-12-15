@@ -10,7 +10,7 @@ export function AppLayout() {
   return (
     <>
       <AppDock />
-      <main className="flex min-h-svh max-w-[82rem] flex-col gap-4 px-4 pt-4 pb-28 md:gap-6 md:pt-5 md:pr-8 md:pb-8 md:pl-28">
+      <main className="flex min-h-svh max-w-[100rem] flex-col gap-4 px-4 pt-4 pb-28 md:gap-6 md:pt-5 md:pr-8 md:pb-8 md:pl-28">
         <Header />
         <UpdateNotice />
         <Outlet />

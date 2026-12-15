@@ -1,22 +1,26 @@
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useNavigate, useSearch } from '@tanstack/react-router'
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { createContext, useContext, useState } from 'react'
 
 import { AppLayout } from '@/components/AppLayout'
 import type { Account, Person } from '@/lib/accounts'
 import type { Category } from '@/lib/categories'
 import type { Batch, Format } from '@/lib/imports'
+import type { Pack, Rule } from '@/lib/rules'
 import { readFilters, type Transaction } from '@/lib/transactions'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { ImportPage } from '@/pages/ImportPage'
+import { RulePage } from '@/pages/RulePage'
 import { CategoriesPage } from '@/pages/settings/CategoriesPage'
 import { ImportFormatsPage } from '@/pages/settings/ImportFormatsPage'
 import { MembersPage } from '@/pages/settings/MembersPage'
+import { RulesPage } from '@/pages/settings/RulesPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 import { TransactionsPage } from '@/pages/TransactionsPage'
 
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
 import { useFakeImports } from './useFakeImports'
+import { useFakeRules } from './useFakeRules'
 import { useFakeTransactions } from './useFakeTransactions'
 
 type Props = {
@@ -25,6 +29,10 @@ type Props = {
     | '/import'
     | '/transactions'
     | `/transactions?${string}`
+    | '/rules/new'
+    | `/rules/new?${string}`
+    | `/rules/${number}`
+    | '/settings/rules'
     | '/settings/categories'
     | '/settings/members'
     | '/settings/import-profiles'
@@ -34,6 +42,8 @@ type Props = {
   formats?: Format[]
   transactions?: Transaction[]
   categories?: Category[]
+  rules?: Rule[]
+  packs?: Pack[]
   /** The data never comes. */
   loading?: boolean
   /** The data could not be loaded, until "Try again". */
@@ -51,12 +61,14 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
   const actions = fakeActions(setAccounts, setPeople)
   const imports = useFakeImports({ batches: lists.batches, formats: lists.formats, accounts, setAccounts, refuse })
   const payments = useFakeTransactions({ transactions: lists.transactions, categories: lists.categories, refuse })
+  const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, refuse })
   const refused = () => Promise.reject(new Error(refuse))
   return {
     accounts,
     people: people.map((person) => ({ ...person, accounts: accounts.filter((x) => x.owner === person.id).length })),
     imports,
     payments,
+    rules,
     loading,
     error: failed ? error : undefined,
     retry: () => setFailed(false),
@@ -103,6 +115,7 @@ function Import() {
       onRetry={retry}
       onSaveAccount={actions.saveAccount}
       onOpenAccounts={() => void navigate({ to: '/accounts' })}
+      onOpenUnsorted={() => void navigate({ to: '/transactions', search: { category: 'none' } as never })}
       {...imports.actions}
     />
   )
@@ -123,20 +136,66 @@ function ImportFormats() {
 }
 
 function Transactions() {
-  const { accounts, people, payments, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, rules, loading, error, retry } = useContext(Household)!
   const filters = readFilters(useSearch({ strict: false }))
   const navigate = useNavigate()
   const { data, onMore } = payments.read(filters)
   return (
     <TransactionsPage
       filters={filters}
-      data={loading ? undefined : { ...data, accounts, people }}
+      data={loading ? undefined : { ...data, rule: rules.nameOf(filters.rule), accounts, people }}
       error={error}
       onRetry={retry}
       onFilters={(next) => void navigate({ to: '/transactions', search: next as never, resetScroll: false })}
       onMore={onMore}
       onOpenImport={() => void navigate({ to: '/import' })}
+      onMakeRule={({ id, category }) =>
+        void navigate({ to: '/rules/new' as never, search: { payment: id, category } as never })
+      }
+      onOpenRule={(id) => void navigate({ to: `/rules/${id}` as never })}
+      onRelease={rules.onRelease}
       {...payments.actions}
+    />
+  )
+}
+
+function RuleOne() {
+  const { accounts, people, payments, rules, loading, error, retry } = useContext(Household)!
+  const { history } = useRouter()
+  const navigate = useNavigate()
+  const { id } = useParams({ strict: false }) as { id?: string }
+  const search = useSearch({ strict: false }) as { payment?: number; category?: number }
+  // As it was when the page opened: saving changes it, and the page still slides away.
+  const [rule] = useState(() => rules.rules.find((r) => r.id === Number(id)))
+  const [payment] = useState(() => payments.transactions.find((x) => x.id === search.payment))
+  const { categories, recent } = payments
+  return (
+    <RulePage
+      data={loading ? undefined : { payment, rule, category: search.category, categories, recent, accounts, people }}
+      error={error}
+      onRetry={retry}
+      onPreview={(draft) => rules.onPreview(draft, rule)}
+      onSave={(draft, extras) => rules.onSave(draft, extras, rule)}
+      onOnly={rules.onOnly}
+      onBack={() =>
+        history.canGoBack() ? history.back() : void navigate({ to: (payment ? '/transactions' : '/settings/rules') as never })
+      }
+    />
+  )
+}
+
+function Rules() {
+  const { accounts, people, payments, rules, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <RulesPage
+      data={loading ? undefined : { rules: rules.rules, packs: rules.packs, categories: payments.categories, accounts, people }}
+      error={error}
+      onRetry={retry}
+      onNew={() => void navigate({ to: '/rules/new' as never })}
+      onChange={({ id }) => void navigate({ to: `/rules/${id}` as never })}
+      onOpenPayments={({ id }) => void navigate({ to: '/transactions', search: { month: 'all', rule: id } as never })}
+      {...rules.listActions}
     />
   )
 }
@@ -181,7 +240,10 @@ function createPrototypeRouter(path: string) {
         component: Transactions,
         staticData: { title: 'nav.transactions' },
       }),
+      createRoute({ getParentRoute: () => root, path: '/rules/new', component: RuleOne, staticData: { title: 'settings.rules' } }),
+      createRoute({ getParentRoute: () => root, path: '/rules/$id', component: RuleOne, staticData: { title: 'settings.rules' } }),
       settings.addChildren([
+        createRoute({ getParentRoute: () => settings, path: '/rules', component: Rules }),
         createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
         createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
         createRoute({ getParentRoute: () => settings, path: '/import-profiles', component: ImportFormats }),

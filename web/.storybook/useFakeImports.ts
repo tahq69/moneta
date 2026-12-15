@@ -14,7 +14,7 @@ type Options = {
   /** Saving is refused with this message. */
   refuse?: string
 }
-type Actions = Omit<Parameters<typeof ImportPage>[0], 'data' | 'error' | 'onRetry' | 'onSaveAccount' | 'onOpenAccounts'>
+type Actions = Omit<Parameters<typeof ImportPage>[0], 'data' | 'error' | 'onRetry' | 'onSaveAccount' | 'onOpenAccounts' | 'onOpenUnsorted'>
 
 const soon = () => new Promise((resolve) => setTimeout(resolve, 300))
 
@@ -81,6 +81,7 @@ export function useFakeImports({ batches: b = someBatches, formats: f = someForm
         from: reading.from!,
         to: reading.to!,
         added: fresh.length,
+        unsorted: Math.min(fresh.length, 3),
         known: countOf(reading.lines, 'known'),
         skipped: countOf(reading.lines, 'skipped') + countOf(reading.lines, 'problem'),
         at: '2026-12-01T18:30:00Z',

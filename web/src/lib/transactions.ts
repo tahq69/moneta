@@ -19,7 +19,7 @@ export type Transaction = {
   fee?: number
   category?: number
   /** Who chose the category. */
-  by?: { source: 'manual' } | { source: 'rule'; rule: string }
+  by?: { source: 'manual' } | { source: 'rule'; id: number; rule: string }
   note?: string
   /** The statement it came with. */
   file?: string
@@ -38,6 +38,8 @@ export type Filters = {
   account?: number
   category?: number | 'none'
   direction?: (typeof DIRECTIONS)[number]
+  /** Only payments that have their category from this rule. The page of rules links here. */
+  rule?: number
   search?: string
 }
 
@@ -64,6 +66,7 @@ export function readFilters(search: Record<string, unknown>): Filters {
     account: id(search.account),
     category: search.category === 'none' ? 'none' : id(search.category),
     direction: DIRECTIONS.find((d) => d === search.direction),
+    rule: id(search.rule),
     search: text || undefined,
   }
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))

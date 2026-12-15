@@ -2,6 +2,7 @@ import { expect, fn } from 'storybook/test'
 
 import { categories, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
+import { TransactionMenu } from '@/components/TransactionMenu'
 import { TransactionRow } from '@/components/TransactionRow'
 import { viewCategories } from '@/lib/categories'
 
@@ -39,6 +40,22 @@ export const OnPhone = meta.story({ globals: onPhone })
 /** What still needs a choice looks like a button. */
 export const WithoutCategory = meta.story({ args: of('Old Town Bistro') })
 export const WithoutCategoryOnPhone = meta.story({ args: of('Old Town Bistro'), globals: onPhone })
+
+/** Where there is room, the row has a menu too. */
+export const WithMenu = meta.story({
+  args: {
+    menu: (
+      <TransactionMenu
+        transaction={of('Corner Shop').transaction}
+        name="Corner Shop"
+        onOpen={fn()}
+        onMakeRule={fn()}
+        onOpenRule={fn()}
+        onRelease={fn()}
+      />
+    ),
+  },
+})
 
 export const MoneyIn = meta.story({ args: of('Northwind Ltd') })
 export const WithNote = meta.story({ args: of('Cinema Riverside') })

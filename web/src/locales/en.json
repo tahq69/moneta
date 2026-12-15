@@ -258,6 +258,11 @@
       "importHint": "A file from your internet bank.",
       "look": "Look around first",
       "lookHint": "You can import any time from the menu."
+    },
+    "rules": {
+      "title": "Should Moneta sort payments for you?",
+      "text": "These rules know many shops and services. You can change or delete them any time.",
+      "none": "You start without rules. Moneta learns them from you, payment by payment."
     }
   },
   "imports": {
@@ -355,7 +360,8 @@
     "undoText_one": "{{count}} payment will be removed from Moneta. You can import the file again.",
     "undoText_other": "{{count}} payments will be removed from Moneta. You can import the file again.",
     "undone_one": "The import is undone: {{count}} payment removed.",
-    "undone_other": "The import is undone: {{count}} payments removed."
+    "undone_other": "The import is undone: {{count}} payments removed.",
+    "unsortedHint": "Choose one, and Moneta remembers it for the next time."
   },
   "mapper": {
     "separator": "Columns are split by",
@@ -501,7 +507,15 @@
       "reference": "Reference",
       "fee": "Fee",
       "file": "Statement"
-    }
+    },
+    "more": "More for “{{name}}”",
+    "openRule": "Open the rule",
+    "makeRule": "Make a rule from it",
+    "makeRuleShort": "Make it a rule",
+    "release": "Let the rules decide",
+    "releasedNone": "{{name}}: no rule fits, so it has no category now.",
+    "addNote": "Add a note",
+    "editNote": "Change the note"
   },
   "categories": {
     "one": "Category",
@@ -598,5 +612,170 @@
       "return": "Return",
       "shapes": "Shapes"
     }
+  },
+  "sort": {
+    "handle": "Move “{{name}}”",
+    "how": "Press Space to take it, the arrow keys to move it, and Space again to put it down. Escape puts it back.",
+    "taken": "“{{name}}” is taken. It is number {{place}} of {{total}}.",
+    "moved": "“{{name}}” is now number {{place}} of {{total}}.",
+    "dropped": "“{{name}}” is put down as number {{place}} of {{total}}.",
+    "cancelled": "“{{name}}” is back as number {{place}} of {{total}}."
+  },
+  "rules": {
+    "one": "Rule",
+    "description": "How Moneta chooses categories for you.",
+    "new": "New rule",
+    "newText": "Payments that fit it get their category by themselves.",
+    "fromTitle": "Do the same every time?",
+    "changeTitle": "Change the rule",
+    "changeText": "Its payments follow when you save.",
+    "which": "Payments that fit all of this",
+    "whichWords": "Payments with these words",
+    "if": "Payments with",
+    "then": "Get this category",
+    "name": "Name of the rule (optional)",
+    "nameHint": "Without one it is called by what it does.",
+    "places": {
+      "any": "Name or what for",
+      "who": "Name",
+      "description": "What for",
+      "reference": "Reference"
+    },
+    "place": "Where to look",
+    "fit": "How it fits",
+    "fits": {
+      "contains": "has",
+      "is": "is exactly",
+      "starts": "starts with"
+    },
+    "kinds": {
+      "text": "Words",
+      "direction": "In or out",
+      "account": "Account",
+      "amount": "Amount"
+    },
+    "amounts": {
+      "is": "exactly",
+      "about": "about (10% more or less)",
+      "between": "between"
+    },
+    "from": "From",
+    "to": "To",
+    "and": "and",
+    "addCondition": "Add more",
+    "removeCondition": "Remove this line",
+    "word": "Word or name",
+    "orWord": "or another one",
+    "removeWord": "Remove “{{word}}”",
+    "wordsHint": "Any of the words is enough. Press Enter to add another one.",
+    "says": {
+      "contains": "{{place}}: {{words}}",
+      "is": "{{place}}: exactly {{words}}",
+      "starts": "{{place}}: starts with {{words}}"
+    },
+    "saysAmount": {
+      "is": "Amount: {{amount}}",
+      "about": "Amount: about {{amount}}",
+      "between": "Amount: {{amount}} to {{to}}"
+    },
+    "lookFor": "What should Moneta look for?",
+    "lookForWords": "Press the words that tell payments like this one from others.",
+    "lookForHint": "Write a word that is in the payments, such as the name of a shop. Here you will see what fits.",
+    "needCondition": "Choose at least one word, so that the rule does not change every payment.",
+    "needCategory": "Choose the category these payments get.",
+    "checking": "Looking for payments…",
+    "noChanges": "No payment changes now",
+    "willGet_one": "{{count}} payment will go to “{{category}}”",
+    "willGet_other": "{{count}} payments will go to “{{category}}”",
+    "willFit_one": "{{count}} payment fits",
+    "willFit_other": "{{count}} payments fit",
+    "willLose_one": "{{count}} payment no longer fits",
+    "willLose_other": "{{count}} payments no longer fit",
+    "checkText": "That is what changes now. New payments will follow by themselves.",
+    "create": "Create the rule",
+    "only": "Only this payment",
+    "matches": "Payments that fit",
+    "groups": {
+      "change": "Will change",
+      "same": "Already there",
+      "manual": "Chosen by hand",
+      "other": "Another rule decides",
+      "lost": "No longer fit"
+    },
+    "lostHint": "They lose the category, unless another rule fits them.",
+    "changeManual": "Change these too",
+    "changeManualHint": "You chose their categories yourself, so Moneta leaves them as they are.",
+    "otherDecides": "“{{rule}}” comes first and decides here.",
+    "putFirst": "Put this rule first",
+    "was": "Now in {{category}}",
+    "stays": "Stays in {{category}}",
+    "leftOut_one": "{{count}} payment stays as it is",
+    "leftOut_other": "{{count}} payments stay as they are",
+    "leftOutHint": "Only this time: they still fit the rule. Add more exact words to leave them out for good.",
+    "noMatches": "No payment fits yet",
+    "noMatchesHint_one": "Moneta looked at your last {{count}} payment. When one like this comes, the rule will sort it.",
+    "noMatchesHint_other": "Moneta looked at your last {{count}} payments. When one like this comes, the rule will sort it.",
+    "checked_one": "Moneta looked at your last {{count}} payment.",
+    "checked_other": "Moneta looked at your last {{count}} payments.",
+    "created": "The rule is ready.",
+    "saved": "The rule is saved.",
+    "updated_one": "{{count}} payment changed.",
+    "updated_other": "{{count}} payments changed.",
+    "use": "Use this rule",
+    "useHint": "While it is off, new payments are not sorted by it.",
+    "useOne": "Use “{{name}}”",
+    "off": "Off",
+    "sorted": "Sorted so far",
+    "last": "Last one",
+    "lastOn": "last one {{date}}",
+    "change": "Change the rule",
+    "openPayments": "See its payments",
+    "moveFirst": "Put it first",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteUnused": "No payment has its category from it, so nothing else changes.",
+    "deleteText_one": "{{count}} payment has its category from this rule. It can keep the category or lose it.",
+    "deleteText_other": "{{count}} payments have their category from this rule. They can keep the category or lose it.",
+    "deleteKeep": "Delete, keep categories",
+    "deleteClear": "Delete, clear categories",
+    "deleted": "“{{name}}” is deleted.",
+    "search": "Search rules",
+    "show": "Which rules to show",
+    "filters": {
+      "all": "All",
+      "unused": "Not used",
+      "ready": "Ready-made"
+    },
+    "unused": "Not used yet",
+    "orderHint": "When several rules fit a payment, the first one decides. Drag a rule to change its place.",
+    "orderFixed": "To change the order, show all rules.",
+    "empty": "No rules yet",
+    "emptyHint": "Choose a category for a payment, and Moneta offers to do the same every time. Or start with the ready-made rules: they know many shops and services.",
+    "packs": "Ready-made rules",
+    "packsHint": "They know many shops and services. After adding, they are yours to change or delete.",
+    "packOpen": "Show the rules of “{{name}}”",
+    "packHad": "You have all of them.",
+    "packStates": {
+      "had": "You have it.",
+      "gone": "You deleted it before."
+    },
+    "packNoCategory": "Its category was deleted",
+    "packNothing": "Tick the rules you want to add.",
+    "packChoose": "Choose a category for every rule that has none.",
+    "packNews": "New rules for “{{names}}”",
+    "packLook": "Have a look",
+    "add": "Add",
+    "addCount_one": "Add {{count}} rule",
+    "addCount_other": "Add {{count}} rules",
+    "added_one": "{{count}} rule added.",
+    "added_other": "{{count}} rules added.",
+    "apply": "Apply",
+    "applyAll": "Apply all rules",
+    "applyHint": "These payments change. What you chose by hand stays.",
+    "changeCount_one": "Change {{count}} payment",
+    "changeCount_other": "Change {{count}} payments",
+    "inOrder": "Everything is in order",
+    "inOrderHint": "Every payment has what your rules say.",
+    "origin": "Comes from"
   }
 }

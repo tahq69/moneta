@@ -65,7 +65,7 @@ const own: Category = { id: 201, names: { lv: 'Makšķerēšana' }, kind: 'spend
 
 /** The last one was made by the family and has a name in one language only. */
 export const categories: Category[] = [...plant(SPENDING, 'spending', 1), ...plant(INCOME, 'income', 101), own].map((c) =>
-  c.names.en === 'Groceries' ? { ...c, rules: 2 } : c,
+  ['Groceries', 'Fuel', 'Internet', 'Utilities', 'Salary', 'Pharmacy'].includes(c.names.en ?? '') ? { ...c, rules: c.names.en === 'Groceries' ? 2 : 1 } : c,
 )
 
 /** The id of a category by its English name. */
@@ -77,27 +77,41 @@ export function category(name: string) {
 
 type Row = [day: string, account: number, who: string, what: string, cents: number, category?: string, more?: Partial<Transaction>]
 
-const byRule = { by: { source: 'rule' as const, rule: 'Corner Shop → Groceries' } }
+/** Who is sorted by which rule of fakeRules.ts. Everything else with a category was chosen by hand. */
+const SORTED: Record<string, [id: number, rule: string]> = {
+  'Corner Shop': [1, 'Corner Shop → Groceries'],
+  'Fuel Stop 24': [2, 'Fuel Stop → Fuel'],
+  'Quick Net': [3, 'Quick Net → Internet'],
+  'Harbour Energy': [4, 'Harbour Energy, Blue Water → Utilities'],
+  'Blue Water': [4, 'Harbour Energy, Blue Water → Utilities'],
+  'Parkside Flats': [6, 'Rent of the flat'],
+  'Northwind Ltd': [7, 'salary → Salary'],
+  'Riverside Works': [7, 'salary → Salary'],
+}
+function chosenBy(who: string): Transaction['by'] {
+  const found = SORTED[who]
+  return found ? { source: 'rule', id: found[0], rule: found[1] } : { source: 'manual' }
+}
 
 const november: Row[] = [
-  ['11-30', 1, 'Corner Shop', 'Card payment', -44_18, 'Groceries', byRule],
+  ['11-30', 1, 'Corner Shop', 'Card payment', -44_18, 'Groceries'],
   ['11-29', 7, 'Old Town Bistro', 'Card payment', -38_20],
   ['11-28', 1, 'Little Feet Shoes', 'Card payment', -39_90],
   ['11-28', 4, 'Jānis', 'For the holidays', -150_00],
-  ['11-26', 1, 'Corner Shop', 'Card payment', -36_15, 'Groceries', byRule],
+  ['11-26', 1, 'Corner Shop', 'Card payment', -36_15, 'Groceries'],
   ['11-26', 7, 'Streamly', 'Monthly plan', -11_99, 'Subscriptions'],
   ['11-24', 1, 'Quick Net', 'Internet, November', -19_99, 'Internet'],
   ['11-24', 4, 'Northern Mobile', 'Invoice 4471', -14_50, 'Phone'],
   ['11-23', 4, 'Fuel Stop 24', 'Card payment', -61_74, 'Fuel'],
   ['11-21', 1, 'Cinema Riverside', 'Tickets', -22_00, 'Entertainment', { note: 'Birthday of Mia, with friends' }],
   ['11-20', 4, 'Hillside Dental', 'Invoice 208', -85_00, 'Doctors'],
-  ['11-19', 1, 'Corner Shop', 'Card payment', -27_64, 'Groceries', byRule],
+  ['11-19', 1, 'Corner Shop', 'Card payment', -27_64, 'Groceries'],
   ['11-18', 7, 'Second Page Books', 'Card payment', -16_80],
   ['11-17', 4, 'Fuel Stop 24', 'Card payment', -55_30, 'Fuel'],
   ['11-16', 7, 'Mountain Outdoor International Equipment Store', 'Order 5512-A, delivery to the parcel machine', -74_95],
   ['11-15', 1, 'State Social Agency', 'Child benefit', 25_00, 'Benefits'],
-  ['11-14', 1, 'Corner Shop', 'Card payment', -52_31, 'Groceries', byRule],
-  ['11-12', 1, 'Corner Shop', 'Card payment', -41_08, 'Groceries', byRule],
+  ['11-14', 1, 'Corner Shop', 'Card payment', -52_31, 'Groceries'],
+  ['11-12', 1, 'Corner Shop', 'Card payment', -41_08, 'Groceries'],
   ['11-11', 4, 'Steady Insurance', 'Car policy', -46_00, 'Insurance'],
   ['11-10', 1, 'Parkside Flats', 'Rent, November', -520_00, 'Rent / mortgage', { reference: '2026-11/17' }],
   ['11-10', 4, 'Riverside Works', 'Salary, October', 1390_00, 'Salary'],
@@ -108,7 +122,7 @@ const november: Row[] = [
   ['11-05', 1, 'City Transport', 'Monthly ticket', -30_00, 'Public transport'],
   ['11-05', 7, 'Bakery on the Square', 'Card payment', -4_60],
   ['11-05', 7, 'Bakery on the Square', 'Card payment', -4_60],
-  ['11-04', 1, 'Corner Shop', 'Card payment', -32_75, 'Groceries', byRule],
+  ['11-04', 1, 'Corner Shop', 'Card payment', -32_75, 'Groceries'],
   ['11-04', 1, 'Sunny Days Kindergarten', 'November', -110_00, 'Children'],
   ['11-03', 1, 'Northwind Ltd', 'Salary, October', 1480_00, 'Salary'],
   ['11-02', 1, 'Harbour Energy', 'Electricity, October', -64_12, 'Utilities'],
@@ -116,15 +130,18 @@ const november: Row[] = [
 ]
 
 const october: Row[] = [
-  ['10-31', 1, 'Corner Shop', 'Card payment', -18_40, 'Groceries', byRule],
+  ['10-31', 1, 'Corner Shop', 'Card payment', -18_40, 'Groceries'],
   ['10-27', 4, 'Fuel Stop 24', 'Card payment', -58_02, 'Fuel'],
   ['10-24', 1, 'Quick Net', 'Internet, October', -19_99, 'Internet'],
   ['10-22', 4, 'Good Garage', 'Winter tyres', -412_00, 'Car maintenance'],
-  ['10-19', 1, 'Corner Shop', 'Card payment', -63_27, 'Groceries', byRule],
+  ['10-19', 1, 'Corner Shop', 'Card payment', -63_27, 'Groceries'],
+  ['10-17', 7, 'Old Town Bistro', 'Card payment', -24_60],
   ['10-16', 1, 'Wool and Co', 'Card payment', -79_90, 'Clothing'],
   ['10-12', 4, 'Riverside Works', 'Salary, September', 1390_00, 'Salary'],
   ['10-10', 1, 'Parkside Flats', 'Rent, October', -520_00, 'Rent / mortgage'],
+  ['10-08', 7, 'Old Town Bistro', 'Birthday dinner', -86_40, 'Entertainment'],
   ['10-05', 1, 'Northwind Ltd', 'Salary, September', 1480_00, 'Salary'],
+  ['10-03', 1, 'Old Town Bistro', 'Card payment', -12_30, 'Cafes and restaurants'],
   ['10-02', 1, 'Harbour Energy', 'Electricity, September', -51_88, 'Utilities'],
 ]
 
@@ -140,7 +157,7 @@ const build = (rows: Row[], first: number) =>
       amount,
       time: account === 7 ? `${date}T09:24:00Z` : undefined,
       file: account === 7 ? 'account-statement_2026-11.csv' : 'statement-november.csv',
-      ...(name ? { category: category(name), by: { source: 'manual' as const } } : {}),
+      ...(name ? { category: category(name), by: chosenBy(who) } : {}),
       raw: [
         ['Row type', '20'],
         ['Date', date.split('-').reverse().join('.')],

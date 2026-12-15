@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { expect, fn } from 'storybook/test'
+
+import { categories, category, many, transactions } from '#.storybook/fakeTransactions'
+import preview from '#.storybook/preview'
+import { RulePreview } from '@/components/RulePreview'
+import { viewCategories } from '@/lib/categories'
+import type { Match } from '@/lib/rules'
+
+const of = (who: string, group: Match['group'], rule?: Match['rule']): Match[] =>
+  transactions.filter((x) => x.who === who).map((transaction) => ({ transaction, group, rule }))
+
+const matches: Match[] = [
+  ...of('Second Page Books', 'change'),
+  ...of('Bakery on the Square', 'change'),
+  ...of('Garden Café', 'same'),
+  ...of('Cinema Riverside', 'manual'),
+  ...of('Corner Shop', 'other', { id: 1, name: 'Corner Shop → Groceries' }),
+  ...of('Fuel Stop 24', 'other', { id: 2, name: 'Fuel Stop → Fuel' }),
+]
+
+const meta = preview.meta({
+  title: 'Blocks/RulePreview',
+  component: RulePreview,
+  args: {
+    preview: { checked: 46, matches },
+    categories: viewCategories(categories, 'en'),
+    extras: { except: [], manual: false, before: [] },
+    onExtras: fn(),
+  },
+  render: function Render(args) {
+    const [extras, setExtras] = useState(args.extras)
+    return (
+      <div className="max-w-2xl">
+        <RulePreview
+          {...args}
+          extras={extras}
+          onExtras={(next) => {
+            setExtras(next)
+            args.onExtras(next)
+          }}
+        />
+      </div>
+    )
+  },
+})
+
+const onPhone = { viewport: { value: 'phone' } }
+
+/** What gets another category. A payment without its tick stays as it is. */
+export const Default = meta.story({
+  play: async ({ args, canvas, userEvent }) => {
+    const [first] = canvas.getAllByRole('checkbox')
+    await userEvent.click(first)
+    await expect(args.onExtras).toHaveBeenLastCalledWith(expect.objectContaining({ except: [matches[0].transaction.id] }))
+    await canvas.findByText('1 payment stays as it is')
+  },
+})
+export const OnPhone = meta.story({ globals: onPhone })
+
+export const ChosenByHand = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Chosen by hand 1' }))
+    await canvas.findByText('Stays in Entertainment')
+    await userEvent.click(canvas.getByRole('switch', { name: 'Change these too' }))
+    await canvas.findByText('Now in Entertainment')
+  },
+})
+
+/** It names the rule that decides, and can go before it. */
+export const AnotherRuleDecides = meta.story({
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Another rule decides/ }))
+    await userEvent.click(canvas.getAllByRole('button', { name: 'Put this rule first' })[0])
+    await expect(args.onExtras).toHaveBeenLastCalledWith(expect.objectContaining({ before: [1] }))
+  },
+})
+export const AnotherRuleDecidesOnPhone = meta.story({
+  globals: onPhone,
+  args: { preview: { checked: 46, matches: matches.filter((m) => m.group === 'other') } },
+})
+
+/** After a rule was changed. */
+export const NoLongerFit = meta.story({
+  args: {
+    preview: {
+      checked: 46,
+      matches: [...of('Blue Water', 'lost'), ...of('Harbour Energy', 'same')],
+    },
+  },
+})
+
+/** All of them change: then there is nothing to choose between. */
+export const OnlyChanges = meta.story({ args: { preview: { checked: 46, matches: of('Bakery on the Square', 'change') } } })
+
+export const ManyPayments = meta.story({
+  args: {
+    preview: {
+      checked: 1000,
+      matches: many.map((transaction) => ({
+        transaction: { ...transaction, category: category('Other') },
+        group: 'change' as const,
+      })),
+    },
+  },
+})
+
+export const NothingFits = meta.story({ args: { preview: { checked: 46, matches: [] } } })

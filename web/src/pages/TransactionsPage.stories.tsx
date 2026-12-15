@@ -36,17 +36,59 @@ export const WithoutCategoryOnPhone = meta.story({
   },
 })
 
-/** A row gets its category in two presses, leaves the list, and can come back. */
+/** The first category of a payment is the moment to make a rule (see Pages/Rule). Only this payment is fine too. */
 export const ChooseAndUndo = meta.story({
   args: { path: '/transactions?category=none' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: /category of “Old Town Bistro”/ }))
     await userEvent.type(await screen.findByRole('combobox', { name: 'Search categories' }), 'restaur')
     await userEvent.click(await screen.findByRole('option', { name: 'Cafes and restaurants' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Only this payment' }))
     await screen.findByText('Old Town Bistro: Cafes and restaurants')
+    await canvas.findByRole('button', { name: 'Laura' })
     await waitFor(() => expect(canvas.queryByRole('button', { name: 'Old Town Bistro' })).not.toBeInTheDocument())
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
     await canvas.findByRole('button', { name: 'Old Town Bistro' })
+  },
+})
+
+/** Another category for a payment that has one changes at once, and the message offers the rule. */
+export const ChangeCategory = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /category of “Cinema Riverside”/ }))
+    await userEvent.click((await screen.findAllByRole('option', { name: 'Gifts' }))[0])
+    await screen.findByText('Cinema Riverside: Gifts')
+    await screen.findByRole('button', { name: 'Undo' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Make it a rule' }))
+    await canvas.findByRole('heading', { name: 'Do the same every time?' })
+  },
+})
+
+/** What else can be done with a payment. Where the list is narrow, it is only in the payment itself. */
+export const MoreActions = meta.story({
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Cinema Riverside”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Let the rules decide' }))
+    await screen.findByText(/^Cinema Riverside: no rule fits/)
+  },
+})
+
+/** From a payment to the rule that chose its category. */
+export const OpenItsRule = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Quick Net' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the rule' }))
+    await canvas.findByRole('heading', { name: 'Change the rule' })
+  },
+})
+
+/** Everything that one rule sorted; its page links here. */
+export const OfOneRule = meta.story({
+  args: { path: '/transactions?month=all&rule=4' },
+  play: async ({ canvas }) => {
+    await canvas.findByText(/^Chosen by the rule “Harbour Energy, Blue Water → Utilities”/)
+    await canvas.findByText(/3 payments ·/)
   },
 })
 
@@ -59,7 +101,10 @@ export const ChooseOnPhone = meta.story({
     const sheet = within(await screen.findByRole('dialog', { name: 'Choose a category' }))
     await sheet.findByText('Laura · €35.00')
     await userEvent.click((await sheet.findAllByRole('option', { name: 'Other income' }))[0])
+    await userEvent.click(await canvas.findByRole('button', { name: 'Continue' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Only this payment' }))
     await screen.findByText('Laura: Other income')
+    await canvas.findByRole('button', { name: 'Old Town Bistro' })
     await waitFor(() => expect(canvas.queryByRole('button', { name: 'Laura' })).not.toBeInTheDocument())
   },
 })
@@ -185,8 +230,8 @@ export const EmptyOnPhone = meta.story({
 export const NotSaved = meta.story({
   args: { refuse: 'The category was not saved. Please try again.' },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: /category of “Laura”/ }))
-    await userEvent.click((await screen.findAllByRole('option', { name: 'Refunds' }))[0])
+    await userEvent.click(await canvas.findByRole('button', { name: /category of “Cinema Riverside”/ }))
+    await userEvent.click((await screen.findAllByRole('option', { name: 'Gifts' }))[0])
     await screen.findByText('The category was not saved. Please try again.')
   },
 })

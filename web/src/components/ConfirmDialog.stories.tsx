@@ -19,6 +19,20 @@ const meta = preview.meta({
 
 export const Closed = meta.story()
 
+/** Two ways to do it, the milder one first. */
+export const TwoWays = meta.story({
+  args: {
+    title: 'Delete “Corner Shop → Groceries”?',
+    text: '8 payments have their category from this rule. They can keep the category or lose it.',
+    action: 'Delete, clear categories',
+    other: { action: 'Delete, keep categories', onConfirm: () => {} },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete' }))
+    await screen.findByRole('button', { name: 'Delete, keep categories' })
+  },
+})
+
 export const Open = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete' }))

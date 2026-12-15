@@ -1,0 +1,310 @@
+import { PlusIcon, SearchXIcon, SparklesIcon } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
+import { ListRow } from '@/components/ListRow'
+import { LoadFailed } from '@/components/LoadFailed'
+import { CategoryMark } from '@/components/Mark'
+import { Message } from '@/components/Message'
+import { PacksSheet } from '@/components/PacksSheet'
+import { PanelSection } from '@/components/PanelSection'
+import { RuleSheet } from '@/components/RuleSheet'
+import { SearchField } from '@/components/SearchField'
+import { SortableList } from '@/components/SortableList'
+import { TogglePill } from '@/components/TogglePill'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
+import { type Account, accountName, type Person } from '@/lib/accounts'
+import { type Category, plain, useCategories } from '@/lib/categories'
+import { formatDate } from '@/lib/format'
+import {
+  describeRule,
+  type Done,
+  isComplete,
+  moveItem,
+  type Pack,
+  type Picks,
+  type Rule,
+  type RuleChanges,
+  ruleName,
+} from '@/lib/rules'
+import { usePhone } from '@/lib/usePhone'
+
+type Data = {
+  /** In their order: the first one that fits decides. */
+  rules: Rule[]
+  packs: Pack[]
+  categories: Category[]
+  accounts: Account[]
+  people: Person[]
+}
+type Actions = {
+  onToggle: (rule: Rule, on: boolean) => Promise<unknown>
+  /** The rule goes to this place, from 0. */
+  onMove: (rule: Rule, to: number) => Promise<unknown>
+  /** `clear`: the payments it sorted lose their category, and other rules may sort them. */
+  onDelete: (rule: Rule, clear: boolean) => Promise<Done>
+  onAddPacks: (picks: Picks) => Promise<unknown>
+  /** What running all rules again would change; nothing is saved. */
+  onCheckAll: () => Promise<RuleChanges[]>
+  onApplyAll: () => Promise<Done>
+  onNew: () => void
+  onChange: (rule: Rule) => void
+  onOpenPayments: (rule: Rule) => void
+}
+type Props = Actions & {
+  /** Undefined while it is being loaded. */
+  data?: Data
+  error?: string
+  onRetry: () => void
+}
+
+// Designed in Storybook (Pages/Rules). M4 connects it to the API and to its place in router.tsx.
+export function RulesPage({ data, error, onRetry, ...actions }: Props) {
+  const { t } = useTranslation()
+  return (
+    <PanelSection title={t('settings.rules')} description={t('rules.description')}>
+      {error ? (
+        <LoadFailed message={error} onRetry={onRetry} />
+      ) : data ? (
+        <Rules {...data} {...actions} />
+      ) : (
+        <div role="status" aria-label={t('app.loading')} className="flex max-w-2xl flex-col gap-4">
+          {['w-40', 'w-56', 'w-48', 'w-36', 'w-52'].map((width) => (
+            <div key={width} className="flex items-center gap-4">
+              <Skeleton className="size-10 rounded-full" />
+              <Skeleton className={`h-5 ${width} max-w-[60%]`} />
+            </div>
+          ))}
+        </div>
+      )}
+    </PanelSection>
+  )
+}
+
+const FILTERS = ['all', 'unused', 'ready'] as const
+
+function Rules({ rules: saved, packs, categories, accounts, people, ...actions }: Data & Actions) {
+  const { t, i18n } = useTranslation()
+  const phone = usePhone()
+  const views = useCategories(categories)
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all')
+  // A change shows at once, while it is still being saved.
+  const [changed, setChanged] = useState<Rule[]>()
+  const [sheet, setSheet] = useState<{ open: boolean; rule?: Rule }>({ open: false })
+  // Every opening starts afresh.
+  const [more, setMore] = useState<{ open?: 'packs' | 'apply'; time: number }>({ time: 0 })
+  const open = (what: 'packs' | 'apply') => setMore(({ time }) => ({ open: what, time: time + 1 }))
+  const close = () => setMore(({ time }) => ({ time }))
+  const closeRule = () => setSheet((s) => ({ ...s, open: false }))
+
+  const accountOf = (id: number) => {
+    const account = accounts.find((a) => a.id === id)
+    return account ? accountName(account, people, t) : ''
+  }
+  const wording = { t, language: i18n.language, accountOf }
+  const nameOf = (rule: Rule) => ruleName(rule, views.get(rule.category)?.name, wording)
+
+  const rules = changed ?? saved
+  const words = plain(search).split(/\s+/).filter(Boolean)
+  const shown = rules.filter((rule) => {
+    const text = plain([nameOf(rule), describeRule(rule, wording, 99), views.get(rule.category)?.words].join(' '))
+    return (
+      words.every((word) => text.includes(word)) &&
+      (filter === 'all' || (filter === 'unused' ? rule.payments === 0 : rule.pack !== undefined))
+    )
+  })
+  const all = !words.length && filter === 'all'
+  const news = packs.filter((pack) => pack.news)
+  const current = sheet.rule && (rules.find((r) => r.id === sheet.rule!.id) ?? sheet.rule)
+
+  async function change(next: Rule[], save: () => Promise<unknown>) {
+    setChanged(next)
+    try {
+      await save()
+    } catch (problem) {
+      toast.error((problem as Error).message)
+    } finally {
+      setChanged(undefined)
+    }
+  }
+  const toggle = (rule: Rule, on: boolean) =>
+    void change(
+      rules.map((r) => (r.id === rule.id ? { ...r, on } : r)),
+      () => actions.onToggle(rule, on),
+    )
+  const place = (from: number, to: number) =>
+    void change(moveItem(rules, from, to), () => actions.onMove(rules[from], to))
+
+  const undoable = (done: Done) => ({
+    action: {
+      label: t('common.undo'),
+      onClick: () => void done.undo().catch((problem: Error) => toast.error(problem.message)),
+    },
+  })
+  async function remove(rule: Rule, clear: boolean) {
+    const name = nameOf(rule)
+    closeRule()
+    try {
+      const done = await actions.onDelete(rule, clear)
+      toast.success(t('rules.deleted', { name }), undoable(done))
+    } catch (problem) {
+      toast.error((problem as Error).message)
+    }
+  }
+
+  const sheets = (
+    <>
+      {current && (
+        <RuleSheet
+          open={sheet.open}
+          onClose={closeRule}
+          rule={current}
+          category={views.get(current.category)}
+          accountOf={accountOf}
+          first={rules[0]?.id === current.id}
+          onToggle={(on) => toggle(current, on)}
+          onChange={() => actions.onChange(current)}
+          onFirst={() => {
+            closeRule()
+            place(rules.indexOf(current), 0)
+          }}
+          onOpenPayments={() => actions.onOpenPayments(current)}
+          onDelete={(clear) => void remove(current, clear)}
+        />
+      )}
+      <PacksSheet
+        key={`packs-${more.open === 'apply' ? 0 : more.time}`}
+        open={more.open === 'packs'}
+        onClose={close}
+        packs={packs}
+        categories={categories}
+        onAdd={async (picks) => {
+          await actions.onAddPacks(picks)
+          close()
+          toast.success(t('rules.added', { count: Object.keys(picks).length }), {
+            action: { label: t('rules.apply'), onClick: () => open('apply') },
+          })
+        }}
+      />
+      <ApplyRulesSheet
+        key={`apply-${more.open === 'packs' ? 0 : more.time}`}
+        open={more.open === 'apply'}
+        onClose={close}
+        categories={views}
+        onCheck={actions.onCheckAll}
+        onApply={async () => {
+          const done = await actions.onApplyAll()
+          close()
+          toast.success(t('rules.updated', { count: done.changed }), undoable(done))
+        }}
+      />
+    </>
+  )
+  const buttons = (
+    <div className="flex flex-wrap gap-2">
+      <Button onClick={actions.onNew}>
+        <PlusIcon aria-hidden />
+        {t('rules.new')}
+      </Button>
+      <Button variant="secondary" onClick={() => open('packs')}>
+        <SparklesIcon aria-hidden />
+        {t('rules.packs')}
+      </Button>
+      {rules.length > 0 && (
+        <Button variant="ghost" onClick={() => open('apply')}>
+          {t('rules.applyAll')}
+        </Button>
+      )}
+    </div>
+  )
+
+  if (rules.length === 0) {
+    return (
+      <div className="max-w-2xl">
+        <p className="text-lg">{t('rules.empty')}</p>
+        <p className="mt-1 mb-6 text-pretty text-muted-foreground">{t('rules.emptyHint')}</p>
+        {buttons}
+        {sheets}
+      </div>
+    )
+  }
+  return (
+    <div className="flex max-w-2xl flex-col gap-5">
+      {buttons}
+      {news.length > 0 && (
+        <Message title={t('rules.packNews', { names: news.map((pack) => pack.name).join(', ') })}>
+          <Button variant="outline" className="mt-2" onClick={() => open('packs')}>
+            {t('rules.packLook')}
+          </Button>
+        </Message>
+      )}
+      <div className="flex flex-col gap-3">
+        <SearchField label={t('rules.search')} value={search} onValueChange={setSearch} />
+        <div role="group" aria-label={t('rules.show')} className="flex flex-wrap gap-2">
+          {FILTERS.map((value) => (
+            <TogglePill key={value} pressed={filter === value} onClick={() => setFilter(value)}>
+              {t(`rules.filters.${value}`)}
+            </TogglePill>
+          ))}
+        </div>
+      </div>
+      {shown.length === 0 ? (
+        <p className="flex items-center gap-3 py-4 text-muted-foreground">
+          <SearchXIcon aria-hidden className="size-5" />
+          {t('common.nothingFound')}
+        </p>
+      ) : (
+        <div>
+          <p className="mb-3 text-sm text-pretty text-muted-foreground">{t(all ? 'rules.orderHint' : 'rules.orderFixed')}</p>
+          <SortableList items={shown} nameOf={nameOf} onMove={place} fixed={!all || rules.length < 2}>
+            {(rule) => (
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1 px-3">
+                  <ListRow
+                    mark={<CategoryMark category={views.get(rule.category)} />}
+                    title={nameOf(rule)}
+                    detail={<Detail rule={rule} conditions={describeRule(rule, wording, 5)} />}
+                    onClick={() => setSheet({ open: true, rule })}
+                  />
+                </div>
+                {!phone && (
+                  <Switch
+                    aria-label={t('rules.useOne', { name: nameOf(rule) })}
+                    checked={rule.on}
+                    onCheckedChange={(on) => toggle(rule, on)}
+                  />
+                )}
+              </div>
+            )}
+          </SortableList>
+        </div>
+      )}
+      {sheets}
+    </div>
+  )
+}
+
+/** How much it does; what it looks for only when its name does not say it all. */
+function Detail({ rule, conditions }: { rule: Rule; conditions: string }) {
+  const { t, i18n } = useTranslation()
+  const complete = rule.conditions.filter(isComplete)
+  const [only] = complete
+  const simple =
+    !rule.name && complete.length === 1 && only.kind === 'text' && only.fit === 'contains' && only.words.length < 3
+  const use = [
+    !rule.on && t('rules.off'),
+    rule.payments ? t('transactions.found', { count: rule.payments }) : t('rules.unused'),
+    rule.last && t('rules.lastOn', { date: formatDate(rule.last, i18n.language) }),
+  ]
+  return (
+    <>
+      {!simple && <span className="block wrap-anywhere">{conditions}</span>}
+      <span className="block">{use.filter(Boolean).join(' · ')}</span>
+    </>
+  )
+}

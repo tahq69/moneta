@@ -17,6 +17,9 @@ const meta = preview.meta({
     account: 'Anna Swedbank Checking',
     categories,
     recent: [category('Groceries')],
+    onMakeRule: fn(),
+    onOpenRule: fn(),
+    onRelease: fn(),
     onSave: fn(() => Promise.resolve()),
   },
 })
@@ -29,8 +32,10 @@ export const OnPhone = meta.story({ globals: onPhone })
 /** It says which rule chose the category. */
 export const ChosenByRule = meta.story({
   args: { transaction: of('Corner Shop') },
-  play: async () => {
+  play: async ({ args, userEvent }) => {
     await screen.findByText(/Corner Shop → Groceries/)
+    await userEvent.click(screen.getByRole('button', { name: 'Open the rule' }))
+    await expect(args.onOpenRule).toHaveBeenCalledWith(1)
   },
 })
 

@@ -144,7 +144,8 @@ needs them; don't make empty ones.
 - Pickers: the shadcn `Combobox` for every list, never a native `<select>`, also on phones; categories use
   `CategoryField` in forms and one `CategoryPicker` for a list of rows (spec §6.4); months use `MonthPicker`, never
   `<input type="month">`.
-- Page content is left-aligned next to the menu (`AppDock`), max width about `max-w-6xl`.
+- Page content is left-aligned next to the menu (`AppDock`), max width 100rem. In `Columns` the side keeps its width
+  and the list gets the rest. Rows that change their layout ask how wide the list is (`@container`), not the window.
 - **Colours**: only from `src/palette.css` (look at Directions/Palette in Storybook first). `src/index.css`
   gives the steps their jobs (`--positive: var(--mint-700)`), components use only the jobs. A new colour
   is a new step in the palette; a test fails on colours written anywhere else in `index.css`. Messages:
@@ -162,11 +163,14 @@ needs them; don't make empty ones.
   `FormSheet` with a `SheetForm`; `ConfirmDialog` asks before deleting. Lists are made of `ListRow` (a long one in a
   `LongList`). Names of accounts come only from `@/lib/accounts`, names and colours of categories from `useCategories`
   (`@/lib/categories`). Something to know about what is shown is a `Message`; a problem with a form is a `FormError`.
+- A list people put in order is a `SortableList` (dnd-kit: mouse, touch, keyboard). Rules are described and named only by
+  `describeRule` and `ruleName` (`@/lib/rules`). Scripts that move things ask
+  `reducedMotion()` (`@/lib/motion`).
 - Pages with the numbers on the light and one `Panel` beside them use `Columns`. Steps that follow each other in one
   place: `usePages` with `StepTitle`, `GrowingPanel` and `Slide` (see `ImportPage`, `WizardFrame`).
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
-  the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts` and the payments of
-  `fakeTransactions.ts`.
+  the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
+  `fakeTransactions.ts` and the rules of `fakeRules.ts`.
   Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,
   error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.

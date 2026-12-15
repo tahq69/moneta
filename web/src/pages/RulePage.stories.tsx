@@ -1,0 +1,195 @@
+import { expect, screen, waitFor, within } from 'storybook/test'
+
+import { category, transactions } from '#.storybook/fakeTransactions'
+import preview from '#.storybook/preview'
+import { PrototypeStory } from '#.storybook/PrototypeStory'
+
+const idOf = (who: string) => transactions.find((x) => x.who === who)!.id
+const from = (who: string, to: string) =>
+  `/rules/new?payment=${idOf(who)}&category=${category(to)}` as const
+
+// A prototype on invented data: the rules really find payments, and everything can be pressed.
+const meta = preview.meta({
+  title: 'Pages/Rule',
+  component: PrototypeStory,
+  parameters: { layout: 'fullscreen', docs: { story: { inline: false, height: '900px' } } },
+  args: { path: from('Old Town Bistro', 'Cafes and restaurants') },
+})
+
+const onPhone = { viewport: { value: 'phone' } }
+
+/** A payment without a category got one: Moneta offers to do the same every time, and shows what that means. */
+export const FromPayment = meta.story({
+  play: async ({ canvas }) => {
+    await canvas.findByText('2 payments will go to “Cafes and restaurants”')
+    await expect(canvas.getByRole('button', { name: 'Bistro' })).toHaveAttribute('aria-pressed', 'true')
+  },
+})
+
+/** On phones it takes two steps: the rule, then what it changes. */
+export const FromPaymentOnPhone = meta.story({
+  globals: onPhone,
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { name: 'Do the same every time?' })
+  },
+})
+export const CheckOnPhone = meta.story({
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole('heading', { name: 'Do the same every time?' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Continue' }))
+    await canvas.findByRole('heading', { name: '2 payments will go to “Cafes and restaurants”' })
+  },
+})
+
+/** Back on the list, the message says how much changed and can take it all back. */
+export const Create = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText('2 payments will go to “Cafes and restaurants”')
+    await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
+    await screen.findByText('The rule is ready. 2 payments changed.')
+    await userEvent.click(await canvas.findByRole('button', { name: 'Old Town Bistro' }))
+    await screen.findByText(/Chosen by the rule “Old Town Bistro → Cafes and restaurants”/)
+  },
+})
+
+/** Not everything is worth a rule. */
+export const OnlyThisPayment = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Only this payment' }))
+    await screen.findByText('Old Town Bistro: Cafes and restaurants')
+    await userEvent.click(await canvas.findByRole('button', { name: 'Old Town Bistro' }))
+    await screen.findByText('Chosen by hand.')
+  },
+})
+
+/** Pressed words that stand together are looked for together. With none there is nothing to look for. */
+export const OtherWords = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText('2 payments will go to “Cafes and restaurants”')
+    for (const word of ['Old', 'Town', 'Bistro']) await userEvent.click(canvas.getByRole('button', { name: word }))
+    await canvas.findByText('What should Moneta look for?')
+    await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
+    await canvas.findByRole('alert')
+    await userEvent.click(canvas.getByRole('button', { name: 'payment' }))
+    await canvas.findByText(/^\d+ payments will go to/)
+  },
+})
+
+/** Payments that were chosen by hand stay, until people want something else. */
+export const ChosenByHand = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Chosen by hand 1' }))
+    await userEvent.click(await canvas.findByRole('switch', { name: 'Change these too' }))
+    await canvas.findByText('3 payments will go to “Cafes and restaurants”')
+  },
+})
+
+/** A payment can be left as it is. */
+export const LeaveOut = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const [, second] = await canvas.findAllByRole('checkbox')
+    await userEvent.click(second)
+    await canvas.findByText('1 payment will go to “Cafes and restaurants”')
+    await canvas.findByText('1 payment stays as it is')
+  },
+})
+
+/** Rules from Settings start without a payment. One that comes first can be overruled. */
+export const NewRule = meta.story({
+  args: { path: '/rules/new' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Words' }), 'corner')
+    await userEvent.click(canvas.getByRole('button', { name: /^Get this category/ }))
+    await userEvent.click((await screen.findAllByRole('option', { name: 'Home and household' }))[0])
+    await canvas.findByText('No payment changes now')
+    await userEvent.click(await canvas.findByRole('button', { name: 'Put this rule first' }))
+    await canvas.findByText('8 payments will go to “Home and household”')
+  },
+})
+export const NewRuleOnPhone = meta.story({
+  args: { path: '/rules/new' },
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Continue' }))
+    await canvas.findByRole('alert')
+  },
+})
+
+/** Every kind of condition. All lines must fit. */
+export const EveryCondition = meta.story({
+  args: { path: '/rules/new' },
+  play: async ({ canvas, userEvent }) => {
+    const words = await canvas.findByRole('textbox', { name: 'Words' })
+    await userEvent.type(words, 'card payment{Enter}ticket')
+    for (const kind of ['In or out', 'Account', 'Amount']) {
+      await userEvent.click(canvas.getByRole('button', { name: kind }))
+    }
+    await userEvent.click(canvas.getByRole('combobox', { name: /^Amount/ }))
+    await userEvent.click(await screen.findByRole('option', { name: 'between' }))
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'From' }), '20')
+    const to = canvas.getByRole('textbox', { name: 'To' })
+    await userEvent.clear(to)
+    await userEvent.type(to, '40')
+    await canvas.findByText(/^\d+ payments? fits?$|^No payment changes now$/)
+  },
+})
+
+/** What the rule sorted before and no longer fits shows too. */
+export const ChangeRule = meta.story({
+  args: { path: '/rules/4' },
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole('heading', { name: 'Change the rule' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove “Blue Water”' }))
+    await canvas.findByText('1 payment no longer fits')
+    await canvas.findByRole('button', { name: 'No longer fit 1' })
+  },
+})
+export const ChangeRuleOnPhone = meta.story({
+  args: { path: '/rules/6' },
+  globals: onPhone,
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { name: 'Change the rule' })
+  },
+})
+
+/** The rule waits for its first payment. */
+export const NothingFits = meta.story({
+  args: { path: '/rules/new' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Words' }), 'sailing club')
+    await canvas.findByText('No payment fits yet')
+  },
+})
+
+export const NotSaved = meta.story({
+  args: { refuse: 'The rule was not saved. Please try again.' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Create the rule' }))
+    await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent('The rule was not saved.'))
+  },
+})
+
+export const Loading = meta.story({
+  args: { loading: true },
+  play: async ({ canvas }) => {
+    await canvas.findByRole('status', { name: 'Loading…' })
+  },
+})
+
+export const NotLoaded = meta.story({
+  args: { error: 'Cannot reach Moneta. Start it again from the Start menu, then try again.' },
+  play: async ({ canvas }) => {
+    await canvas.findByRole('alert')
+  },
+})
+
+const inLanguage = (language: string) => ({
+  globals: { language },
+  play: async ({ canvas }: { canvas: ReturnType<typeof within> }) => {
+    await canvas.findByRole('button', { name: 'Bistro' })
+    await canvas.findAllByRole('checkbox')
+  },
+})
+export const InLatvian = meta.story(inLanguage('lv'))
+export const InRussian = meta.story(inLanguage('ru'))

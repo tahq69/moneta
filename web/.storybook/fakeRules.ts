@@ -1,0 +1,105 @@
+import type { Condition, Pack, PackRule, Rule, TextCondition } from '@/lib/rules'
+
+import { category } from './fakeTransactions'
+
+// Invented rules of the family in fakeHousehold.ts, and ready-made ones with words of docs/spec.md §10.5.
+
+const looksFor = (words: string[], more: Partial<TextCondition> = {}): Condition => ({
+  kind: 'text',
+  place: 'any',
+  fit: 'contains',
+  words,
+  ...more,
+})
+const named = (...words: string[]) => [looksFor(words, { place: 'who' })]
+
+type Seed = Omit<Rule, 'id' | 'on' | 'payments' | 'category'> & { category: string; on?: boolean }
+
+const SHOPS = 'Latvian shops and services'
+
+const seeds: Seed[] = [
+  { conditions: named('Corner Shop'), category: 'Groceries' },
+  { conditions: named('Fuel Stop'), category: 'Fuel' },
+  { conditions: named('Quick Net'), category: 'Internet' },
+  { conditions: named('Harbour Energy', 'Blue Water'), category: 'Utilities' },
+  { conditions: named('Streamly'), category: 'Subscriptions', on: false },
+  {
+    name: 'Rent of the flat',
+    conditions: [
+      looksFor(['rent'], { place: 'description', fit: 'starts' }),
+      { kind: 'account', account: 1 },
+      { kind: 'amount', fit: 'about', amount: 520_00 },
+    ],
+    category: 'Rent / mortgage',
+  },
+  {
+    conditions: [looksFor(['salary'], { place: 'description' }), { kind: 'direction', direction: 'in' }],
+    category: 'Salary',
+  },
+  { conditions: [looksFor(['maxima', 'rimi', 'lidl', 'elvi', 'top!', 'mego', 'aibe'])], category: 'Groceries', pack: SHOPS },
+  { conditions: [looksFor(['apotheka', 'aptieka', 'benu', 'euroaptieka'])], category: 'Pharmacy', pack: SHOPS },
+  { conditions: [looksFor(['kebab', 'pizza', 'hesburger', 'lido', 'wolt'])], category: 'Cafes and restaurants', pack: SHOPS },
+]
+
+/** Their payments are counted by useFakeRules. */
+export const rules: Rule[] = seeds.map((seed, i) => ({
+  on: true,
+  ...seed,
+  id: i + 1,
+  category: category(seed.category),
+  payments: 0,
+}))
+
+const ready = (key: string, name: string, words: string[]): PackRule => ({
+  key,
+  conditions: [looksFor(words)],
+  category: category(name),
+})
+
+const bankPacks: Pack[] = [
+  {
+    id: 'swedbank',
+    name: 'Swedbank: fees and cash',
+    bank: 'Swedbank',
+    rules: [
+      ready('fees', 'Bank fees', ['komisija', 'mēneša maksa', 'kartes maksa']),
+      ready('cash', 'Cash withdrawals', ['naudas izsn', 'cash withdrawal']),
+    ],
+  },
+  {
+    id: 'revolut',
+    name: 'Revolut: cash and interest',
+    bank: 'Revolut',
+    rules: [
+      ready('cash', 'Cash withdrawals', ['atm withdrawal', 'cash at']),
+      ready('interest', 'Savings interest', ['interest paid']),
+    ],
+  },
+]
+const shopRules = [
+  ready('groceries', 'Groceries', ['maxima', 'rimi', 'lidl', 'elvi', 'top!', 'mego', 'aibe']),
+  ready('fuel', 'Fuel', ['circle k', 'neste', 'virši', 'viada']),
+  ready('transport', 'Public transport', ['rīgas satiksme', 'pasažieru vilciens']),
+  ready('phone', 'Phone', ['bite latvija', 'lmt', 'tele2']),
+  ready('utilities', 'Utilities', ['latvenergo', 'elektrum', 'rīgas ūdens', 'gaso']),
+  ready('pharmacy', 'Pharmacy', ['apotheka', 'aptieka', 'benu', 'euroaptieka']),
+  ready('food', 'Cafes and restaurants', ['kebab', 'pizza', 'hesburger', 'lido', 'wolt']),
+  ready('clothing', 'Clothing', ['h&m', 'zara', 'lindex', 'reserved']),
+]
+
+/** For a family that starts: nothing was added yet. */
+export const newPacks: Pack[] = [...bankPacks, { id: 'shops', name: SHOPS, rules: shopRules }]
+
+const states: Record<string, PackRule['state']> = { groceries: 'had', pharmacy: 'had', food: 'had', clothing: 'gone' }
+
+/** For a family that has some of them, deleted one, and gets new ones with an update. */
+export const packs: Pack[] = [
+  { id: 'shops', name: SHOPS, news: true, rules: shopRules.map((rule) => ({ ...rule, state: states[rule.key] })) },
+  ...bankPacks,
+]
+
+/** The category of some rules was deleted: people choose another one. */
+export const packsWithoutCategory: Pack[] = newPacks.map((pack) => ({
+  ...pack,
+  rules: pack.rules.map((rule) => (rule.key === 'cash' ? { ...rule, category: undefined } : rule)),
+}))

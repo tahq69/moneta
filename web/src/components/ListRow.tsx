@@ -8,12 +8,14 @@ type Props = {
   end?: ReactNode
   /** Without it the line only shows something. */
   onClick?: () => void
+  /** For a line that opens more below it. */
+  expanded?: boolean
 }
 
 const line = '-mx-3 flex min-h-14 w-[calc(100%+1.5rem)] items-center gap-4 rounded-2xl px-3 py-2 text-left'
 
 /** A line of a list. The whole line can be pressed to open what it shows. */
-export function ListRow({ mark, title, detail, end, onClick }: Props) {
+export function ListRow({ mark, title, detail, end, onClick, expanded }: Props) {
   const content = (
     <>
       {mark}
@@ -28,6 +30,7 @@ export function ListRow({ mark, title, detail, end, onClick }: Props) {
   return (
     <button
       type="button"
+      aria-expanded={expanded}
       onClick={onClick}
       className={`${line} outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring`}
     >

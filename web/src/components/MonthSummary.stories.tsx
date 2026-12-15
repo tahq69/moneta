@@ -52,7 +52,7 @@ export const AnotherMonth = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Earlier month' }))
     await expect(await canvas.findByRole('button', { name: /^Housing €571.88/ })).toBeVisible()
-    await canvas.findByText('€1,223.46')
+    await canvas.findByText('€1,346.76')
   },
 })
 

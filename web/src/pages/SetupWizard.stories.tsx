@@ -1,5 +1,7 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
+import { newPacks, packsWithoutCategory } from '#.storybook/fakeRules'
+import { categories, category } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { SetupWizard } from '@/pages/SetupWizard'
 
@@ -19,6 +21,8 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen', docs: { story: { inline: false, height: '820px' } } },
   args: {
     answers,
+    packs: newPacks,
+    categories,
     onFinish: fn(() => new Promise((resolve) => setTimeout(resolve, 300))),
     onRestore: fn(() => new Promise((resolve) => setTimeout(resolve, 300))),
     onOpen: fn(),
@@ -81,9 +85,34 @@ export const Accounts = meta.story({
 })
 export const AccountsOnPhone = meta.story({ args: { at: 'accounts' }, globals: { viewport: { value: 'phone' } } })
 
+/** Rules for the banks people chose, and for shops. All are ticked; a kind opens to choose one by one. */
+export const StarterRules = meta.story({
+  args: { at: 'rules' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Latvian shops/ }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Clothing' }))
+    await expect(canvas.getByRole('checkbox', { name: /^Latvian shops/ })).toBePartiallyChecked()
+  },
+})
+export const StarterRulesOnPhone = meta.story({ args: { at: 'rules' }, globals: { viewport: { value: 'phone' } } })
+
+/** People can start with nothing. */
+export const NoRules = meta.story({
+  args: { at: 'rules', answers: { ...answers, rules: {} } },
+})
+
+/** Not every rule knows where to put its payments. */
+export const RuleWithoutCategory = meta.story({
+  args: { at: 'rules', packs: packsWithoutCategory },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Swedbank/ }))
+    await canvas.findByRole('button', { name: /^Category/ })
+  },
+})
+
 export const NotFinished = meta.story({
   args: {
-    at: 'accounts',
+    at: 'rules',
     onFinish: () => Promise.reject(new Error('Your budget was not saved. Please try again.')),
   },
   play: async ({ canvas, userEvent }) => {
@@ -100,7 +129,7 @@ export const WalkThrough = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     // The line with the steps may not move from page to page.
     const place = (step: number) => {
-      const { x, y } = canvas.getByText(`Step ${step} of 6`).getBoundingClientRect()
+      const { x, y } = canvas.getByText(`Step ${step} of 7`).getBoundingClientRect()
       return [x, y]
     }
     const start = place(1)
@@ -128,6 +157,12 @@ export const WalkThrough = meta.story({
 
     await expect(place(6)).toEqual(start)
     await userEvent.click(await canvas.findByRole('button', { name: 'Anna Swedbank Checking' }))
+    await next()
+
+    await expect(place(7)).toEqual(start)
+    await expect(await canvas.findByRole('checkbox', { name: /^Swedbank/ })).toBeChecked()
+    await expect(canvas.queryByRole('checkbox', { name: /^Revolut/ })).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('checkbox', { name: /^Latvian shops/ }))
     await userEvent.click(canvas.getByRole('button', { name: 'Finish' }))
     await canvas.findByRole('heading', { name: 'Your budget is ready' })
     await expect(args.onFinish).toHaveBeenCalledWith(
@@ -136,6 +171,7 @@ export const WalkThrough = meta.story({
         people: [expect.objectContaining({ id: 2, name: 'Mia', active: false })],
         banks: ['Swedbank'],
         accounts: [expect.objectContaining({ owner: 1, bank: 'Swedbank', type: 'checking' })],
+        rules: { 'swedbank/fees': category('Bank fees'), 'swedbank/cash': category('Cash withdrawals') },
       }),
     )
   },

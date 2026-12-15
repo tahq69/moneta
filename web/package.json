@@ -7,9 +7,11 @@
     "#.storybook/a11y": "./.storybook/a11y.ts",
     "#.storybook/fakeApi": "./.storybook/fakeApi.ts",
     "#.storybook/fakeHousehold": "./.storybook/fakeHousehold.ts",
+    "#.storybook/fakeRules": "./.storybook/fakeRules.ts",
     "#.storybook/fakeStatements": "./.storybook/fakeStatements.ts",
     "#.storybook/fakeTransactions": "./.storybook/fakeTransactions.ts",
     "#.storybook/useFakeImports": "./.storybook/useFakeImports.ts",
+    "#.storybook/useFakeRules": "./.storybook/useFakeRules.ts",
     "#.storybook/useFakeTransactions": "./.storybook/useFakeTransactions.ts",
     "#.storybook/*": "./.storybook/*.tsx"
   },
@@ -27,6 +29,10 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/modifiers": "^9.0.0",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/geologica": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.7",

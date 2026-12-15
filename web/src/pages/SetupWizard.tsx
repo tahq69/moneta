@@ -7,6 +7,7 @@ import { ChoiceRow } from '@/components/ChoiceRow'
 import { FileField } from '@/components/FileField'
 import { FormError } from '@/components/FormError'
 import { AccountIcon, Mark } from '@/components/Mark'
+import { PackList } from '@/components/PackList'
 import { PeopleEditor } from '@/components/PeopleEditor'
 import { SubmitButton } from '@/components/SubmitButton'
 import { TextField } from '@/components/TextField'
@@ -15,10 +16,12 @@ import { WizardFrame } from '@/components/WizardFrame'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { type Account, type AccountFields, accountName, BANKS, type Person, type PersonFields } from '@/lib/accounts'
+import type { Category } from '@/lib/categories'
 import { type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/i18n'
+import { type Pack, pickAll, type Picks } from '@/lib/rules'
 import { usePages } from '@/lib/usePages'
 
-const STEPS = ['language', 'start', 'you', 'people', 'banks', 'accounts'] as const
+const STEPS = ['language', 'start', 'you', 'people', 'banks', 'accounts', 'rules'] as const
 type Step = (typeof STEPS)[number] | 'restore' | 'restored' | 'done'
 
 const TINTS: Partial<Record<Step, string>> = {
@@ -28,6 +31,7 @@ const TINTS: Partial<Record<Step, string>> = {
   people: 'var(--series-5)',
   banks: 'var(--series-3)',
   accounts: 'var(--series-4)',
+  rules: 'var(--series-2)',
   done: 'var(--series-6)',
   restored: 'var(--series-6)',
 }
@@ -41,6 +45,8 @@ export type Answers = {
   people: (Person & { password: string })[]
   banks: string[]
   accounts: Account[]
+  /** The ready-made rules to start with. Undefined: the step was not seen yet. */
+  rules?: Picks
 }
 
 const nothing: Answers = {
@@ -52,6 +58,9 @@ const nothing: Answers = {
 }
 
 type Props = {
+  /** What rules can be added, and the categories they need. They come with Moneta, so they are here at once. */
+  packs: Pack[]
+  categories: Category[]
   /** Writes everything at once; until then nothing is saved (docs/spec.md §3.1). */
   onFinish: (answers: Answers) => Promise<unknown>
   onRestore: (file: File) => Promise<unknown>
@@ -62,8 +71,8 @@ type Props = {
 }
 
 // The first run. Designed in Storybook (Pages/First-run wizard); when its API exists in M1, it takes
-// the place of SetupPage. The step with the starter rules joins in M4.
-export function SetupWizard({ onFinish, onRestore, onOpen, at = 'language', answers: start }: Props) {
+// the place of SetupPage. Until M4 has the rules, leave the step 'rules' out of STEPS.
+export function SetupWizard({ packs, categories, onFinish, onRestore, onOpen, at = 'language', answers: start }: Props) {
   const { t } = useTranslation()
   const { page: step, move, show } = usePages<Step>(at)
   const [answers, setAnswers] = useState<Answers>({ ...nothing, ...start })
@@ -101,7 +110,15 @@ export function SetupWizard({ onFinish, onRestore, onOpen, at = 'language', answ
       {step === 'you' && <YouStep {...part} />}
       {step === 'people' && <PeopleStep {...part} />}
       {step === 'banks' && <BanksStep {...part} />}
-      {step === 'accounts' && <AccountsStep {...part} onNext={() => onFinish(answers).then(() => show('done'))} />}
+      {step === 'accounts' && <AccountsStep {...part} />}
+      {step === 'rules' && (
+        <RulesStep
+          {...part}
+          packs={packs}
+          categories={categories}
+          onNext={(rules: Picks) => onFinish({ ...answers, rules }).then(() => show('done'))}
+        />
+      )}
       {step === 'done' && (
         <>
           <ChoiceRow icon={<FileDownIcon />} title={t('wizard.done.import')} hint={t('wizard.done.importHint')} onClick={() => onOpen('/import')} />
@@ -353,6 +370,25 @@ function BanksStep({ answers, change, onBack, onNext }: StepProps) {
   )
 }
 
+type RulesProps = Omit<StepProps, 'onNext'> & {
+  packs: Pack[]
+  categories: Category[]
+  onNext: (rules: Picks) => Promise<unknown>
+}
+
+function RulesStep({ answers, change, packs, categories, onBack, onNext }: RulesProps) {
+  const { t } = useTranslation()
+  // Those of other banks would never find a payment.
+  const useful = packs.filter(({ bank }) => !bank || answers.banks.includes(bank))
+  const picks = answers.rules ?? pickAll(useful)
+  return (
+    <StepForm onBack={onBack} onNext={() => onNext(picks)} submit={t('wizard.finish')}>
+      <PackList packs={useful} picks={picks} onPicks={(rules) => change({ rules })} categories={categories} />
+      {Object.keys(picks).length === 0 && <p className="text-muted-foreground">{t('wizard.rules.none')}</p>}
+    </StepForm>
+  )
+}
+
 function AccountsStep({ answers, everyone, change, onBack, onNext }: StepProps) {
   const { t } = useTranslation()
   const { accounts, banks } = answers
@@ -377,7 +413,7 @@ function AccountsStep({ answers, everyone, change, onBack, onNext }: StepProps) 
   }
 
   return (
-    <StepForm onBack={onBack} onNext={onNext} submit={t('wizard.finish')}>
+    <StepForm onBack={onBack} onNext={onNext} submit={accounts.length ? undefined : t('common.skip')}>
       <div>
         {accounts.length > 0 && (
           <ul className="mb-6">

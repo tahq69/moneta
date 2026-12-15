@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { CategoryView } from '@/lib/categories'
 import { formatMoney } from '@/lib/format'
+import { reducedMotion } from '@/lib/motion'
 import { foldParts, type MonthSummary as Summary, type Part, ringOf } from '@/lib/transactions'
 
 const ROOM = 6 // parts with a place of their own; the list still fits beside the ring on a laptop
@@ -142,7 +143,7 @@ export function MonthSummary({ month, summary, categories, chosen, onChoose }: P
       <ul
         key={month}
         ref={list}
-        className="relative flex gap-1 max-lg:-mx-5 max-lg:[scrollbar-width:none] max-lg:overflow-x-auto max-lg:px-4 max-lg:py-1 lg:max-h-[max(18rem,calc(100svh-30rem))] lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto lg:p-1 max-lg:[&::-webkit-scrollbar]:hidden"
+        className="relative flex gap-1 max-lg:-mr-4 max-lg:-ml-5 max-lg:[scrollbar-width:none] max-lg:overflow-x-auto max-lg:px-4 max-lg:py-1 lg:max-h-[max(18rem,calc(100svh-30rem))] lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto lg:p-1 max-lg:[&::-webkit-scrollbar]:hidden"
       >
         {listed.map((part, i) => {
           const id = idOf(part)
@@ -215,8 +216,6 @@ function Arc({ at, size, turns, wait, className, ...circle }: ArcProps) {
     />
   )
 }
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const TURN = 900 // ms, as long as the ring turns
 const FADE = 250 // ms
