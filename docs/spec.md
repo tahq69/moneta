@@ -60,8 +60,9 @@ Priorities, in order:
 
 Context:
 
-- The UI language is chosen on first run: **Russian** or **English** (the owner's family uses
-  Russian; Latvian is an idea for later). The currency is **EUR**.
+- The UI is in **English** (the main language), **Latvian** and **Russian**. It starts in English;
+  the user picks a language on first run and can switch at any time (§3.1, §6.1). The currency is
+  **EUR**.
 - The first households are in **Latvia**. Banks: **Swedbank** (current accounts, loans, Krājrīks
   savings, Swedbank Life investment policy) and **Revolut**. Other banks come as import profiles
   and optional rule packs; the user picks their banks on first run (§3.1).
@@ -114,8 +115,12 @@ These come from v1 and worked. Treat them as strong defaults.
 - **Migrations must run on a real database with data.** They run on start.
 - **Privacy.** Real statements and the database never go into git, tests, docs, logs or commit
   messages. Test fixtures are made up (fake names, IBANs, amounts).
-- **Text goes through i18n.** All UI text is in `ru` and `en` (Russian plurals: one/few/many/other).
-  API error messages are translated on the server from `Accept-Language`.
+- **Text goes through i18n.** All UI text is in `en`, `lv` and `ru`. English is the main language:
+  strings are written in English first, and it is the default and the fallback. Plural forms:
+  English one/other, Latvian zero/one/other, Russian one/few/many/other. (Latvian "zero" is not
+  only 0: it also covers 10–20, 30, 40 and so on.) API error messages are translated on the server
+  from `Accept-Language`, which the UI sets to the user's chosen language; anything else gets
+  English.
 - **Phone first for daily tasks.** Classifying transactions and checking the dashboard must be
   comfortable on a phone. Heavy setup (column mapping, schedule editing) may be desktop-first, but
   must still work on a phone.
@@ -148,8 +153,8 @@ These come from v1 and worked. Treat them as strong defaults.
 the login. Every step except language and the first user can be skipped and redone later in
 Settings.
 
-1. **Language**: Русский / English. Saved for the household as the default and per user.
-   This step comes first so the rest is in the right language.
+1. **Language**: English / Latviešu / Русский, with English preselected. Saved for the household
+   as the default and per user. This step comes first so the rest is in the right language.
 2. **Start fresh or restore**: "Restore from a backup file" (for moving to a new PC) goes
    straight to the restore screen and ends the wizard.
 3. **Household and you**: household name, your name, username and password.
@@ -192,7 +197,7 @@ leaves an empty database and the wizard starts again.
 
 `{Owner} {Bank} {Type}` in the UI language, for example:
 
-- `Anna Swedbank Checking` / `Анна Swedbank Расчётный`
+- `Anna Swedbank Checking` / `Anna Swedbank Norēķinu konts` / `Анна Swedbank Расчётный`
 - `Shared Revolut Card` / `Общий Revolut Карта`
 - `Mia Swedbank Life Investment`
 - `Jānis Cash` (no bank)
@@ -248,7 +253,7 @@ The type determines how money moving between accounts is reported:
   - *category* (spending or income),
   - *transfer* (a leg of a Transfer between own accounts),
   - *debt principal* (repays debt D; not spending),
-  - *debt interest* (spending in «Проценты по долгам», linked to debt D),
+  - *debt interest* (spending in "Debt interest", linked to debt D),
 - **recurring series** (optional; independent of the classification: a Netflix row is category
   "Subscriptions" *and* in series "Netflix"),
 - **provenance** for each of the two: `source` (`manual` | `rule` | `auto_match` | `import`),
@@ -320,7 +325,7 @@ needs room. On phones it is a step-by-step flow. Steps:
 | Transfer to my own account | own account (everyday or other) | classification = transfer; pairs with the other account's row if it exists (§7.2), otherwise a one-sided transfer |
 | Transfer to savings | a savings or investment account | as above, and a **mirror leg** in the pot when the pot has no statements of its own (§7.3) |
 | Debt payment (principal) | a debt, or "the debt whose reference appears in the text" | classification = debt principal, linked to the debt |
-| Debt interest payment | a debt, or "by reference" | classification = debt interest, linked to the debt, category «Проценты по долгам» |
+| Debt interest payment | a debt, or "by reference" | classification = debt interest, linked to the debt, category "Debt interest" |
 | Recurring payment | an existing series, or a new one (name, cadence, expected amount and day are guessed from the matches) | sets the row's series; does not change the classification |
 
 **Step 2: Which transactions** (conditions, all must match):
@@ -387,7 +392,8 @@ Sidebar (collapsible to icons, with tooltips; a sheet on phones):
 - Reports: tags, tax refund (when built)
 - Settings: General, Categories, Rules, Tags, Import profiles, Members, Profile, Backups
 
-Header: sidebar toggle, page title, preferences menu (language, theme: light/dark/system).
+Header: sidebar toggle, page title, preferences menu (language: English / Latviešu / Русский;
+theme: light/dark/system). Switching the language takes effect at once and is saved for the user.
 
 ### 6.2 Dashboard
 
@@ -422,9 +428,9 @@ has no rows). An account detail can link to its transactions and imports.
 
 **Changed.**
 
-- A searchable combobox (substring search in both languages).
+- A searchable combobox (substring search in all three languages).
 - The popover is **at least 22rem wide**, or the width of the trigger if wider; it never truncates.
-  Names show the full path: `Транспорт › Топливо`. Long names wrap.
+  Names show the full path: `Transport › Fuel`. Long names wrap.
 - Recently used categories on top; then the tree grouped by spending / income.
 - On phones: a bottom sheet at full width with a search field.
 - In the transactions table the category column has a minimum width; the trigger shows the full
@@ -432,9 +438,13 @@ has no rows). An account detail can link to its transactions and imports.
 
 ### 6.5 Settings → Categories
 
-**Keep**: a two-level tree (parent and child), kind (spending / income), Russian and English
-names (both required), icon. Shows the number of transactions and rules using each category.
-Delete asks where to move its transactions and rules.
+**Keep**: a two-level tree (parent and child), kind (spending / income), name, icon.
+Shows the number of transactions and rules using each category. Delete asks where to move its
+transactions and rules.
+
+**Changed**: the default categories come with English, Latvian and Russian names (§10.4). For the
+user's own categories one name is enough; names in the other languages are optional, and where
+one is missing the app shows the name that was entered.
 
 **New** (idea): merge two categories; drag a child to another parent.
 
@@ -752,7 +762,7 @@ RecurringSeries
   at least 3 payments and at least 75% of the gaps fit a cadence. A suggestion can be turned into a
   series (the wizard opens prefilled) or dismissed (stored, never suggested again).
 - **Income series** (salary, child benefit) work the same way. The forecast uses them for
-  payday. v1 detected salary as incoming rows in the «Зарплата» category per account; with series
+  payday. v1 detected salary as incoming rows in the "Salary" category per account; with series
   the user can make it explicit, and the category-based guess stays as a suggestion.
 - **Changes** (**New**, from v1's planned work, simpler with series):
   - **Price change**: compare the latest payment with the series' expected amount (or the most
@@ -994,7 +1004,7 @@ testdata/              fake statements, fake databases from older releases
   `warning`), light and dark. Charts use a fixed categorical palette `--series-1..8`, assigned by
   entity in a fixed order, one y-axis per chart, and every chart has a table view.
 - Money via `formatMoney(cents)`; dates via shared formatters in the UI language's locale
-  (ru-RU / en-GB). Never a fixed locale.
+  (en-GB / lv-LV / ru-RU). Never a fixed locale.
 - Short pickers (account, kind) use the native select on phones; categories use the wide
   combobox (§6.4); months use a month-picker popover, never `<input type="month">`.
 - Confirmations use an AlertDialog, never `window.confirm`. Notifications use toasts (sonner).
@@ -1097,9 +1107,9 @@ two foundations below from M0 so it can be added at any time):
 - *Foundation 1:* each user has a `last_seen_version` (stored in the database, set at login).
   It costs nothing and tells the app what each person has not seen yet. Track it per user, not
   per install: the partner who logs in from a phone a week later should see it too.
-- *Foundation 2:* release notes ship **inside the app** as data, one entry per version, in both
-  languages (e.g. `internal/whatsnew/1.4.0.json`), not only on GitHub. Then the app can show them
-  offline, in the user's language, for exactly the versions they skipped.
+- *Foundation 2:* release notes ship **inside the app** as data, one entry per version, in all
+  three languages (e.g. `internal/whatsnew/1.4.0.json`), not only on GitHub. Then the app can
+  show them offline, in the user's language, for exactly the versions they skipped.
 
 What the wizard can do, from simple to rich:
 
@@ -1158,7 +1168,7 @@ everything CI runs.
 | Level | Tool | What |
 | --- | --- | --- |
 | Unit (Go) | `go test`, table-driven tests | Importers (golden files: fake statement → expected rows), rules engine, matching, payoff simulation, recurring detection, forecast, display names |
-| API (Go) | `httptest` + a temporary SQLite file per test, with real migrations | Every endpoint, household isolation, error messages in both languages |
+| API (Go) | `httptest` + a temporary SQLite file per test, with real migrations | Every endpoint, household isolation, error messages in all three languages |
 | Migrations and updates (Go) | Fake databases created by each released version, kept in `testdata/db/v1.2.0.db` | The new version opens each old database, migrates it, and the key numbers (balances, counts, rules) are unchanged. This is how "updates never lose data" is tested |
 | Components (web) | Vitest + React Testing Library (MSW to fake the API) | The wizard steps, the column mapper, the category picker, money and date formatting |
 | End to end | Playwright against the built .exe with a temporary data folder | First-run wizard → import a fake statement → categorize with the wizard → rule created → dashboard numbers; at desktop and phone widths, light and dark |
@@ -1199,38 +1209,58 @@ Keep this knowledge even if the code is new.
   early in M2. Fallback: ask the user to save the file as `.xlsx` (read with excelize) or CSV.
 - Only rows with a "Līguma naudas plūsma" (contract cash flow) become transactions:
   - "Iemaksa" (payment in): pairs with the bank's "Apdrošināšanas maksājums" row as a transfer.
-  - The summary fee rows: insurance → «Страхование»; administration and guarantee → bank fees.
+  - The summary fee rows: insurance → "Insurance"; administration and guarantee → bank fees.
 - Per-fund rows are skipped and kept in `raw.funds`.
 - The account balance is therefore cash paid in minus fees, not the funds' market value.
   (idea) Record the market value as a separate "valuation" so the pot can show both.
 
 ### 10.4 Seeded categories
 
-Spending (Russian / English, sub-categories in brackets):
+Sub-categories are written as `Parent › Child`.
 
-- Продукты / Groceries
-- Жильё / Housing (Коммунальные услуги / Utilities, Аренда / ипотека / Rent / mortgage,
-  Ремонт / Repairs)
-- Транспорт / Transport (Топливо / Fuel, Парковка / Parking, Обслуживание авто / Car maintenance,
-  Общественный транспорт / Public transport)
-- Связь и подписки / Phone and subscriptions (Телефон / Phone, Интернет / Internet,
-  Подписки / Subscriptions)
-- Здоровье / Health (Аптека / Pharmacy, Врачи / Doctors)
-- Страхование / Insurance
-- Дети / Children
-- Кафе и рестораны / Cafes and restaurants
-- Развлечения / Entertainment
-- Одежда / Clothing
-- Дом и быт / Home and household
-- Подарки / Gifts
-- Снятие наличных / Cash withdrawals
-- Банковские комиссии / Bank fees
-- Проценты по долгам / Debt interest
-- Налоги и пошлины / Taxes and fees
-- Прочее / Other
+Spending:
 
-Income: Зарплата / Salary, Пособия / Benefits, Возвраты / Refunds, Проценты по вкладам /
-Savings interest, Прочие доходы / Other income.
+| English | Latvian | Russian |
+| --- | --- | --- |
+| Groceries | Pārtika | Продукты |
+| Housing | Mājoklis | Жильё |
+| Housing › Utilities | Komunālie maksājumi | Коммунальные услуги |
+| Housing › Rent / mortgage | Īre / hipotēka | Аренда / ипотека |
+| Housing › Repairs | Remonts | Ремонт |
+| Transport | Transports | Транспорт |
+| Transport › Fuel | Degviela | Топливо |
+| Transport › Parking | Autostāvvietas | Парковка |
+| Transport › Car maintenance | Auto apkope | Обслуживание авто |
+| Transport › Public transport | Sabiedriskais transports | Общественный транспорт |
+| Phone and subscriptions | Sakari un abonementi | Связь и подписки |
+| Phone and subscriptions › Phone | Telefons | Телефон |
+| Phone and subscriptions › Internet | Internets | Интернет |
+| Phone and subscriptions › Subscriptions | Abonementi | Подписки |
+| Health | Veselība | Здоровье |
+| Health › Pharmacy | Aptieka | Аптека |
+| Health › Doctors | Ārsti | Врачи |
+| Insurance | Apdrošināšana | Страхование |
+| Children | Bērni | Дети |
+| Cafes and restaurants | Kafejnīcas un restorāni | Кафе и рестораны |
+| Entertainment | Izklaide | Развлечения |
+| Clothing | Apģērbs | Одежда |
+| Home and household | Mājsaimniecība | Дом и быт |
+| Gifts | Dāvanas | Подарки |
+| Cash withdrawals | Skaidras naudas izņemšana | Снятие наличных |
+| Bank fees | Bankas komisijas | Банковские комиссии |
+| Debt interest | Parādu procenti | Проценты по долгам |
+| Taxes and fees | Nodokļi un nodevas | Налоги и пошлины |
+| Other | Cits | Прочее |
+
+Income:
+
+| English | Latvian | Russian |
+| --- | --- | --- |
+| Salary | Alga | Зарплата |
+| Benefits | Pabalsti | Пособия |
+| Refunds | Atmaksas | Возвраты |
+| Savings interest | Noguldījumu procenti | Проценты по вкладам |
+| Other income | Citi ienākumi | Прочие доходы |
 
 ### 10.5 Rules for the first packs (all optional and editable)
 
@@ -1309,7 +1339,7 @@ scope can change. The size is a rough guess (S / M / L).
 - Backend tests for each behaviour (fake fixtures only), household isolation included.
 - The full check (lint, tests, build) passes.
 - Screens checked at desktop and phone width, in light and dark themes.
-- Every string in both `ru` and `en`.
+- Every string in `en`, `lv` and `ru`.
 - The project's agent guide (AGENTS.md or similar) and README describe the new behaviour; this
   spec is updated where the build changed the plan.
 
@@ -1335,12 +1365,12 @@ the "updates keep data" promise is tested from day one.
   version check, session secret, logs.
 - Login, logout, password change; a minimal first-run step (language + first user); the full
   wizard comes in M1.
-- Layout: sidebar, header, preferences (language, theme), i18n ru/en, formatters.
+- Layout: sidebar, header, preferences (language, theme), i18n en/lv/ru, formatters.
 - Tray icon, single instance, browser opening, port choice.
 - Release workflow: installer, checksums, GitHub Release; in-app update check and install
   (§9.4, §9.5); the installer smoke test.
 - Foundations for a later "What's new" update wizard: `last_seen_version` per user, and release
-  notes as in-app data in both languages (§9.4). The wizard itself is optional.
+  notes as in-app data in all three languages (§9.4). The wizard itself is optional.
 - Empty pages for every section.
 
 **Done when** a non-technical person can download the installer, start the app, create a login,
@@ -1374,7 +1404,7 @@ new bank's CSV can be mapped in the UI.
 
 ### M3 Transactions and categories (M)
 
-- Categories (seeded, tree, ru/en, icon) and Settings → Categories.
+- Categories (seeded, tree, en/lv/ru names, icon) and Settings → Categories.
 - Transactions page: filters, search, paging, wide category picker (§6.4), row detail with raw
   data and provenance, notes.
 - Manual categorization (locked).
@@ -1515,8 +1545,10 @@ the screen.
    the wizard, or only offer it in a toast (current proposal)?
 3. **Persons without logins** (children) as account owners: wanted, or are owners only the two
    adults plus "shared"?
-4. **Order in the display name.** "Anna Swedbank Checking" in both languages, or "Swedbank
-   Checking (Anna)"? Translated type names ("Расчётный")?
+4. **Order in the display name.** "Anna Swedbank Checking" in all languages, or "Swedbank
+   Checking (Anna)"? Translated type names ("Norēķinu konts", "Расчётный")? In Latvian and Russian
+   "Shared" changes with the type ("Kopīgs konts" but "Kopīga karte"): inflect it, or use a form
+   that does not change?
 5. **Split transactions** for single-row leasing payments: worth it, or is "whole row = debt
    principal" good enough?
 6. **Reallocation window.** Is 7 days and ±1% right for chained moves between pots?
@@ -1528,14 +1560,15 @@ the screen.
 10. **Forecast scope**: the household total only, or also per person?
 11. **Price-change threshold**: is "at least €0.50 and 3%" right?
 12. **Tax report**: which parent do payments for a child count for? Are donations in scope?
-13. **Tags vs categories**: should "Дети / Children" stay a category, or become a tag across
+13. **Tags vs categories**: should "Children" stay a category, or become a tag across
     categories (clothes, doctors, school)?
 14. **Public repository**: the update check and free signing (SignPath) need a public repo with
     an open-source license. OK?
 15. **Code signing**: start unsigned with instructions, or set up signing before the first
     public release?
 16. **Login on the PC**: always ask for a password, or skip it while phone access is off?
-17. **More languages**: Latvian as a third UI language for other Latvian households?
+17. **More languages**: *answered 2026-12-15.* Latvian is the third UI language, and English is the
+    main one (§1, §2).
 18. **Store name**: if Moneta is published to the Microsoft Store or winget, keep "Moneta" or use
     a longer name such as "Moneta Budget" to stand apart from banks with the same name?
 

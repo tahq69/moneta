@@ -1,7 +1,8 @@
 # Moneta
 
 A household budget app for Windows. Import your bank statements, see where the money goes, pay
-off debts faster and plan savings. Everything stays on your own PC.
+off debts faster and plan savings. Everything stays on your own PC. The app is in English,
+Latvian and Russian.
 
 > Status: early development (milestone M0). Not ready for use yet.
 

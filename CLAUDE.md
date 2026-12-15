@@ -76,9 +76,12 @@ needs them; don't make empty ones.
 - **Privacy.** Real statements, databases, names, IBANs and amounts never go into git, tests,
   docs, logs, commit messages or chat output. Fixtures are invented. `slog` lines never contain
   personal data (no counterparties, descriptions, amounts, names).
-- **i18n.** Every UI string exists in both `web/src/locales/ru.json` and `en.json` (Russian
-  plurals `_one/_few/_many/_other`). API error messages are translated on the server from
-  `Accept-Language`. No hard-coded user-facing text in components or Go errors shown to users.
+- **i18n.** Every UI string exists in `en.json`, `lv.json` and `ru.json` (`web/src/locales/`).
+  English is the main language: write it first; it is the default and the fallback. Plurals:
+  English `_one/_other`, Latvian `_zero/_one/_other` (`_zero` also covers 10–20, 30 …), Russian
+  `_one/_few/_many/_other`. API error messages are translated on the server from
+  `Accept-Language` (unknown → English). No hard-coded user-facing text in components
+  or Go errors shown to users.
 - **Non-technical users.** No jargon in the UI; every error says what to do next.
 - **Phone first for daily tasks** (~390px wide): classify transactions, dashboard.
 
@@ -109,7 +112,7 @@ needs them; don't make empty ones.
   `text-negative`, `warning`); light and dark. Charts: palette `--series-1..8` in a fixed order
   by entity, one y-axis, and every chart has a table view.
 - Money via `formatMoney(cents, lang)`, dates via `formatDate` (`@/lib/format`), locale from the
-  UI language (ru-RU / en-GB). Never a fixed locale, never `toFixed` on money.
+  UI language (en-GB / lv-LV / ru-RU). Never a fixed locale, never `toFixed` on money.
 - Confirmations: AlertDialog, never `window.confirm`. Notifications: sonner toasts.
 - Pickers: native `<select>` on phones for short lists; categories use the wide combobox
   (spec §6.4); months use a month-picker popover, never `<input type="month">`.
@@ -124,7 +127,7 @@ needs them; don't make empty ones.
    progress.md as a decision ("assumed, confirm later").
 3. Domain logic: write the tests first (spec §11 lists tests to carry over per milestone).
 4. Implement in small vertical slices: migration → sqlc query → service → handler → `task gen`
-   → UI → strings in both locales.
+   → UI → strings in all three locales.
 5. Run `task check`. Check screens at desktop and ~390px width, in light and dark.
 6. Update `docs/progress.md` (tick items, add decisions), and the spec or this file if the plan or a
    convention changed.
@@ -132,8 +135,8 @@ needs them; don't make empty ones.
    commit messages (`feat(import): …`, `fix(rules): …`, `chore: …`).
 
 **Done means** (spec §11): backend tests for each behaviour incl. household isolation; `task
-check` passes; screens checked at desktop and phone width in both themes; every string in ru and
-en; this guide, the README and the spec updated where behaviour or plan changed.
+check` passes; screens checked at desktop and phone width in both themes; every string in en,
+lv and ru; this guide, the README and the spec updated where behaviour or plan changed.
 
 ## Gotchas
 

@@ -1,7 +1,7 @@
 // Shared formatters. Money is always integer cents (negative = money out);
 // dates use the UI language's locale. Never format money or dates elsewhere.
 
-const LOCALES: Record<string, string> = { ru: 'ru-RU', en: 'en-GB' }
+const LOCALES: Record<string, string> = { en: 'en-GB', lv: 'lv-LV', ru: 'ru-RU' }
 
 export function localeFor(language: string): string {
   return LOCALES[language] ?? LOCALES.en

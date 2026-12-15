@@ -33,7 +33,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [x] Repo layout, Taskfile (`dev`, `gen`, `test`, `lint`, `build`, `check`), CI workflow
 - [x] Go server (`net/http` + Huma) with the React UI embedded, SPA fallback, `/api/health`
 - [x] OpenAPI → generated TypeScript types (`task gen`), openapi-fetch client
-- [x] Web: Vite, Tailwind 4, shadcn/ui, TanStack Query, i18next (ru/en), `formatMoney`/`formatDate`
+- [x] Web: Vite, Tailwind 4, shadcn/ui, TanStack Query, i18next (en/lv/ru, English default), `formatMoney`/`formatDate`
 - [ ] Choose the router (TanStack Router suggested) and record it below
 - [ ] Data folder (§9.4): `%LOCALAPPDATA%\Moneta`, `--data-dir`, `settings.json`, `secret.key`
 - [ ] SQLite (WAL, modernc), goose migrations embedded, run on start with a pre-migration backup
@@ -41,10 +41,10 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [ ] sqlc set up (`tools/go.mod`, `sqlc.yaml`, `task gen` runs it)
 - [ ] Logs: slog to a rotating file (lumberjack) in `logs/`, console in `--dev`
 - [ ] Households + users; login, logout, password change (scs sessions, bcrypt)
-- [ ] Minimal first-run step: language + first user
+- [ ] Minimal first-run step: language (English preselected, Latviešu, Русский) + first user
 - [ ] `last_seen_version` per user; release notes as in-app data (`internal/whatsnew/`)
-- [ ] API error messages translated from `Accept-Language`
-- [ ] Layout: sidebar (collapsible, sheet on phones), header, preferences (language, theme)
+- [ ] API error messages translated from `Accept-Language` (en/lv/ru, unknown → English); the UI sends the chosen language
+- [ ] Layout: sidebar (collapsible, sheet on phones), header, preferences (language switch en/lv/ru, theme)
 - [ ] Empty pages for every section (§6.1)
 - [ ] Single instance, port choice (47800 → free port, remembered), opens the browser
 - [ ] Tray icon (fyne.io/systray): Open, Phone access (disabled until M9), Open data folder, Check for updates, Quit
@@ -68,10 +68,12 @@ the owner's confirmation.
 | 2026-12-14 | Web toolchain: React 19, TypeScript 7, Vite 8, Tailwind 4, shadcn `radix-nova`, oxlint | Current versions from `create-vite` and `shadcn init` at setup |
 | 2026-12-14 | openapi-typescript runs through `pnpm dlx` with TypeScript 5.9 | It needs the TS 5 compiler API, which TS 7 does not ship |
 | 2026-12-14 | API client: `openapi-fetch` | The "small fetch wrapper" from spec §9.2, typed by the generated `paths` |
+| 2026-12-15 | UI languages: English (main, default and fallback), Latvian, Russian; switchable at any time (spec §12 question 17) | Owner decision |
+| 2026-12-15 | A user's own category needs one name; the other languages are optional and fall back to it (assumed, confirm later) | The spec required Russian and English; three required names are too much typing. Default categories ship translated |
 
 ## Open questions still waiting for the owner
 
-All of spec §12 (1–18) is still open. When the owner answers one, move it to Decisions.
+Spec §12 questions 1–16 and 18 are still open. When the owner answers one, move it to Decisions.
 
 ## Deviations from the spec
 

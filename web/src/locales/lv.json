@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "Moneta",
+    "tagline": "Ģimenes budžets",
+    "serverVersion": "Servera versija {{version}}",
+    "serverDown": "Nav savienojuma ar serveri. Restartējiet Moneta no sākuma izvēlnes."
+  }
+}
