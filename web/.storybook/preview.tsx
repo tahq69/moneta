@@ -63,7 +63,7 @@ export default definePreview({
   },
   beforeEach({ globals, parameters }) {
     queryClient.clear()
-    document.cookie = 'sidebar_state=; path=/; max-age=0'
+    document.documentElement.toggleAttribute('data-without-light', import.meta.env.MODE === 'test')
     return installFakeApi(parameters.api as Answers, globals.language as Language, globals.theme as Theme)
   },
   decorators: [

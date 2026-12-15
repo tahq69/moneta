@@ -37,7 +37,7 @@ function show() {
 }
 
 beforeEach(async () => {
-  // jsdom has no matchMedia; the sidebar and the themes ask it for the width and the colours.
+  // jsdom has no matchMedia; the themes ask it for the colours.
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => {},

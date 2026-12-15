@@ -380,7 +380,8 @@ without a source row.
 
 ### 6.1 Navigation
 
-Sidebar (collapsible to icons, with tooltips; a sheet on phones):
+A floating menu of icons at the left of the window, with the names as tooltips. On phones it is a bar
+at the bottom with the first four icons, without labels, and "More" for the rest:
 
 - Dashboard
 - Transactions
@@ -392,7 +393,7 @@ Sidebar (collapsible to icons, with tooltips; a sheet on phones):
 - Reports: tags, tax refund (when built)
 - Settings: General, Categories, Rules, Tags, Import profiles, Members, Profile, Backups
 
-Header: sidebar toggle, page title, preferences menu (language: English / Latviešu / Русский;
+Header: page title, preferences menu (language: English / Latviešu / Русский;
 theme: light/dark/system). Switching the language takes effect at once and is saved for the user.
 
 ### 6.2 Dashboard
@@ -1005,10 +1006,18 @@ testdata/              fake statements, fake databases from older releases
   entity in a fixed order, one y-axis per chart, and every chart has a table view.
 - Money via `formatMoney(cents)`; dates via shared formatters in the UI language's locale
   (en-GB / lv-LV / ru-RU). Never a fixed locale.
-- Short pickers (account, kind) use the native select on phones; categories use the wide
-  combobox (§6.4); months use a month-picker popover, never `<input type="month">`.
-- Confirmations use an AlertDialog, never `window.confirm`. Notifications use toasts (sonner).
-- Page content is left-aligned next to the sidebar (max width about 6xl).
+- Pickers use the shadcn combobox, also on phones, never a native select; categories use the wide
+  one (§6.4); months use a month-picker popover, never `<input type="month">`.
+- Confirmations use an AlertDialog, never `window.confirm`. Notifications use toasts
+  (sonner): a soft green, red or amber surface with an icon in the full colour for success, errors
+  and warnings, plain for the rest.
+- Page content is left-aligned next to the menu (max width about 6xl).
+- Colours come from one palette (`web/src/palette.css`, shown in Storybook under Directions/Palette):
+  named families with the same steps, plus the eight category colours. Nothing else defines a colour.
+- Look ("Aura"): a soft light behind every page, which takes the colour of the category the page is
+  about (`--tint`), and the font Geologica. The menu and one panel per page are glass (`glass`);
+  nothing inside a panel is a box of its own: space and headings divide it. With the transparency
+  effects of Windows turned off, surfaces are solid and the light is off.
 - The API client and its types are generated from the server's OpenAPI spec
   (`openapi-typescript` + a small fetch wrapper); never hand-write API types.
 
@@ -1372,7 +1381,7 @@ the "updates keep data" promise is tested from day one.
   version check, session secret, logs.
 - Login, logout, password change; a minimal first-run step (language + first user); the full
   wizard comes in M1.
-- Layout: sidebar, header, preferences (language, theme), i18n en/lv/ru, formatters.
+- Layout: menu, header, preferences (language, theme), i18n en/lv/ru, formatters.
 - Tray icon, single instance, browser opening, port choice.
 - Release workflow: installer, checksums, GitHub Release; in-app update check and install
   (§9.4, §9.5); the installer smoke test.

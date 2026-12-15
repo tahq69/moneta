@@ -3,7 +3,6 @@ import { expect, test } from './moneta.ts'
 const PASSWORD = 'correct horse'
 
 test('first run, login and data that survives a restart', async ({ page, moneta, isMobile }) => {
-  const openMenu = () => page.getByRole('button', { name: 'Rādīt vai paslēpt izvēlni' }).click()
   const preferences = page.getByRole('button', { name: 'Valoda, izskats un konts' })
 
   // First run: English is preselected, the rest follows the chosen language.
@@ -22,9 +21,12 @@ test('first run, login and data that survives a restart', async ({ page, moneta,
 
   // Every section has its page.
   await expect(page.getByRole('heading', { name: 'Pārskats' })).toBeVisible()
-  for (const section of ['Darījumi', 'Parādi', 'Uzkrājumi', 'Regulārie maksājumi', 'Konti', 'Imports', 'Iestatījumi']) {
-    if (isMobile) await openMenu()
-    await page.getByRole('link', { name: section, exact: true }).click()
+  const sections = ['Darījumi', 'Parādi', 'Uzkrājumi', 'Regulārie maksājumi', 'Konti', 'Imports', 'Iestatījumi']
+  for (const [i, section] of sections.entries()) {
+    // Phones show the dashboard and three more; the rest is behind "More".
+    const behindMore = isMobile && i >= 3
+    if (behindMore) await page.getByRole('button', { name: 'Vairāk' }).click()
+    await page.getByRole(behindMore ? 'menuitem' : 'link', { name: section, exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: section })).toBeVisible()
   }
 

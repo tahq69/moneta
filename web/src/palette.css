@@ -1,0 +1,67 @@
+/* Every colour of the app. index.css gives them their jobs ("--positive is mint-700") and components use
+   only those jobs. Need a colour? Take a step from here; Storybook shows them all: Directions/Palette.
+
+   100 surface of a message on light · 300 text and icons on dark · 500 the colour itself: marks, light
+   700 text and icons on light · 900 surface of a message on dark */
+:root {
+  --ink-0: #ffffff;
+  --ink-100: #eef3f7;
+  --ink-300: #bac6d1;
+  --ink-500: #788692;
+  --ink-700: #33404c;
+  --ink-800: #17212d;
+  --ink-900: #101a24;
+  --ink-950: #080d14;
+
+  --lagoon-100: #d5f3f5;
+  --lagoon-300: #5fd3dd;
+  --lagoon-400: #2fc4cf;
+  --lagoon-500: #1b98a8;
+  --lagoon-700: #0b6f7c;
+  --lagoon-900: #0b323b;
+
+  --dusk-100: #fff0e4;
+  --dusk-300: #ffc9a3;
+  --dusk-500: #d97f72;
+  --dusk-700: #7a3350;
+  --dusk-900: #38182a;
+
+  --mint-100: #d3f3e4;
+  --mint-300: #4fd3a0;
+  --mint-500: #17996c;
+  --mint-700: #086442;
+  --mint-900: #0c3629;
+
+  --coral-100: #ffe1dc;
+  --coral-300: #ffaba3;
+  --coral-500: #e0554c;
+  --coral-700: #a81f19;
+  --coral-900: #451d1f;
+
+  --amber-100: #ffeacb;
+  --amber-300: #ffb86b;
+  --amber-500: #c9801f;
+  --amber-700: #7c4300;
+  --amber-900: #3d2914;
+
+  /* Categories. Checked for colour-blind readers in this order, so the order never changes. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+}
+
+.dark {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}

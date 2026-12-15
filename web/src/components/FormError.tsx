@@ -6,7 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 export function FormError({ message }: { message?: string }) {
   if (!message) return null
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="border-transparent bg-negative-soft">
       <TriangleAlertIcon />
       <AlertDescription>{message}</AlertDescription>
     </Alert>

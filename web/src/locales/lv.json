@@ -9,7 +9,7 @@
   },
   "nav": {
     "label": "Galvenā izvēlne",
-    "toggle": "Rādīt vai paslēpt izvēlni",
+    "more": "Vairāk",
     "dashboard": "Pārskats",
     "transactions": "Darījumi",
     "debts": "Parādi",

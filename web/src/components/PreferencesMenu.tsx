@@ -35,10 +35,10 @@ export function PreferencesMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={t('preferences.open')}>
-          <SlidersHorizontalIcon />
+          <SlidersHorizontalIcon className="size-5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" collisionPadding={16} className="w-56">
         <DropdownMenuLabel>{t('preferences.language')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={i18n.language}

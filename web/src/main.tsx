@@ -16,7 +16,7 @@ createRoot(document.getElementById('root')!).render(
       <ThemeProvider attribute="class" storageKey="moneta.theme" disableTransitionOnChange>
         <TooltipProvider>
           <App />
-          <Toaster />
+          <Toaster mobileOffset={{ bottom: 96 }} />
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

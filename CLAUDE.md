@@ -141,9 +141,18 @@ needs them; don't make empty ones.
 - Money via `formatMoney(cents, lang)`, dates via `formatDate` (`@/lib/format`), locale from the
   UI language (en-GB / lv-LV / ru-RU). Never a fixed locale, never `toFixed` on money.
 - Confirmations: AlertDialog, never `window.confirm`. Notifications: sonner toasts.
-- Pickers: native `<select>` on phones for short lists; categories use the wide combobox
-  (spec §6.4); months use a month-picker popover, never `<input type="month">`.
-- Page content is left-aligned next to the sidebar, max width about `max-w-6xl`.
+- Pickers: the shadcn `Combobox` for every list, never a native `<select>`, also on phones; categories use
+  the wide one (spec §6.4); months use a month-picker popover, never `<input type="month">`.
+- Page content is left-aligned next to the menu (`AppDock`), max width about `max-w-6xl`.
+- **Colours**: only from `src/palette.css` (look at Directions/Palette in Storybook first). `src/index.css`
+  gives the steps their jobs (`--positive: var(--mint-700)`), components use only the jobs. A new colour
+  is a new step in the palette; a test fails on colours written anywhere else in `index.css`. Messages:
+  a `-soft` surface with normal text and an icon in the full colour, never a solid bright fill.
+- Look ("Aura", spec §9.2): `src/index.css` has the jobs of the colours, the light behind the page and the `glass`
+  utility. Glass is for the menu and one `Panel` per page, never inside another; divide a panel with
+  `PanelSection`, not with cards. A page about one category sets `--tint` to its colour. Sizes of the
+  generated shadcn parts are changed there too, by `data-slot`. `src/theme.test.ts` checks that text is
+  readable on the light in every tint: run it after changing a colour.
 - Router: TanStack Router, routes in code in `src/router.tsx`; `staticData.title` is the i18n key
   of the header title. `App.tsx` shows the first run or the login instead of the router.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
@@ -200,6 +209,8 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
 - Never change the `AppId` in `installer/moneta.iss`: Windows would install the next version as a
   second program.
 - Updates are off in every build without a repository (`REPOSITORY`), so also in `task dev`.
+- The shadcn combobox has no names for screen readers on its arrow and its popup: use `showTrigger={false}`
+  with your own named `ComboboxTrigger`, and `aria-label` on `ComboboxContent` (see its stories).
 - Storybook reads props with `react-docgen`, because its own reader needs the TypeScript 6 compiler API.
 - Default ports: 47800 for the installed app, 8080 for `--dev` (Vite proxies `/api` to it), 5173 for Vite,
   6006 for Storybook.

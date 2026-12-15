@@ -1,26 +1,33 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geologica";
+@import "./palette.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
+    --font-sans: 'Geologica Variable', sans-serif;
+    --color-series-8: var(--series-8);
+    --color-series-7: var(--series-7);
+    --color-series-6: var(--series-6);
+    --color-series-5: var(--series-5);
+    --color-series-4: var(--series-4);
+    --color-series-3: var(--series-3);
+    --color-series-2: var(--series-2);
+    --color-series-1: var(--series-1);
+    --color-chart-5: var(--series-5);
+    --color-chart-4: var(--series-4);
+    --color-chart-3: var(--series-3);
+    --color-chart-2: var(--series-2);
+    --color-chart-1: var(--series-1);
+    --color-warning-soft: var(--warning-soft);
+    --color-negative-soft: var(--negative-soft);
+    --color-positive-soft: var(--positive-soft);
+    --color-warning: var(--warning);
+    --color-negative: var(--negative);
+    --color-positive: var(--positive);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -48,73 +55,72 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The colour of the light behind every page. A page that shows one category sets it to that colour. */
+@property --tint {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #2fc4cf;
+}
+
+/* The jobs of the colours in palette.css. theme.test.ts checks that text stays readable on the light in
+   every colour it can take, and that no colour here comes from outside the palette. */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.505 0.213 27.518); /* darker than shadcn's: readable on its own tint */
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --tint: var(--lagoon-400);
+    --glow: 46%;
+    --warm: var(--dusk-300);
+    --glass: color-mix(in srgb, var(--ink-0) 66%, transparent);
+    --glass-edge: color-mix(in srgb, var(--ink-0) 90%, transparent);
+    --background: var(--ink-100);
+    --foreground: var(--ink-900);
+    --card: var(--glass);
+    --card-foreground: var(--foreground);
+    --popover: var(--ink-0);
+    --popover-foreground: var(--foreground);
+    --primary: var(--ink-900);
+    --primary-foreground: var(--ink-0);
+    --secondary: color-mix(in srgb, var(--ink-900) 8%, transparent);
+    --secondary-foreground: var(--foreground);
+    --muted: color-mix(in srgb, var(--ink-900) 7%, transparent);
+    --muted-foreground: var(--ink-700);
+    --accent: color-mix(in srgb, var(--ink-900) 8%, transparent);
+    --accent-foreground: var(--foreground);
+    --destructive: var(--coral-700);
+    --positive: var(--mint-700);
+    --negative: var(--coral-700);
+    --warning: var(--amber-700);
+    --positive-soft: var(--mint-100);
+    --negative-soft: var(--coral-100);
+    --warning-soft: var(--amber-100);
+    --border: color-mix(in srgb, var(--ink-900) 13%, transparent);
+    --input: var(--ink-500);
+    --ring: var(--lagoon-700);
+    --radius: 1rem;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.74 0.165 22.216); /* lighter than shadcn's, for the same reason */
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --tint: var(--lagoon-500);
+    --glow: 42%;
+    --warm: var(--dusk-700);
+    --glass: color-mix(in srgb, var(--ink-900) 62%, transparent);
+    --glass-edge: color-mix(in srgb, var(--ink-0) 12%, transparent);
+    --background: var(--ink-950);
+    --foreground: var(--ink-100);
+    --popover: var(--ink-800);
+    --primary: var(--ink-100);
+    --primary-foreground: var(--ink-900);
+    --secondary: color-mix(in srgb, var(--ink-100) 12%, transparent);
+    --muted: color-mix(in srgb, var(--ink-100) 10%, transparent);
+    --muted-foreground: var(--ink-300);
+    --accent: color-mix(in srgb, var(--ink-100) 12%, transparent);
+    --destructive: var(--coral-300);
+    --positive: var(--mint-300);
+    --negative: var(--coral-300);
+    --warning: var(--amber-300);
+    --positive-soft: var(--mint-900);
+    --negative-soft: var(--coral-900);
+    --warning-soft: var(--amber-900);
+    --border: color-mix(in srgb, var(--ink-100) 14%, transparent);
+    --ring: var(--lagoon-300);
 }
 
 @layer base {
@@ -126,5 +132,171 @@
     }
   html {
     @apply font-sans;
+    font-weight: 350;
+    transition: --tint 700ms cubic-bezier(0.16, 1, 0.3, 1);
     }
+}
+
+/* The light. It stays in place while the page scrolls. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(55rem 45rem at 30% 42%, color-mix(in srgb, var(--tint) var(--glow), transparent), transparent 70%),
+    radial-gradient(50rem 40rem at 96% 100%, color-mix(in srgb, var(--warm) 75%, transparent), transparent 70%),
+    radial-gradient(46rem 34rem at 100% 0%, color-mix(in srgb, var(--tint) calc(var(--glow) * 0.7), transparent), transparent 70%);
+}
+
+/* The one material that floats on the light: the menu and one panel per page, never one inside another. */
+@utility glass {
+  background-color: var(--glass);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), 0 1.5rem 4rem -1.5rem color-mix(in srgb, var(--ink-950) 35%, transparent);
+}
+
+/* The generated parts (components/ui) at a size for fingers. Plain CSS, because we don't edit those files. */
+[data-slot='button']:is([data-size='default'], [data-size='lg']) {
+  height: 2.5rem;
+  padding-inline: 1.125rem;
+  border-radius: 999px;
+}
+[data-slot='button']:is([data-size='icon'], [data-size='icon-sm']) {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+}
+[data-slot='input'],
+[data-slot='input-group']:not(:has(textarea)) {
+  height: 2.75rem;
+}
+[data-slot='input'],
+[data-slot='input-group'] > input:first-child {
+  padding-inline-start: 1rem;
+}
+[data-slot^='dropdown-menu-'][role^='menuitem'],
+[data-slot='combobox-item'] {
+  min-height: 2.5rem;
+}
+[data-slot^='dropdown-menu-'][role^='menuitem'],
+[data-slot='dropdown-menu-label'],
+[data-slot='combobox-item'],
+[data-slot='combobox-label'] {
+  padding-inline-start: 0.75rem;
+}
+
+[data-slot='combobox-content'] > [data-slot='input-group'] {
+  background: transparent;
+}
+
+/* Toasts: a soft tint and a coloured icon say how it went. Without a type they stay plain. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  --border-radius: 1.5rem;
+  padding: 0.875rem 1.25rem;
+  gap: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  box-shadow: 0 0.75rem 2rem -0.75rem color-mix(in srgb, var(--ink-950) 35%, transparent);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
+  font-weight: 400;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
+  height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+[data-sonner-toast][data-type='success'] {
+  --tone: var(--positive);
+  --normal-bg: var(--positive-soft);
+}
+[data-sonner-toast][data-type='error'] {
+  --tone: var(--negative);
+  --normal-bg: var(--negative-soft);
+}
+[data-sonner-toast][data-type='warning'] {
+  --tone: var(--warning);
+  --normal-bg: var(--warning-soft);
+}
+[data-sonner-toast]:is([data-type='success'], [data-type='error'], [data-type='warning']) {
+  --normal-border: color-mix(in srgb, var(--tone) 25%, transparent);
+}
+[data-sonner-toast] [data-icon] {
+  color: var(--tone, inherit);
+}
+[data-sonner-toast] [data-icon] svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Scrollbars: a slim handle without a track, which ends before the rounded corners. */
+::-webkit-scrollbar {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+::-webkit-scrollbar-track {
+  margin: 0.75rem;
+}
+/* The page's own scrollbar stands beside the light, so it continues the light of the right edge.
+   Chromium takes its style from body. */
+body::-webkit-scrollbar-track {
+  margin: 0;
+  background:
+    linear-gradient(color-mix(in srgb, var(--tint) calc(var(--glow) * 0.7), transparent), transparent 24rem),
+    linear-gradient(to top, color-mix(in srgb, var(--warm) 75%, transparent), transparent 28rem),
+    var(--background);
+}
+::-webkit-scrollbar-thumb {
+  border: 0.25rem solid transparent;
+  border-radius: 999px;
+  background: var(--input) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* shadcn hides it here, but then nothing shows that the list goes on. */
+[data-slot='combobox-list']::-webkit-scrollbar {
+  display: block;
+}
+[data-slot='combobox-list'] {
+  scrollbar-width: auto;
+}
+/* Firefox has no parts to style. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+}
+
+/* "Transparency effects" turned off in Windows: solid surfaces and no light, which is also faster. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--ink-0);
+    --glass-edge: color-mix(in srgb, var(--ink-900) 10%, transparent);
+  }
+  .dark {
+    --glass: var(--ink-900);
+    --glass-edge: color-mix(in srgb, var(--ink-0) 12%, transparent);
+  }
+  .glass {
+    backdrop-filter: none;
+  }
+  body::before {
+    display: none;
+  }
+  body::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    transition: none;
+  }
 }

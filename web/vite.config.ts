@@ -41,6 +41,7 @@ export default defineConfig({
           environment: 'jsdom',
           globals: true,
           setupFiles: ['./src/test/setup.ts'],
+          css: { include: [/src.(index|palette)\.css/] }, // theme.test.ts reads them; other style sheets stay empty
         },
       },
       stories('light'),

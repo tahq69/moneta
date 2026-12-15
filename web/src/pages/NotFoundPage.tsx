@@ -7,10 +7,10 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '
 export function NotFoundPage() {
   const { t } = useTranslation()
   return (
-    <Empty className="border">
+    <Empty>
       <EmptyHeader>
-        <EmptyTitle>{t('notFound.title')}</EmptyTitle>
-        <EmptyDescription>{t('notFound.description')}</EmptyDescription>
+        <EmptyTitle className="text-2xl">{t('notFound.title')}</EmptyTitle>
+        <EmptyDescription className="text-base">{t('notFound.description')}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button asChild>

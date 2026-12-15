@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, redirect, type RouterHistory } from '@tanstack/react-router'
 
 import { AppLayout } from '@/components/AppLayout'
+import { SECTIONS } from '@/lib/nav'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { GeneralPage } from '@/pages/settings/GeneralPage'
@@ -24,7 +25,7 @@ const section = <Path extends string>(path: Path, name: string) =>
   createRoute({
     getParentRoute: () => root,
     path,
-    component: () => <EmptyPage text={`empty.${name}`} />,
+    component: () => <EmptyPage text={`empty.${name}`} icon={SECTIONS.find((s) => s.to === path)?.icon} />,
     staticData: { title: `nav.${name}` },
   })
 

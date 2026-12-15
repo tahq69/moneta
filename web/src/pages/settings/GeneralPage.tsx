@@ -3,21 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useSession } from '@/api/session'
 import { useCheckForUpdate, useInstallUpdate, useUpdate } from '@/api/update'
 import { FormError } from '@/components/FormError'
+import { PanelSection } from '@/components/PanelSection'
 import { UpdatingDialog } from '@/components/UpdatingDialog'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { formatDateTime } from '@/lib/format'
 
 export function GeneralPage() {
-  return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <AboutCard />
-    </div>
-  )
-}
-
-function AboutCard() {
   const { t, i18n } = useTranslation()
   const version = useSession().data?.version ?? ''
   const update = useUpdate().data
@@ -26,30 +18,26 @@ function AboutCard() {
   const available = update?.available
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.about')}</CardTitle>
-        <CardDescription>{t('app.version', { version })}</CardDescription>
-      </CardHeader>
+    <PanelSection title={t('settings.about')} description={t('app.version', { version })}>
       {update?.enabled && (
-        <CardContent className="flex flex-col items-start gap-4">
+        <div className="flex max-w-xl flex-col items-start gap-5">
           {available ? (
             <section className="flex flex-col gap-2" aria-labelledby="update-title">
-              <h2 id="update-title" className="font-medium">
+              <h3 id="update-title" className="font-medium">
                 {t('update.available', { version: available.version })}
-              </h2>
+              </h3>
               {available.notes.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5 text-sm">
+                <ul className="list-disc space-y-1 pl-5">
                   {available.notes.map((note) => (
                     <li key={note}>{note}</li>
                   ))}
                 </ul>
               )}
-              <p className="text-sm text-muted-foreground">{t('update.safe')}</p>
+              <p className="text-muted-foreground">{t('update.safe')}</p>
             </section>
           ) : (
             update.checkedAt && (
-              <p className="text-sm">
+              <p>
                 {t('update.latest')}{' '}
                 <span className="text-muted-foreground">
                   {t('update.checkedAt', { date: formatDateTime(update.checkedAt, i18n.language) })}
@@ -65,9 +53,9 @@ function AboutCard() {
               {t('update.check')}
             </Button>
           </div>
-        </CardContent>
+        </div>
       )}
       <UpdatingDialog open={install.isPending || install.isSuccess} started={install.isSuccess} from={version} />
-    </Card>
+    </PanelSection>
   )
 }

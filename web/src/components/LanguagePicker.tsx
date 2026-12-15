@@ -7,13 +7,13 @@ import { LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/i18n'
 export function LanguagePicker() {
   const { t, i18n } = useTranslation()
   return (
-    <div role="group" aria-label={t('preferences.language')} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t('preferences.language')} className="glass flex rounded-full p-1">
       {LANGUAGES.map((language) => (
         <Button
           key={language}
           type="button"
           lang={language}
-          variant={i18n.language === language ? 'default' : 'outline'}
+          variant={i18n.language === language ? 'default' : 'ghost'}
           aria-pressed={i18n.language === language}
           onClick={() => setLanguage(language)}
         >

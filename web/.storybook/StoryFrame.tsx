@@ -25,7 +25,7 @@ export function StoryFrame({ language, theme, path, children }: Props) {
             <FollowToolbar language={language} theme={theme} />
             {children}
           </RouterContextProvider>
-          <Toaster />
+          <Toaster mobileOffset={{ bottom: 96 }} />
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

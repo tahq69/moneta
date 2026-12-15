@@ -9,7 +9,7 @@
   },
   "nav": {
     "label": "Main menu",
-    "toggle": "Show or hide the menu",
+    "more": "More",
     "dashboard": "Dashboard",
     "transactions": "Transactions",
     "debts": "Debts",

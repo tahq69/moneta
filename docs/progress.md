@@ -11,8 +11,9 @@ question 14): the CI and release workflows have never run on GitHub, and no vers
 Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
-then build the functions behind them. Done: Storybook with everything that exists. Next: the first
-page to design.
+then build the functions behind them. Done: Storybook with everything that exists; the Aura look
+on the menu, the header and all existing pages. Next: the shared parts of the new pages (category ring,
+sliding tabs, payment row, category picker, loan slider), then the pages one by one, dashboard first.
 
 ## Milestones
 
@@ -50,7 +51,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [x] Minimal first-run step: language (English preselected, Latviešu, Русский) + first user
 - [x] `last_seen_version` per user; release notes as in-app data (`internal/whatsnew/`)
 - [x] API error messages translated from `Accept-Language` (en/lv/ru, unknown → English); the UI sends the chosen language
-- [x] Layout: sidebar (collapsible, sheet on phones), header, preferences (language switch en/lv/ru, theme)
+- [x] Layout: floating icon menu (a bar at the bottom on phones), header, preferences (language switch en/lv/ru, theme)
 - [x] Empty pages for every section (§6.1)
 - [x] Single instance, port choice (47800 → free port, remembered), opens the browser
 - [x] Tray icon (fyne.io/systray): Open, Phone access (disabled until M9), Open data folder, Check for updates, Quit
@@ -97,7 +98,9 @@ the owner's confirmation.
 | 2026-12-15 | The UI is prototyped in Storybook before the functions are built | Owner decision |
 | 2026-12-15 | Stories use a small typed fake of the API (`web/.storybook/fakeApi.ts`), not MSW | The Storybook addon for MSW does not support its current version; our client needs only `fetch` replaced |
 | 2026-12-15 | Stories run as tests in Edge, in light and dark, with an accessibility check that fails the build | Keeps the stories working. It found that the red text was too pale, so `--destructive` is a bit darker in light and lighter in dark than shadcn's |
-| 2026-12-15 | Look of the app: the "Aura" direction (soft light that takes the colour of the chosen category, one glass panel, a floating icon menu, Geologica). On phones the menu shows icons without labels | Owner decision, after comparing candidates in Storybook (`web/src/stories/directions/`). Not applied to the app yet |
+| 2026-12-15 | Look of the app: the "Aura" direction (soft light that takes the colour of the chosen category, one glass panel, a floating icon menu, Geologica). On phones the menu shows icons without labels | Owner decision, after comparing candidates in Storybook (`web/src/stories/directions/`). The sketch there stays until the real dashboard replaces it |
+| 2026-12-15 | No native selects: every picker is the shadcn Combobox, also on phones | Owner decision; the native list ignores our look |
+| 2026-12-15 | One palette for all colours (`web/src/palette.css`, Storybook: Directions/Palette); messages use soft surfaces, not solid fills | Owner decision; solid green and red did not fit the rest |
 
 ## Open questions still waiting for the owner
 
@@ -118,7 +121,5 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 - The uninstaller asks whether to delete the budget too (No is preselected) instead of showing a tick
   box (§9.4): Inno Setup has no page for it. A silent uninstall keeps the data.
-- Settings has its own menu inside the page; the sidebar has one "Settings" entry (§6.1 lists its
-  pages, but does not say where they go). Reports are not in the sidebar until they exist.
-- The phone menu's hidden title for screen readers ("Sidebar") is English: it is inside the
-  generated shadcn component, which we do not edit.
+- Settings has its own menu inside the page; the main menu has one "Settings" entry (§6.1 lists its
+  pages, but does not say where they go). Reports are not in the menu until they exist.
