@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -41,7 +42,7 @@ func TestDamagedSettingsFallBackToDefaults(t *testing.T) {
 	if err := os.WriteFile(file, []byte(`{"port": 50`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := open(t, path).Settings(); got != (Settings{}) {
+	if got := open(t, path).Settings(); !reflect.DeepEqual(got, Settings{}) {
 		t.Fatalf("settings = %+v, want defaults", got)
 	}
 	if _, err := os.Stat(file + ".broken"); err != nil {

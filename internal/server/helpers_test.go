@@ -14,6 +14,7 @@ import (
 	"moneta/internal/session"
 	"moneta/internal/sqlitedb"
 	"moneta/internal/store"
+	"moneta/internal/update"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -26,6 +27,7 @@ type testApp struct {
 	handler http.Handler
 	store   *store.Store
 	file    string
+	updates *update.Updater
 }
 
 func newTestApp(t *testing.T) *testApp {
@@ -49,14 +51,20 @@ func newTestApp(t *testing.T) *testApp {
 		"index.html":    {Data: []byte("<html>moneta</html>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
+	var updateState update.State
+	updates := &update.Updater{
+		Version: testVersion,
+		Load:    func() update.State { return updateState },
+		Save:    func(s update.State) error { updateState = s; return nil },
+	}
 	handler := New(Config{
 		UI: ui,
 		Deps: api.Deps{
-			Version: testVersion, Auth: auth,
+			Version: testVersion, Auth: auth, Updates: updates,
 			Sessions: session.New(s.Queries, []byte("test secret")),
 		},
 	})
-	return &testApp{t: t, handler: handler, store: s, file: file}
+	return &testApp{t: t, handler: handler, store: s, file: file, updates: updates}
 }
 
 // exec runs raw SQL, for states the app's own queries cannot reach.

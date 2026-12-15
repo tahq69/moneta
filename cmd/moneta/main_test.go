@@ -26,7 +26,7 @@ func testDir(t *testing.T) *datadir.Dir {
 func TestStartAndStop(t *testing.T) {
 	dir := testDir(t)
 	for range 2 { // the second start finds an existing database
-		a, err := startApp(t.Context(), dir, "127.0.0.1:0", nil)
+		a, err := startApp(t.Context(), dir, "127.0.0.1:0", hooks{})
 		if err != nil {
 			t.Fatal(err)
 		}

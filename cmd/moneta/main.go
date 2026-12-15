@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"time"
 
 	"moneta/internal/datadir"
 	"moneta/internal/desktop"
@@ -20,13 +21,24 @@ import (
 	"moneta/internal/store"
 )
 
-// version is set at build time: -ldflags "-X main.version=1.2.3".
-var version = "dev"
+// Set at build time with -ldflags "-X main.version=1.2.3 …" (see Taskfile.yml).
+var (
+	version = "dev"
+	// repository is the GitHub "owner/name" to look for updates in; empty means no updates.
+	repository = ""
+	// updateServer replaces GitHub in the builds of the installer smoke test.
+	updateServer = ""
+)
+
+// quitTimeout is how long --quit waits; the app itself needs at most a few seconds.
+const quitTimeout = 30 * time.Second
 
 type options struct {
-	dev     bool
-	addr    string
-	dataDir string
+	dev        bool
+	background bool
+	quit       bool
+	addr       string
+	dataDir    string
 }
 
 func main() {
@@ -38,9 +50,15 @@ func main() {
 	flag.BoolVar(&opt.dev, "dev", false, "developer mode: logs to the console, API on :8080 for Vite, no tray icon")
 	flag.StringVar(&opt.addr, "addr", "", "listen on exactly this address (default: 127.0.0.1:47800 or a free port; 127.0.0.1:8080 with --dev)")
 	flag.StringVar(&opt.dataDir, "data-dir", "", "data folder (default %LOCALAPPDATA%\\Moneta)")
+	flag.BoolVar(&opt.background, "background", false, "start without opening the browser (start with Windows, after an update)")
+	flag.BoolVar(&opt.quit, "quit", false, "ask the running copy to quit and wait for it (used by the installer)")
 	flag.Parse()
 
-	if opt.dev {
+	switch {
+	case opt.quit:
+		exitOn(quitRunning(opt))
+		return
+	case opt.dev:
 		exitOn(runDev(opt))
 		return
 	}
@@ -62,6 +80,14 @@ func exitOn(err error) {
 	}
 }
 
+func quitRunning(opt options) error {
+	dir, err := datadir.Resolve(opt.dataDir)
+	if err != nil {
+		return err
+	}
+	return desktop.QuitRunning(dir, quitTimeout)
+}
+
 // runDev serves until Ctrl+C, with logs in the console.
 func runDev(opt options) error {
 	logging.ToConsole(os.Stderr)
@@ -74,7 +100,7 @@ func runDev(opt options) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	a, err := startApp(ctx, dir, opt.addr, nil)
+	a, err := startApp(ctx, dir, opt.addr, hooks{quit: stop})
 	if err != nil {
 		return err
 	}
@@ -96,30 +122,48 @@ func runDesktop(opt options) (err error) {
 		return err
 	}
 	if !first { // already running: just show it
+		if opt.background {
+			return nil
+		}
 		return desktop.Open(localURL(dir.Settings().Port))
+	}
+	quitRequests, err := desktop.QuitRequests(dir.Path())
+	if err != nil {
+		return err
 	}
 	logFile := logging.ToFile(dir.LogFile())
 	defer func() { err = errors.Join(err, logFile.Close()) }()
 
 	languages := make(chan string, 1)
-	a, err := startApp(context.Background(), dir, opt.addr, func(lang string) { languages <- lang })
+	a, err := startApp(context.Background(), dir, opt.addr, hooks{
+		onSetup: func(lang string) { languages <- lang },
+		quit:    desktop.StopTray,
+	})
 	if err != nil {
 		return err
 	}
-	serveErr := make(chan error, 1)
-	go func() {
-		defer close(serveErr)
-		if err, ok := <-a.failed; ok {
-			serveErr <- err
-			desktop.StopTray()
-		}
-	}()
 	lang := a.language
 	if lang == "" {
 		lang = desktop.Language()
 	}
 	tray := desktop.Tray{Language: lang, Languages: languages, URL: a.url, DataDir: dir.Path()}
+	serveErr := make(chan error, 1)
 	tray.Run(func() {
+		go func() {
+			defer close(serveErr)
+			select {
+			case err, ok := <-a.failed: // closed without an error when the app stops
+				if !ok {
+					return
+				}
+				serveErr <- err
+			case <-quitRequests:
+			}
+			desktop.StopTray()
+		}()
+		if opt.background {
+			return
+		}
 		if err := desktop.Open(a.url); err != nil {
 			slog.Error("opening the browser failed", "err", err)
 		}

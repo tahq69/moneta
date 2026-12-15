@@ -27,7 +27,9 @@ the money goes, plan savings.
 | `task fmt` | gofumpt + goimports |
 | `task build` | `bin/moneta.exe` (GUI subsystem, UI embedded); `task build:console` keeps a console |
 | `task e2e` | Playwright (Edge, desktop + phone size) against `bin/moneta-console.exe` |
-| `task check` | Everything CI runs: generated types up to date, lint, test, build, e2e. **Must pass before a commit** |
+| `task check` | Generated types up to date, lint, test, build, e2e. **Must pass before a commit** |
+| `task smoke` | Installs, updates and uninstalls "Moneta Test" with real installers. Run it when the installer, update, start or quit code changes; CI always does |
+| `task release VERSION=1.2.3 REPOSITORY=owner/name` | Installer + `checksums.txt` in `bin/release`; normally only the release workflow runs it |
 
 Single Go test: `go test ./internal/server -run TestHealth`. Single web test:
 `pnpm --dir web exec vitest run src/lib/format.test.ts`.
@@ -42,7 +44,8 @@ new shell may be needed for them to be on PATH (Go: `C:\Program Files\Go\bin`). 
 
 ```text
 cmd/moneta/          main.go: flags (--dev, --addr, --data-dir), `moneta openapi <file>`, dev and desktop
-                     mode; app.go: start/stop of database + server, port choice
+                     mode, --background, --quit; app.go: start/stop of database + server, port choice;
+                     winres/: icon and version of the .exe
 internal/api/        Huma handlers, thin: validate → call service → respond. Register in api.Register
 internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA;
                      host and cross-site guards. The API tests live here (helpers_test.go)
@@ -54,14 +57,16 @@ internal/sqlitedb/   how SQLite files are opened (WAL, foreign keys, immediate t
 internal/backup/     make, check and restore snapshots (rotation to come, M9)
 internal/datadir/    data folder, settings.json, secret.key
 internal/i18n/       server texts (API errors, tray, start errors): locales/{en,lv,ru}.json
-internal/desktop/    Windows only: single instance, tray, message box, opening the browser
+internal/desktop/    Windows only: single instance, tray, message box, opening the browser, quit request,
+                     starting the installer
 internal/logging/    slog to file or console
 internal/whatsnew/   release notes as data: notes/<version>.json in three languages
+internal/update/     update check (GitHub Releases), checked download of the installer
 internal/importer/   statement and schedule parsers, pure functions, no database      [to come]
 internal/packs/      rule packs and import profiles as JSON data, embedded             [to come]
-internal/update/     update check and installer download                                [to come]
 web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
 testdata/            fake statements and fake old-version databases                    [to come]
+installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
 docs/                spec.md, progress.md
 ```
@@ -157,6 +162,9 @@ needs them; don't make empty ones.
 7. Commit only when asked. Branch first if on `main` once the repo has a remote. Conventional
    commit messages (`feat(import): …`, `fix(rules): …`, `chore: …`).
 
+**Releasing** (only when the owner asks): write `internal/whatsnew/notes/<version>.json` in three
+languages, commit, push the tag `v<version>`. `.github/workflows/release.yml` does the rest.
+
 **Done means** (spec §11): backend tests for each behaviour incl. household isolation; `task
 check` passes; screens checked at desktop and phone width in both themes; every string in en,
 lv and ru; this guide, the README and the spec updated where behaviour or plan changed.
@@ -175,4 +183,9 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
   other tool that imports `typescript` as a library.
 - gofumpt needs `module-path: moneta` (set in `.golangci.yml`) because the module path has no dot.
 - `-H=windowsgui` builds have no stdout: use `task build:console` or `--dev` to see logs.
+- `bin\moneta.exe` without options is the real app: it uses `%LOCALAPPDATA%\Moneta`. Pass
+  `--data-dir` when you try things out.
+- Never change the `AppId` in `installer/moneta.iss`: Windows would install the next version as a
+  second program.
+- Updates are off in every build without a repository (`REPOSITORY`), so also in `task dev`.
 - Default ports: 47800 for the installed app, 8080 for `--dev` (Vite proxies `/api` to it), 5173 for Vite.

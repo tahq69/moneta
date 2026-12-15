@@ -1,4 +1,4 @@
-import { formatDate, formatMoney } from './format'
+import { formatDate, formatDateTime, formatMoney } from './format'
 
 // Intl uses narrow no-break spaces in some locales; normalize for readable asserts.
 const plain = (s: string) => s.replace(/[  ]/g, ' ')
@@ -25,5 +25,12 @@ describe('formatDate', () => {
   it('does not shift calendar dates', () => {
     expect(formatDate('2026-03-05', 'en')).toBe('5 Mar 2026')
     expect(formatDate('2026-03-05', 'lv')).toBe('2026. gada 5. marts')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('shows the time on this device', () => {
+    const local = new Date(2026, 2, 5, 14, 30).toISOString()
+    expect(formatDateTime(local, 'en')).toBe('5 Mar 2026, 14:30')
   })
 })

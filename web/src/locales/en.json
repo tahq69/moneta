@@ -92,5 +92,19 @@
     "title": "This page does not exist",
     "description": "The address may be wrong or out of date.",
     "back": "Go to the dashboard"
+  },
+  "update": {
+    "available": "Version {{version}} is available.",
+    "see": "See what is new",
+    "hide": "Hide",
+    "safe": "Your data stays as it is. Moneta closes for about a minute and opens again by itself.",
+    "install": "Update now",
+    "check": "Check for updates",
+    "latest": "You have the latest version.",
+    "checkedAt": "Checked: {{date}}.",
+    "installingTitle": "Updating Moneta…",
+    "installing": "Please do not turn off the computer. This page opens again by itself when the update is ready.",
+    "lateTitle": "The update takes longer than usual",
+    "late": "Start Moneta from the Start menu. Your data is safe."
   }
 }

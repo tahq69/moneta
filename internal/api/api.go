@@ -8,6 +8,7 @@ import (
 
 	"moneta/internal/service"
 	"moneta/internal/session"
+	"moneta/internal/update"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -17,6 +18,7 @@ type Deps struct {
 	Version  string
 	Auth     *service.Auth
 	Sessions *session.Manager
+	Updates  *update.Updater
 }
 
 // Register adds every API operation to the Huma API. Operations need a login unless
@@ -26,6 +28,7 @@ func Register(a huma.API, d Deps) {
 	registerHealth(a, d)
 	registerSession(a, d)
 	registerProfile(a, d)
+	registerUpdate(a, d)
 }
 
 const metaPublic = "public"

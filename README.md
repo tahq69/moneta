@@ -16,10 +16,20 @@ task setup   # install dependencies
 task dev     # API on :8080 with live reload + UI on http://localhost:5173
 task check   # lint, tests, build and end-to-end tests, as in CI
 task build   # bin/moneta.exe with the UI built in
+task smoke   # build test installers, install, update and uninstall them
 ```
 
 - Product spec and milestones: [docs/spec.md](docs/spec.md)
 - Progress and decisions: [docs/progress.md](docs/progress.md)
 - Conventions for contributors and AI agents: [CLAUDE.md](CLAUDE.md)
+
+### Releasing a version
+
+1. Write what is new, in three languages, in `internal/whatsnew/notes/<version>.json`.
+2. Commit, then push a tag such as `v0.1.0`.
+
+GitHub then tests the version, builds the installer and publishes it as a release. Installed apps
+offer the update within a day. The installer is not signed yet, so Windows warns on the first
+install: "More info", then "Run anyway".
 
 Real bank statements and databases must never be committed: tests use made-up data only.

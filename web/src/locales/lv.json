@@ -92,5 +92,19 @@
     "title": "Šādas lapas nav",
     "description": "Adrese, iespējams, ir nepareiza vai novecojusi.",
     "back": "Uz pārskatu"
+  },
+  "update": {
+    "available": "Ir pieejama versija {{version}}.",
+    "see": "Skatīt, kas jauns",
+    "hide": "Paslēpt",
+    "safe": "Jūsu dati paliek neskarti. Moneta aizveras apmēram uz minūti un pati atveras atkal.",
+    "install": "Atjaunināt tagad",
+    "check": "Pārbaudīt atjauninājumus",
+    "latest": "Jums ir jaunākā versija.",
+    "checkedAt": "Pārbaudīts: {{date}}.",
+    "installingTitle": "Moneta tiek atjaunināta…",
+    "installing": "Lūdzu, neizslēdziet datoru. Šī lapa atvērsies pati, kad atjauninājums būs gatavs.",
+    "lateTitle": "Atjaunināšana ilgst ilgāk nekā parasti",
+    "late": "Palaidiet Moneta no sākuma izvēlnes. Jūsu dati ir drošībā."
   }
 }

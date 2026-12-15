@@ -34,7 +34,6 @@ func (t Tray) Run(onReady func()) {
 		phone.Disable() // M9
 		folder := systray.AddMenuItem("", "")
 		updates := systray.AddMenuItem("", "")
-		updates.Disable() // until the update check exists (M0, release part)
 		systray.AddSeparator()
 		quit := systray.AddMenuItem("", "")
 
@@ -55,6 +54,8 @@ func (t Tray) Run(onReady func()) {
 					t.open(t.URL)
 				case <-folder.ClickedCh:
 					t.open(t.DataDir)
+				case <-updates.ClickedCh:
+					t.open(t.URL + "/settings/general") // the page checks and installs
 				case lang := <-t.Languages:
 					translate(lang)
 				case <-quit.ClickedCh:

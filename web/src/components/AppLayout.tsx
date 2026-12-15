@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AppSidebar } from '@/components/AppSidebar'
 import { PreferencesMenu } from '@/components/PreferencesMenu'
+import { UpdateNotice } from '@/components/UpdateNotice'
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
 
@@ -16,6 +17,7 @@ export function AppLayout() {
       <AppSidebar />
       <SidebarInset>
         <Header />
+        <UpdateNotice />
         <div className="w-full max-w-6xl p-4 md:p-6">
           <Outlet />
         </div>

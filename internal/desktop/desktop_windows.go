@@ -16,11 +16,9 @@ import (
 // Lock makes sure only one copy of the app uses a data folder. It returns false when
 // another copy already runs. The lock lasts until the program ends, even by a crash.
 func Lock(dataDir string) (bool, error) {
-	// One lock per folder, so a developer copy can run next to the installed app.
-	sum := sha256.Sum256([]byte(strings.ToLower(dataDir)))
-	name, err := windows.UTF16PtrFromString(fmt.Sprintf(`Local\Moneta-%x`, sum[:8]))
+	name, err := objectName("Lock", dataDir)
 	if err != nil {
-		return false, fmt.Errorf("naming the app lock: %w", err)
+		return false, err
 	}
 	// The handle is never closed on purpose: Windows frees it with the process.
 	_, err = windows.CreateMutex(nil, false, name)
@@ -31,6 +29,17 @@ func Lock(dataDir string) (bool, error) {
 		return false, fmt.Errorf("creating the app lock: %w", err)
 	}
 	return true, nil
+}
+
+// objectName names a Windows object per data folder, so a developer copy can run next to
+// the installed app.
+func objectName(kind, dataDir string) (*uint16, error) {
+	sum := sha256.Sum256([]byte(strings.ToLower(dataDir)))
+	name, err := windows.UTF16PtrFromString(fmt.Sprintf(`Local\Moneta-%s-%x`, kind, sum[:8]))
+	if err != nil {
+		return nil, fmt.Errorf("naming a Windows object: %w", err)
+	}
+	return name, nil
 }
 
 // Open opens a web address in the default browser or a folder in Explorer.

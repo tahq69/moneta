@@ -3,10 +3,12 @@
 version: "3"
 
 vars:
-  VERSION:
+  GIT_VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  # A release passes VERSION=1.2.3 and REPOSITORY=owner/name; other builds do not update.
+  VERSION: '{{.VERSION | default (trimPrefix "v" .GIT_VERSION)}}'
+  REPOSITORY: '{{.REPOSITORY | default ""}}'
   GOTOOL: go tool -modfile=tools/go.mod
-  LDFLAGS: -s -w -X main.version={{.VERSION}}
 
 tasks:
   default:
@@ -69,13 +71,57 @@ tasks:
     desc: Build bin/moneta.exe (Windows GUI program, UI embedded)
     deps: [web:build]
     cmds:
-      - go build -trimpath -ldflags "{{.LDFLAGS}} -H=windowsgui" -o bin/moneta.exe ./cmd/moneta
+      - task: go:build
+        vars: { OUT: bin/moneta.exe, SUBSYSTEM: -H=windowsgui }
 
   build:console:
     desc: Build bin/moneta-console.exe (same, but with a console window for logs)
     deps: [web:build]
     cmds:
-      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/moneta-console.exe ./cmd/moneta
+      - task: go:build
+        vars: { OUT: bin/moneta-console.exe }
+
+  go:build:
+    internal: true
+    vars:
+      # Windows wants numbers; a build between releases has none.
+      FILE_VERSION: '{{if regexMatch "^[0-9]+[.][0-9]+[.][0-9]+$" .VERSION}}{{.VERSION}}{{else}}0.0.0{{end}}'
+    cmds:
+      # The icon and version of the .exe: cmd/moneta/rsrc_windows_amd64.syso, picked up by go build.
+      - "{{.GOTOOL}} go-winres make --arch amd64 --in cmd/moneta/winres/winres.json --out cmd/moneta/rsrc --file-version {{.FILE_VERSION}} --product-version {{.FILE_VERSION}}"
+      - go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}} -X main.repository={{.REPOSITORY}} -X main.updateServer={{.UPDATE_SERVER}} {{.SUBSYSTEM}}" -o {{.OUT}} ./cmd/moneta
+
+  release:
+    desc: Build the installer into bin/release (VERSION=1.2.3 REPOSITORY=owner/name)
+    preconditions:
+      - sh: '[ -n "{{.REPOSITORY}}" ]'
+        msg: Pass REPOSITORY=owner/name, or the app will never find updates
+    deps: [web:build]
+    cmds:
+      - task: go:build
+        vars: { OUT: bin/moneta.exe, SUBSYSTEM: -H=windowsgui }
+      - powershell -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1 -Version {{.VERSION}} -Exe bin/moneta.exe -OutDir bin/release
+
+  smoke:
+    desc: Install 0.0.1, add data, update to 0.0.2 from inside the app, uninstall (as "Moneta Test")
+    deps: [web:build]
+    cmds:
+      - for: ["0.0.1", "0.0.2"]
+        task: smoke:build
+        vars: { VERSION: "{{.ITEM}}" }
+      - node installer/smoke.mjs bin/smoke/Moneta-Setup-0.0.1.exe bin/smoke/Moneta-Setup-0.0.2.exe --in-app
+
+  smoke:build:
+    internal: true
+    cmds:
+      - task: go:build
+        vars:
+          OUT: bin/smoke/moneta.exe
+          SUBSYSTEM: -H=windowsgui
+          VERSION: "{{.VERSION}}"
+          REPOSITORY: smoke/test
+          UPDATE_SERVER: http://127.0.0.1:47899
+      - powershell -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1 -Version {{.VERSION}} -Exe bin/smoke/moneta.exe -OutDir bin/smoke -TestBuild
 
   test:
     desc: Go and web unit tests

@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "AvailableUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "description": "What is new, in the user's language; can be empty",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "version": {
+            "examples": [
+              "1.2.4"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "notes"
+        ],
+        "type": "object"
+      },
       "ChangePasswordInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -252,6 +275,37 @@
           "displayName",
           "username",
           "password"
+        ],
+        "type": "object"
+      },
+      "UpdateOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/UpdateOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "available": {
+            "$ref": "#/components/schemas/AvailableUpdate",
+            "description": "The newer version, if there is one"
+          },
+          "checkedAt": {
+            "description": "The last successful check",
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "False for developer builds, which do not update",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
         ],
         "type": "object"
       },
@@ -582,6 +636,92 @@
         "summary": "First run: create the household and its first user, and log in",
         "tags": [
           "session"
+        ]
+      }
+    },
+    "/api/update": {
+      "get": {
+        "operationId": "get-update",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Whether a newer version is known, without asking the internet",
+        "tags": [
+          "update"
+        ]
+      }
+    },
+    "/api/update/check": {
+      "post": {
+        "operationId": "check-for-update",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Look for a newer version now",
+        "tags": [
+          "update"
+        ]
+      }
+    },
+    "/api/update/install": {
+      "post": {
+        "operationId": "install-update",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download the newer version and install it; the app then quits and starts again",
+        "tags": [
+          "update"
         ]
       }
     }

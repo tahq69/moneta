@@ -1064,7 +1064,7 @@ moneta.db (+ moneta.db-wal, moneta.db-shm)   the database
 backups\moneta-YYYYMMDD-HHMMSS-<reason>.db   snapshots (auto, manual, pre-update, pre-restore)
 logs\moneta.log                              rotating log, no personal data
 secret.key                                   session secret, created on first start
-settings.json                                port, phone access, backup folder, last update check
+settings.json                                port, phone access, backup folder, last update check and its result
 ```
 
 - Not in the program folder, so updates and reinstalls never touch it.
@@ -1073,7 +1073,7 @@ settings.json                                port, phone access, backup folder, 
   files (Settings → Backups).
 - `--data-dir` overrides the location (developer mode, tests). (idea) A "portable" mode: a
   `data` folder next to the .exe is used if it exists.
-- The uninstaller keeps the data unless the user ticks "Also delete my budget data".
+- The uninstaller asks whether to delete the budget data too; the preselected answer is No.
 - Moving to a new PC: download a backup, install there, choose "Restore from a backup file" in
   the first-run wizard.
 
@@ -1084,8 +1084,10 @@ pre-update ones for 90 days), restore with a pre-restore copy and then migration
 **Updates**:
 
 1. The app checks the GitHub Releases API at most once a day (and on "Check for updates").
-   This needs a **public** repository; the check sends no personal data.
-2. When a newer version exists, the UI shows "Version x.y.z is available" with its release notes.
+   This needs a **public** repository; the check sends no personal data. Only builds made by the
+   release workflow know their repository; all others never check.
+2. When a newer version exists, the UI shows "Version x.y.z is available" with its release notes in
+   the user's language (the release's `whatsnew.json`).
 3. "Update now" downloads the installer to a temp folder and checks its SHA-256 against the
    release's checksum file (and its signature, if signed). It then starts the installer in silent
    mode and quits the app.
@@ -1137,7 +1139,8 @@ wizard only covers choices.
 ### 9.5 Releases and code signing
 
 - **Versioning**: semantic versions, git tags `v1.2.3`. The version is built into the .exe
-  (`-ldflags -X main.version=...`) and shown in Settings.
+  (`-ldflags -X main.version=...`) and shown in Settings. The GitHub repository is built in the same
+  way.
 - **GitHub Actions** on every push / pull request: Go tests, `go vet`, golangci-lint, web lint,
   type check, unit tests and build, and Playwright against the built .exe.
 - **On a version tag**, on a Windows runner:
@@ -1146,8 +1149,9 @@ wizard only covers choices.
   3. sign the .exe (if signing is set up);
   4. build the installer with Inno Setup and sign it;
   5. write `checksums.txt`;
-  6. create the GitHub Release with the installer, the checksums and release notes (from the
-     changelog).
+  6. install the previous release, update it with the new installer and check the data is kept;
+  7. create the GitHub Release with the installer, `checksums.txt`, and the release notes as text
+     and as `whatsnew.json` (both from `internal/whatsnew/notes/<version>.json`).
 - **Signing**: without it, Windows SmartScreen warns "Windows protected your PC" and the user must
   click "More info → Run anyway". Options:
   - **SignPath Foundation**: free for open-source projects (needs a public repo with an
@@ -1172,7 +1176,7 @@ everything CI runs.
 | Migrations and updates (Go) | Fake databases created by each released version, kept in `testdata/db/v1.2.0.db` | The new version opens each old database, migrates it, and the key numbers (balances, counts, rules) are unchanged. This is how "updates never lose data" is tested |
 | Components (web) | Vitest + React Testing Library (MSW to fake the API) | The wizard steps, the column mapper, the category picker, money and date formatting |
 | End to end | Playwright against the built .exe with a temporary data folder | First-run wizard → import a fake statement → categorize with the wizard → rule created → dashboard numbers; at desktop and phone widths, light and dark |
-| Installer smoke test (CI, Windows) | PowerShell script | Install the previous release silently, add data through the API, install the new build over it, check the data is still there and the app starts |
+| Installer smoke test (`task smoke`, Windows) | Node script (`installer/smoke.mjs`) | Install an old version silently, add data through the API, update from inside the app, run the installer over the running app, uninstall; the data is still there after each step. A release also does this from the previous release |
 
 A `moneta demo` command fills a database with fake data. Use it for screenshots, manual testing
 and making the old-version test databases. Real statements are never used in tests.

@@ -10,7 +10,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sync"
+
+	"moneta/internal/update"
 )
 
 const secretSize = 32
@@ -28,6 +31,8 @@ type Dir struct {
 type Settings struct {
 	// Port is the last port the server used. 0 means the default.
 	Port int `json:"port,omitempty"`
+	// Update is the last update check.
+	Update update.State `json:"update,omitzero"`
 }
 
 // DefaultPath returns %LOCALAPPDATA%\Moneta. It is deliberately not in Roaming or
@@ -40,19 +45,25 @@ func DefaultPath() (string, error) {
 	return filepath.Join(base, "Moneta"), nil
 }
 
-// Open creates the folder if needed and reads settings.json. An empty path means
-// the default location.
-func Open(path string) (*Dir, error) {
+// Resolve returns the full path of a data folder without touching the disk. An empty
+// path means the default location.
+func Resolve(path string) (string, error) {
 	if path == "" {
-		p, err := DefaultPath()
-		if err != nil {
-			return nil, err
-		}
-		path = p
+		return DefaultPath()
 	}
 	path, err := filepath.Abs(path)
 	if err != nil {
-		return nil, fmt.Errorf("resolving the data folder: %w", err)
+		return "", fmt.Errorf("resolving the data folder: %w", err)
+	}
+	return path, nil
+}
+
+// Open creates the folder if needed and reads settings.json. An empty path means
+// the default location.
+func Open(path string) (*Dir, error) {
+	path, err := Resolve(path)
+	if err != nil {
+		return nil, err
 	}
 	d := &Dir{path: path}
 	for _, p := range []string{path, d.Backups(), d.Logs()} {
@@ -87,7 +98,7 @@ func (d *Dir) UpdateSettings(change func(*Settings)) error {
 	defer d.mu.Unlock()
 	next := d.settings
 	change(&next)
-	if next == d.settings {
+	if reflect.DeepEqual(next, d.settings) {
 		return nil
 	}
 	data, err := json.MarshalIndent(next, "", "  ")

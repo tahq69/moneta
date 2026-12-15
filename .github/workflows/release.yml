@@ -1,0 +1,61 @@
+# A tag like v1.2.3 builds, tests and publishes that version. Installed apps find it through
+# the GitHub Releases API, so the repository has to be public.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version from the tag
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^v(\d+\.\d+\.\d+)$') { throw "The tag must look like v1.2.3" }
+          $version = $Matches[1]
+          if (-not (Test-Path "internal/whatsnew/notes/$version.json")) { throw "Write internal/whatsnew/notes/$version.json first" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - uses: go-task/setup-task@v1
+      - run: task setup
+      - run: task check
+      - run: task smoke
+      - run: task release VERSION=$env:VERSION REPOSITORY=$env:GITHUB_REPOSITORY
+      - name: Update from the previous release
+        run: |
+          $previous = gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[].tagName'
+          if (-not $previous) { Write-Output 'This is the first release'; exit 0 }
+          gh release download $previous --pattern 'Moneta-Setup-*.exe' --dir bin/previous
+          if ($LASTEXITCODE -ne 0) { throw "Could not download $previous" }
+          node installer/smoke.mjs (Get-Item bin/previous/*.exe).FullName "bin/release/Moneta-Setup-$env:VERSION.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'The update from the previous release failed' }
+      - name: Publish
+        run: |
+          Copy-Item "internal/whatsnew/notes/$env:VERSION.json" bin/release/whatsnew.json
+          node installer/release-notes.mjs $env:VERSION | Out-File -Encoding utf8NoBOM bin/release-notes.md
+          gh release create $env:GITHUB_REF_NAME --verify-tag --title "Moneta $env:VERSION" --notes-file bin/release-notes.md `
+            "bin/release/Moneta-Setup-$env:VERSION.exe" bin/release/checksums.txt bin/release/whatsnew.json
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing failed' }

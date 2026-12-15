@@ -9,6 +9,7 @@ const (
 	KindUnauthorized
 	KindNotFound
 	KindConflict
+	KindUnavailable // something outside the app did not work; trying later can help
 )
 
 // Error is a problem to explain to the user. Key is a text in internal/i18n.
@@ -30,4 +31,8 @@ var (
 	ErrPasswordTooLong      = &Error{KindInvalid, "error.password_too_long"}
 	ErrUsernameRequired     = &Error{KindInvalid, "error.username_required"}
 	ErrNameRequired         = &Error{KindInvalid, "error.name_required"}
+	ErrUpdateCheckFailed    = &Error{KindUnavailable, "error.update_check_failed"}
+	ErrUpdateFailed         = &Error{KindUnavailable, "error.update_failed"}
+	ErrUpdateRunning        = &Error{KindConflict, "error.update_running"}
+	ErrNoUpdate             = &Error{KindConflict, "error.no_update"}
 )

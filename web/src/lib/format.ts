@@ -22,3 +22,8 @@ export function formatDate(isoDate: string, language: string): string {
   const d = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeZone: 'UTC' }).format(d)
 }
+
+/** A moment ("2026-03-05T10:00:00Z") as date and time on this device's clock. */
+export function formatDateTime(isoTime: string, language: string): string {
+  return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(isoTime))
+}

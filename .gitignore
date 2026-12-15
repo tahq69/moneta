@@ -1,6 +1,7 @@
 # Build output
 /bin/
 /tmp/
+*.syso
 web/dist/*
 !web/dist/.gitkeep
 

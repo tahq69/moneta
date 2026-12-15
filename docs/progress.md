@@ -5,9 +5,10 @@ file in the same change as the work it describes.
 
 ## Current focus
 
-**M0 Foundation**: the app itself is done (data folder, database, login, layout, tray). What is
-left is getting it to people: installer, release workflow, update check and the installer smoke
-test. They need a GitHub repository first (spec §12 questions 14 and 15).
+**M0 Foundation**: everything is built, and `task smoke` installs 0.0.1, updates it to 0.0.2 from
+inside the app and finds the data again. What is left needs a public GitHub repository (spec §12
+question 14): the CI and release workflows have never run on GitHub, and no version is published.
+Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0. Next is M1.
 
 ## Milestones
 
@@ -48,12 +49,14 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [x] Layout: sidebar (collapsible, sheet on phones), header, preferences (language switch en/lv/ru, theme)
 - [x] Empty pages for every section (§6.1)
 - [x] Single instance, port choice (47800 → free port, remembered), opens the browser
-- [x] Tray icon (fyne.io/systray): Open, Phone access (disabled until M9), Open data folder, Check for updates (disabled until the update check exists), Quit
-- [ ] Way for the installer to close a running app before it replaces the files (e.g. `moneta.exe --quit`), and a start without opening the browser for "start with Windows"
-- [ ] Program icon and version inside the .exe (only the tray has the icon now)
-- [ ] Installer (Inno Setup, per user), release workflow, `checksums.txt`, GitHub Release
-- [ ] Update check (GitHub Releases API, at most daily) and install with SHA-256 verification
-- [ ] Installer smoke test in CI (install previous release, add data, install new, data still there)
+- [x] Tray icon (fyne.io/systray): Open, Phone access (disabled until M9), Open data folder, Check for updates, Quit
+- [x] `moneta.exe --quit` (the installer closes a running app with it) and `--background` (start without opening the browser: "start with Windows", after an update)
+- [x] Program icon and version inside the .exe (go-winres, `cmd/moneta/winres/`)
+- [x] Installer (Inno Setup, per user, en/lv/ru) and `checksums.txt`: `task release`
+- [x] Update check (GitHub Releases API, at most daily) and install with SHA-256 verification; Settings → General and a notice above the page
+- [x] Installer smoke test: `task smoke`, also in CI
+- [ ] Release workflow run on GitHub: written (`.github/workflows/release.yml`), never run. It also updates the previous release to the new one before it publishes
+- [ ] 0.0.1 installed by hand from GitHub and updated to 0.0.2 (the wizard's look, the tray menu and the SmartScreen warning can only be checked by a person)
 - [x] Playwright e2e against the built .exe (first slice)
 
 **Done when** a non-technical person can download the installer, start the app, create a login,
@@ -81,13 +84,20 @@ the owner's confirmation.
 | 2026-12-15 | Requests through a domain name and from other web sites are refused | Any web page open in the browser can reach 127.0.0.1 |
 | 2026-12-15 | Until a real logo exists, the icon is a teal coin with an "M" (`web/public/favicon.svg`, `internal/desktop/moneta.ico`) | Replaces the Vite template logo |
 | 2026-12-15 | Playwright drives the Edge that is part of Windows | No browser download, here or in CI |
+| 2026-12-15 | Start without code signing (assumed, confirm later: spec §12 question 15) | Costs nothing and blocks nothing; SmartScreen warns on the first install. The app checks the SHA-256 of updates either way |
+| 2026-12-15 | The GitHub repository is stamped into the .exe by the release workflow; every other build has none and never looks for updates | The name is not decided yet, and developer builds must not replace themselves |
+| 2026-12-15 | Download addresses are built by the app from the repository name and version, never taken from GitHub's answer | A wrong answer cannot point the app at another file |
+| 2026-12-15 | A release carries `whatsnew.json`, the in-app notes of that version | The old version can show what the new one brings, in the user's language |
+| 2026-12-15 | Inno Setup 7 comes from NuGet with a fixed SHA-256 (`installer/build.ps1`) | Same compiler here and in CI, nothing to install |
+| 2026-12-15 | The smoke test uses its own program, "Moneta Test" (other AppId, temporary folders) | It can run on a PC that has the real Moneta |
 
 ## Open questions still waiting for the owner
 
 Spec §12 questions 1–16 and 18 are still open. When the owner answers one, move it to Decisions.
 
-The Latvian and Russian texts (UI, server messages, release notes) were written by the agent and need
-a native reader's check.
+The Latvian and Russian texts (UI, server messages, installer questions, release notes) were written
+by the agent and need a native reader's check. The standard Latvian texts of the installer are the
+unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Notes for later milestones
 
@@ -98,6 +108,8 @@ a native reader's check.
 
 ## Deviations from the spec
 
+- The uninstaller asks whether to delete the budget too (No is preselected) instead of showing a tick
+  box (§9.4): Inno Setup has no page for it. A silent uninstall keeps the data.
 - Settings has its own menu inside the page; the sidebar has one "Settings" entry (§6.1 lists its
   pages, but does not say where they go). Reports are not in the sidebar until they exist.
 - The phone menu's hidden title for screen readers ("Sidebar") is English: it is inside the

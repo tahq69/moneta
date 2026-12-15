@@ -12,10 +12,12 @@ import (
 
 	"moneta/internal/api"
 	"moneta/internal/datadir"
+	"moneta/internal/desktop"
 	"moneta/internal/server"
 	"moneta/internal/service"
 	"moneta/internal/session"
 	"moneta/internal/store"
+	"moneta/internal/update"
 )
 
 const defaultPort = 47800
@@ -27,11 +29,19 @@ type app struct {
 	failed   <-chan error // gets an error if the server stops on its own; closed on stop
 	store    *store.Store
 	http     *http.Server
+	// stopChecks ends the daily update check.
+	stopChecks context.CancelFunc
+}
+
+// hooks connect the app to what runs around it: the tray or the terminal.
+type hooks struct {
+	onSetup func(lang string) // the first-run setup was done in this language
+	quit    func()            // end the program
 }
 
 // startApp opens the database (migrating it if needed) and starts serving. An empty
 // addr means the remembered port, or a free one if it is taken.
-func startApp(ctx context.Context, dir *datadir.Dir, addr string, onSetup func(lang string)) (_ *app, err error) {
+func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *app, err error) {
 	secret, err := dir.Secret()
 	if err != nil {
 		return nil, err
@@ -49,7 +59,7 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, onSetup func(l
 	if err != nil {
 		return nil, err
 	}
-	auth.OnSetup = onSetup
+	auth.OnSetup = h.onSetup
 	lang, err := auth.DefaultLanguage(ctx)
 	if err != nil {
 		return nil, err
@@ -58,9 +68,10 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, onSetup func(l
 	if err != nil {
 		return nil, err
 	}
+	updates := newUpdater(dir, h.quit)
 	srv := &http.Server{
 		Handler: server.New(server.Config{Deps: api.Deps{
-			Version: version, Auth: auth, Sessions: session.New(st.Queries, secret),
+			Version: version, Auth: auth, Sessions: session.New(st.Queries, secret), Updates: updates,
 		}}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
@@ -74,10 +85,26 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, onSetup func(l
 	}()
 	url := "http://" + ln.Addr().String()
 	slog.Info("moneta started", "version", version, "url", url)
-	return &app{url: url, language: lang, failed: failed, store: st, http: srv}, nil
+	checks, stopChecks := context.WithCancel(context.WithoutCancel(ctx))
+	go updates.CheckDaily(checks)
+	return &app{url: url, language: lang, failed: failed, store: st, http: srv, stopChecks: stopChecks}, nil
+}
+
+func newUpdater(dir *datadir.Dir, quit func()) *update.Updater {
+	return &update.Updater{
+		Version: version,
+		Source:  update.GitHub{Repository: repository, API: updateServer, Downloads: updateServer},
+		Load:    func() update.State { return dir.Settings().Update },
+		Save: func(s update.State) error {
+			return dir.UpdateSettings(func(all *datadir.Settings) { all.Update = s })
+		},
+		Install: desktop.StartInstaller,
+		Quit:    quit,
+	}
 }
 
 func (a *app) stop() error {
+	a.stopChecks()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	err := a.http.Shutdown(ctx)
