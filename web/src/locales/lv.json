@@ -2,7 +2,95 @@
   "app": {
     "name": "Moneta",
     "tagline": "Ģimenes budžets",
-    "serverVersion": "Servera versija {{version}}",
-    "serverDown": "Nav savienojuma ar serveri. Restartējiet Moneta no sākuma izvēlnes."
+    "version": "Versija {{version}}",
+    "loading": "Ielādē…",
+    "serverDown": "Nav savienojuma ar Moneta. Palaidiet to vēlreiz no sākuma izvēlnes un mēģiniet vēlreiz.",
+    "tryAgain": "Mēģināt vēlreiz"
+  },
+  "nav": {
+    "label": "Galvenā izvēlne",
+    "toggle": "Rādīt vai paslēpt izvēlni",
+    "dashboard": "Pārskats",
+    "transactions": "Darījumi",
+    "debts": "Parādi",
+    "savings": "Uzkrājumi",
+    "recurring": "Regulārie maksājumi",
+    "accounts": "Konti",
+    "import": "Imports",
+    "settings": "Iestatījumi"
+  },
+  "settings": {
+    "general": "Vispārīgi",
+    "categories": "Kategorijas",
+    "rules": "Kārtulas",
+    "tags": "Birkas",
+    "importProfiles": "Importa profili",
+    "members": "Dalībnieki",
+    "profile": "Profils",
+    "backups": "Rezerves kopijas",
+    "about": "Par Moneta"
+  },
+  "empty": {
+    "title": "Šeit vēl nekā nav",
+    "soon": "Šī lapa parādīsies kādā no nākamajiem atjauninājumiem.",
+    "dashboard": "Redziet, kur katru mēnesi aiziet jūsu nauda.",
+    "transactions": "Visi maksājumi un ienākumi vienā sarakstā.",
+    "debts": "Jūsu aizdevumi un plāns, kā tos atmaksāt ātrāk.",
+    "savings": "Jūsu uzkrājumi un to pieaugums.",
+    "recurring": "Maksājumi, kas atkārtojas: abonementi, īre, alga.",
+    "accounts": "Jūsu bankas konti, kartes un skaidrā nauda.",
+    "import": "Ielādējiet savas bankas konta izrakstus.",
+    "categories": "Grupas, kurās tiek iedalīti jūsu izdevumi.",
+    "rules": "Kā Moneta šķiro maksājumus jūsu vietā.",
+    "tags": "Jūsu pašu birkas, piemēram, ceļojums vai bērns.",
+    "importProfiles": "Kā nolasīt katras bankas failus.",
+    "members": "Jūsu ģimenes locekļi.",
+    "backups": "Jūsu budžeta kopijas drošībai."
+  },
+  "preferences": {
+    "open": "Valoda, izskats un konts",
+    "language": "Valoda",
+    "theme": "Izskats",
+    "light": "Gaišs",
+    "dark": "Tumšs",
+    "system": "Tāds pats kā datorā",
+    "saveFailed": "Izvēle netika saglabāta. Lūdzu, mēģiniet vēlreiz."
+  },
+  "login": {
+    "title": "Pieslēgties",
+    "username": "Lietotājvārds",
+    "password": "Parole",
+    "submit": "Pieslēgties",
+    "logout": "Iziet"
+  },
+  "setup": {
+    "title": "Laipni lūdzam Moneta",
+    "intro": "Izveidojiet savu lietotāju. Viss paliek šajā datorā.",
+    "householdName": "Jūsu mājsaimniecības nosaukums",
+    "householdHint": "Piemēram, uzvārds.",
+    "displayName": "Jūsu vārds",
+    "usernameHint": "Ar to jūs pieslēgsieties. Bez atstarpēm.",
+    "submit": "Sākt"
+  },
+  "password": {
+    "hint": "Vismaz 8 rakstzīmes. Pierakstiet to: paroli nevar atjaunot.",
+    "repeat": "Atkārtojiet paroli",
+    "mismatch": "Paroles nesakrīt. Ievadiet tās vēlreiz.",
+    "title": "Mainīt paroli",
+    "description": "Citās ierīcēs būs jāpieslēdzas vēlreiz.",
+    "current": "Pašreizējā parole",
+    "new": "Jaunā parole",
+    "submit": "Mainīt paroli",
+    "changed": "Parole ir nomainīta."
+  },
+  "profile": {
+    "description": "Jūsu vārds, kā to redz pārējie ģimenē.",
+    "save": "Saglabāt",
+    "saved": "Saglabāts."
+  },
+  "notFound": {
+    "title": "Šādas lapas nav",
+    "description": "Adrese, iespējams, ir nepareiza vai novecojusi.",
+    "back": "Uz pārskatu"
   }
 }

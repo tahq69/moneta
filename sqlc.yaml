@@ -1,0 +1,13 @@
+# SQL in internal/store/queries → typed Go in internal/store/db (`task gen:sql`).
+version: "2"
+sql:
+  - engine: sqlite
+    schema: internal/migrations
+    queries: internal/store/queries
+    gen:
+      go:
+        package: db
+        out: internal/store/db
+        overrides:
+          - column: users.active
+            go_type: bool

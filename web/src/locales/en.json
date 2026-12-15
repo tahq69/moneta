@@ -2,7 +2,95 @@
   "app": {
     "name": "Moneta",
     "tagline": "Household budget",
-    "serverVersion": "Server version {{version}}",
-    "serverDown": "Cannot reach the server. Restart Moneta from the Start menu."
+    "version": "Version {{version}}",
+    "loading": "Loading…",
+    "serverDown": "Cannot reach Moneta. Start it again from the Start menu, then try again.",
+    "tryAgain": "Try again"
+  },
+  "nav": {
+    "label": "Main menu",
+    "toggle": "Show or hide the menu",
+    "dashboard": "Dashboard",
+    "transactions": "Transactions",
+    "debts": "Debts",
+    "savings": "Savings",
+    "recurring": "Recurring",
+    "accounts": "Accounts",
+    "import": "Import",
+    "settings": "Settings"
+  },
+  "settings": {
+    "general": "General",
+    "categories": "Categories",
+    "rules": "Rules",
+    "tags": "Tags",
+    "importProfiles": "Import profiles",
+    "members": "Members",
+    "profile": "Profile",
+    "backups": "Backups",
+    "about": "About Moneta"
+  },
+  "empty": {
+    "title": "Nothing here yet",
+    "soon": "This page will come with one of the next updates.",
+    "dashboard": "See where your money goes each month.",
+    "transactions": "All your payments and income in one list.",
+    "debts": "Your loans and a plan to pay them off faster.",
+    "savings": "Your savings and how they grow.",
+    "recurring": "Payments that repeat: subscriptions, rent, salary.",
+    "accounts": "Your bank accounts, cards and cash.",
+    "import": "Bring in statements from your bank.",
+    "categories": "The groups your spending is sorted into.",
+    "rules": "How Moneta sorts payments for you.",
+    "tags": "Your own labels, such as a trip or a child.",
+    "importProfiles": "How to read the files from each bank.",
+    "members": "The people in your household.",
+    "backups": "Copies of your budget, to keep it safe."
+  },
+  "preferences": {
+    "open": "Language, theme and account",
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Same as the computer",
+    "saveFailed": "Your choice was not saved. Please try again."
+  },
+  "login": {
+    "title": "Log in",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Log in",
+    "logout": "Log out"
+  },
+  "setup": {
+    "title": "Welcome to Moneta",
+    "intro": "Create your login. Everything stays on this computer.",
+    "householdName": "Name of your household",
+    "householdHint": "For example, the family name.",
+    "displayName": "Your name",
+    "usernameHint": "You will use it to log in. No spaces.",
+    "submit": "Start"
+  },
+  "password": {
+    "hint": "At least 8 characters. Write it down: there is no way to recover it.",
+    "repeat": "Repeat the password",
+    "mismatch": "The two passwords are different. Type them again.",
+    "title": "Change password",
+    "description": "Your other devices will have to log in again.",
+    "current": "Current password",
+    "new": "New password",
+    "submit": "Change password",
+    "changed": "Your password was changed."
+  },
+  "profile": {
+    "description": "Your name, as others in the household see it.",
+    "save": "Save",
+    "saved": "Saved."
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "description": "The address may be wrong or out of date.",
+    "back": "Go to the dashboard"
   }
 }

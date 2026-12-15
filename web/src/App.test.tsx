@@ -1,0 +1,100 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { ThemeProvider } from 'next-themes'
+
+import type { Session, User } from '@/api/session'
+import App from '@/App'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import i18n from '@/lib/i18n'
+import { queryClient } from '@/lib/query'
+
+const anna: User = { id: 1, username: 'anna', displayName: 'Anna', language: 'ru', theme: 'dark' }
+
+/** Answers API calls by "METHOD path"; a missing one is a 401. Returns the requests made. */
+function fakeApi(answers: Record<string, { status?: number; body: unknown }>) {
+  const requests: Request[] = []
+  vi.stubGlobal('fetch', (request: Request) => {
+    requests.push(request)
+    const { pathname } = new URL(request.url)
+    const answer = answers[`${request.method} ${pathname}`] ?? { status: 401, body: { detail: 'Please log in' } }
+    return Promise.resolve(Response.json(answer.body, { status: answer.status ?? 200 }))
+  })
+  return requests
+}
+
+const session = (s: Partial<Session>) => ({ body: { setupRequired: false, version: '1.2.3', ...s } })
+
+function show() {
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider attribute="class">
+        <TooltipProvider>
+          <App />
+        </TooltipProvider>
+      </ThemeProvider>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(async () => {
+  // jsdom has no matchMedia; the sidebar and the themes ask it for the width and the colours.
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }))
+  vi.stubGlobal('scrollTo', () => {})
+  localStorage.clear()
+  queryClient.clear()
+  await i18n.changeLanguage('en')
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('App', () => {
+  it('starts with the first run, in English', async () => {
+    fakeApi({ 'GET /api/session': session({ setupRequired: true }) })
+    show()
+    expect(await screen.findByRole('heading', { name: 'Welcome to Moneta' })).toBeInTheDocument()
+  })
+
+  it("shows the login in the household's language", async () => {
+    fakeApi({ 'GET /api/session': session({ defaultLanguage: 'lv' }) })
+    show()
+    expect(await screen.findByRole('heading', { name: 'Pieslēgties' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('lv')
+  })
+
+  it('shows why the login failed, asks in the chosen language, then opens the app as the user likes it', async () => {
+    const answers: Parameters<typeof fakeApi>[0] = {
+      'GET /api/session': session({}),
+      'POST /api/session': { status: 401, body: { detail: 'Wrong, try again' } },
+    }
+    const requests = fakeApi(answers)
+    show()
+    fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'anna' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong, try again')
+    expect(requests.at(-1)?.headers.get('Accept-Language')).toBe('en')
+
+    answers['POST /api/session'] = { body: anna }
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Обзор' })).toBeInTheDocument()
+    await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
+  })
+
+  it('says what to do when the server does not answer', async () => {
+    queryClient.setDefaultOptions({ queries: { retry: false } })
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+    show()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach Moneta')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})

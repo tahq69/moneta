@@ -969,12 +969,12 @@ in. The library choices below are proposals; swap any of them if something fits 
 | Database | SQLite, WAL mode, driver `modernc.org/sqlite` | Pure Go, no C compiler (CGO) needed, so Windows builds are simple |
 | Queries | **sqlc** (SQL in `.sql` files → typed Go code) | Plain SQL, checked at build time, no ORM magic |
 | Migrations | **goose**, SQL files embedded in the .exe | Runs on start; supports Go migrations for data moves |
-| Sessions | `alexedwards/scs` with the SQLite store; `x/crypto/bcrypt` | Simple, well known |
+| Sessions | `alexedwards/scs` with a small store of our own; `x/crypto/bcrypt` | Simple, well known; the database keeps only an HMAC of each session token, keyed with `secret.key` |
 | Text decoding | `golang.org/x/text/encoding/charmap` (Windows-1257 for Swedbank) | Standard |
 | Spreadsheets | excelize (`.xlsx`); an `.xls` reader to be tested (§10.3) | |
 | Tray icon | `fyne.io/systray` | Pure Go on Windows |
 | Logs | `log/slog` to a rotating file (lumberjack) | Never log personal data |
-| Frontend | React, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, i18next, Recharts through shadcn charts | Same as v1, it worked. Consider react-hook-form + zod for the wizards and TanStack Router for typed routes |
+| Frontend | React, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, i18next, Recharts through shadcn charts | Same as v1, it worked. TanStack Router for typed routes. Consider react-hook-form + zod for the wizards |
 | Tasks | `Taskfile.yml` (go-task) for the whole repo; pnpm for the web app | Works the same on Windows, macOS and Linux, unlike make |
 
 Repository layout (proposal):

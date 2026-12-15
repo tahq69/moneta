@@ -1,0 +1,23 @@
+{
+  "error.internal": "Something went wrong in Moneta. Please try again. If it keeps happening, restart Moneta.",
+  "error.invalid_input": "Some of the information is missing or not valid. Check the form and try again.",
+  "error.not_found": "This was not found. It may have been deleted. Go back and try again.",
+  "error.login_required": "Please log in to continue.",
+  "error.wrong_login": "The username or password is not right. Check both and try again.",
+  "error.already_set_up": "Moneta is already set up on this computer. Please log in.",
+  "error.wrong_current_password": "Your current password is not right. Type it again.",
+  "error.password_too_short": "The password is too short. Use at least 8 characters.",
+  "error.password_too_long": "The password is too long. Choose a shorter one.",
+  "error.username_required": "Enter a username without spaces.",
+  "error.name_required": "Enter a name.",
+  "start.failed_title": "Moneta cannot start",
+  "start.newer_database": "Your budget was opened with a newer version of Moneta. Please install the latest version and try again.\n\nYour data is safe.",
+  "start.migration_failed": "Moneta could not update your budget to the new version. Your data was put back as it was before the update.\n\nInstall the previous version to keep working, and send this text to the developer:\n%s",
+  "start.restore_failed": "Moneta could not update your budget to the new version. Please do not delete anything: a copy of your budget is saved in the folder\n%s\n\nSend this text to the developer:\n%s",
+  "start.other": "Restart your computer and try again. If it does not help, send this text to the developer:\n%s",
+  "tray.open": "Open Moneta",
+  "tray.phone_access": "Phone access",
+  "tray.open_data_folder": "Open data folder",
+  "tray.check_updates": "Check for updates",
+  "tray.quit": "Quit"
+}

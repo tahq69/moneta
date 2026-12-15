@@ -1,31 +1,58 @@
-import { useQuery } from '@tanstack/react-query'
+import { RouterProvider } from '@tanstack/react-router'
+import { useTheme } from 'next-themes'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api } from '@/api/client'
+import { useSession } from '@/api/session'
+import { FormError } from '@/components/FormError'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { setLanguage, storedLanguage } from '@/lib/i18n'
+import { LoginPage } from '@/pages/LoginPage'
+import { SetupPage } from '@/pages/SetupPage'
+import { router } from '@/router'
 
-// Placeholder shell. M0 replaces it with the layout (sidebar, header,
-// preferences), the login and the first-run step (docs/spec.md §11, M0).
+// Decides between the first run, the login and the app. The address stays as it is, so
+// after the login people land on the page they asked for.
 export default function App() {
   const { t } = useTranslation()
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/health')
-      if (error) throw error
-      return data
-    },
-  })
+  const { setTheme } = useTheme()
+  const session = useSession()
+  const user = session.data?.user
+  const defaultLanguage = session.data?.defaultLanguage
 
-  return (
-    <main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-2 p-6">
-      <h1 className="text-2xl font-semibold">{t('app.name')}</h1>
-      <p className="text-muted-foreground">{t('app.tagline')}</p>
-      {health.data && (
-        <p className="text-sm text-muted-foreground">
-          {t('app.serverVersion', { version: health.data.version })}
-        </p>
-      )}
-      {health.isError && <p className="text-sm text-destructive">{t('app.serverDown')}</p>}
-    </main>
-  )
+  // The user's saved choices win over what this browser remembers, once per login or
+  // page load. Later changes go the other way: browser first, then saved.
+  const userId = user?.id
+  useEffect(() => {
+    if (user) {
+      setLanguage(user.language)
+      setTheme(user.theme)
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId])
+
+  // Nobody chose a language in this browser yet: show the login in the household's.
+  useEffect(() => {
+    if (defaultLanguage && !storedLanguage()) setLanguage(defaultLanguage)
+  }, [defaultLanguage])
+
+  if (session.isPending) {
+    return (
+      <main className="flex min-h-svh items-center justify-center">
+        <Spinner className="size-6" aria-label={t('app.loading')} />
+      </main>
+    )
+  }
+  if (!session.data) {
+    return (
+      <main className="mx-auto flex min-h-svh max-w-md flex-col items-start justify-center gap-4 p-4">
+        <FormError message={session.error?.message} />
+        <Button onClick={() => void session.refetch()}>{t('app.tryAgain')}</Button>
+      </main>
+    )
+  }
+  if (session.data.setupRequired) return <SetupPage />
+  if (!user) return <LoginPage />
+  return <RouterProvider router={router} />
 }

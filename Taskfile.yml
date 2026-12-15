@@ -1,5 +1,5 @@
 # Moneta tasks. Run `task` to list them. Requires Go, Node and pnpm; Go dev
-# tools (air, golangci-lint) are pinned in tools/go.mod and run with `go tool`.
+# tools (air, golangci-lint, sqlc) are pinned in tools/go.mod and run with `go tool`.
 version: "3"
 
 vars:
@@ -35,17 +35,30 @@ tasks:
       - pnpm --dir web dev
 
   gen:
-    desc: Regenerate the TypeScript API types from the Go server's OpenAPI document
+    desc: Regenerate the typed SQL queries (sqlc) and the TypeScript API types (OpenAPI)
     cmds:
+      - task: gen:sql
       - go run ./cmd/moneta openapi web/src/api/openapi.json
       # openapi-typescript needs the TypeScript 5 compiler API (TS 7 is native), so it runs pinned via dlx.
       - pnpm dlx --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 openapi-typescript web/src/api/openapi.json -o web/src/api/schema.d.ts
 
-  gen:verify:
-    desc: Fail if the generated API types are out of date
+  gen:sql:
+    desc: Regenerate internal/store/db from the migrations and internal/store/queries
     cmds:
-      - task: gen
-      - git diff --exit-code -- web/src/api/openapi.json web/src/api/schema.d.ts
+      - "{{.GOTOOL}} sqlc generate"
+
+  gen:verify:
+    desc: Fail if generated code is out of date
+    cmds:
+      # Compares before and after, not with git, so it also works on uncommitted changes.
+      - |
+        before=$(git hash-object web/src/api/openapi.json web/src/api/schema.d.ts internal/store/db/*.go)
+        task gen
+        after=$(git hash-object web/src/api/openapi.json web/src/api/schema.d.ts internal/store/db/*.go)
+        if [ "$before" != "$after" ]; then
+          echo "Generated code was out of date. It is regenerated now: review it and run the check again."
+          exit 1
+        fi
 
   web:build:
     desc: Build the React app into web/dist (embedded by the Go build)
@@ -70,6 +83,12 @@ tasks:
       - go test ./...
       - pnpm --dir web test
 
+  e2e:
+    desc: End-to-end tests against the built program, in Edge at desktop and phone size
+    deps: [build:console]
+    cmds:
+      - pnpm --dir web e2e
+
   lint:
     desc: go vet, golangci-lint, web lint and type check
     cmds:
@@ -84,9 +103,10 @@ tasks:
       - "{{.GOTOOL}} golangci-lint fmt ./..."
 
   check:
-    desc: Everything CI runs (generated types, lint, tests, build). Must pass before a commit.
+    desc: Everything CI runs (generated code, lint, tests, build, e2e). Must pass before a commit.
     cmds:
       - task: gen:verify
       - task: lint
       - task: test
       - task: build
+      - task: e2e

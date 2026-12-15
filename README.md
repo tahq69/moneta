@@ -8,12 +8,13 @@ Latvian and Russian.
 
 ## For developers
 
-Requirements: Go (see `go.mod`), Node.js with pnpm, and [Task](https://taskfile.dev).
+Requirements: Windows (with Edge, for the end-to-end tests), Go (see `go.mod`), Node.js with
+pnpm, and [Task](https://taskfile.dev).
 
 ```sh
 task setup   # install dependencies
 task dev     # API on :8080 with live reload + UI on http://localhost:5173
-task check   # lint, tests and build, as in CI
+task check   # lint, tests, build and end-to-end tests, as in CI
 task build   # bin/moneta.exe with the UI built in
 ```
 

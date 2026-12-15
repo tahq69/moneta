@@ -1,0 +1,23 @@
+{
+  "error.internal": "Moneta radās kļūda. Lūdzu, mēģiniet vēlreiz. Ja tas atkārtojas, restartējiet Moneta.",
+  "error.invalid_input": "Daļa informācijas trūkst vai nav pareiza. Pārbaudiet veidlapu un mēģiniet vēlreiz.",
+  "error.not_found": "Tas netika atrasts. Iespējams, tas ir izdzēsts. Atgriezieties un mēģiniet vēlreiz.",
+  "error.login_required": "Lai turpinātu, lūdzu, pieslēdzieties.",
+  "error.wrong_login": "Lietotājvārds vai parole nav pareiza. Pārbaudiet abus un mēģiniet vēlreiz.",
+  "error.already_set_up": "Moneta šajā datorā jau ir iestatīta. Lūdzu, pieslēdzieties.",
+  "error.wrong_current_password": "Pašreizējā parole nav pareiza. Ievadiet to vēlreiz.",
+  "error.password_too_short": "Parole ir pārāk īsa. Izmantojiet vismaz 8 rakstzīmes.",
+  "error.password_too_long": "Parole ir pārāk gara. Izvēlieties īsāku.",
+  "error.username_required": "Ievadiet lietotājvārdu bez atstarpēm.",
+  "error.name_required": "Ievadiet vārdu.",
+  "start.failed_title": "Moneta nevar palaist",
+  "start.newer_database": "Jūsu budžets ir atvērts ar jaunāku Moneta versiju. Lūdzu, instalējiet jaunāko versiju un mēģiniet vēlreiz.\n\nJūsu dati ir drošībā.",
+  "start.migration_failed": "Moneta nevarēja atjaunināt jūsu budžetu uz jauno versiju. Dati ir atjaunoti tādi, kādi tie bija pirms atjaunināšanas.\n\nLai turpinātu darbu, instalējiet iepriekšējo versiju un nosūtiet šo tekstu izstrādātājam:\n%s",
+  "start.restore_failed": "Moneta nevarēja atjaunināt jūsu budžetu uz jauno versiju. Lūdzu, neko nedzēsiet: budžeta kopija ir saglabāta mapē\n%s\n\nNosūtiet šo tekstu izstrādātājam:\n%s",
+  "start.other": "Restartējiet datoru un mēģiniet vēlreiz. Ja tas nepalīdz, nosūtiet šo tekstu izstrādātājam:\n%s",
+  "tray.open": "Atvērt Moneta",
+  "tray.phone_access": "Piekļuve no tālruņa",
+  "tray.open_data_folder": "Atvērt datu mapi",
+  "tray.check_updates": "Pārbaudīt atjauninājumus",
+  "tray.quit": "Iziet"
+}

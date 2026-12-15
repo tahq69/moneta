@@ -9,67 +9,138 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
-	"time"
 
+	"moneta/internal/datadir"
+	"moneta/internal/desktop"
+	"moneta/internal/i18n"
+	"moneta/internal/logging"
 	"moneta/internal/server"
+	"moneta/internal/store"
 )
 
 // version is set at build time: -ldflags "-X main.version=1.2.3".
 var version = "dev"
 
+type options struct {
+	dev     bool
+	addr    string
+	dataDir string
+}
+
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	if len(os.Args) > 1 && os.Args[1] == "openapi" {
+		exitOn(writeOpenAPI(os.Args[2:]))
+		return
+	}
+	var opt options
+	flag.BoolVar(&opt.dev, "dev", false, "developer mode: logs to the console, API on :8080 for Vite, no tray icon")
+	flag.StringVar(&opt.addr, "addr", "", "listen on exactly this address (default: 127.0.0.1:47800 or a free port; 127.0.0.1:8080 with --dev)")
+	flag.StringVar(&opt.dataDir, "data-dir", "", "data folder (default %LOCALAPPDATA%\\Moneta)")
+	flag.Parse()
+
+	if opt.dev {
+		exitOn(runDev(opt))
+		return
+	}
+	if err := runDesktop(opt); err != nil {
+		slog.Error("moneta stopped", "err", err)
+		// There is no console: a message box is the only way to tell the user.
+		lang := desktop.Language()
+		if boxErr := desktop.ShowError(i18n.T(lang, "start.failed_title"), startErrorText(lang, err)); boxErr != nil {
+			slog.Error("showing the error failed", "err", boxErr)
+		}
+		os.Exit(1)
+	}
+}
+
+func exitOn(err error) {
+	if err != nil {
 		slog.Error("moneta stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string) error {
-	if len(args) > 0 && args[0] == "openapi" {
-		return writeOpenAPI(args[1:])
-	}
-
-	fs := flag.NewFlagSet("moneta", flag.ContinueOnError)
-	dev := fs.Bool("dev", false, "developer mode: logs to the console, API on :8080 for Vite")
-	addr := fs.String("addr", "", "listen address (default 127.0.0.1:47800, or 127.0.0.1:8080 with --dev)")
-	// The data folder (§9.4) is wired up in M0; the flag exists so `task dev` is stable.
-	_ = fs.String("data-dir", "", "data folder (default %LOCALAPPDATA%\\Moneta)")
-	if err := fs.Parse(args); err != nil {
+// runDev serves until Ctrl+C, with logs in the console.
+func runDev(opt options) error {
+	logging.ToConsole(os.Stderr)
+	dir, err := datadir.Open(opt.dataDir)
+	if err != nil {
 		return err
 	}
-	if *addr == "" {
-		*addr = "127.0.0.1:47800"
-		if *dev {
-			*addr = "127.0.0.1:8080"
-		}
+	if opt.addr == "" {
+		opt.addr = "127.0.0.1:8080"
 	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-
-	srv := &http.Server{
-		Addr:              *addr,
-		Handler:           server.New(server.Config{Version: version}),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
-	errc := make(chan error, 1)
-	go func() { errc <- srv.ListenAndServe() }()
-	slog.Info("moneta started", "version", version, "addr", "http://"+*addr)
-
-	select {
-	case err := <-errc:
+	a, err := startApp(ctx, dir, opt.addr, nil)
+	if err != nil {
 		return err
+	}
+	select {
+	case err = <-a.failed:
 	case <-ctx.Done():
 	}
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	return errors.Join(err, a.stop())
+}
+
+// runDesktop is the installed app: one copy, a tray icon, logs in a file.
+func runDesktop(opt options) (err error) {
+	dir, err := datadir.Open(opt.dataDir)
+	if err != nil {
 		return err
 	}
-	return nil
+	first, err := desktop.Lock(dir.Path())
+	if err != nil {
+		return err
+	}
+	if !first { // already running: just show it
+		return desktop.Open(localURL(dir.Settings().Port))
+	}
+	logFile := logging.ToFile(dir.LogFile())
+	defer func() { err = errors.Join(err, logFile.Close()) }()
+
+	languages := make(chan string, 1)
+	a, err := startApp(context.Background(), dir, opt.addr, func(lang string) { languages <- lang })
+	if err != nil {
+		return err
+	}
+	serveErr := make(chan error, 1)
+	go func() {
+		defer close(serveErr)
+		if err, ok := <-a.failed; ok {
+			serveErr <- err
+			desktop.StopTray()
+		}
+	}()
+	lang := a.language
+	if lang == "" {
+		lang = desktop.Language()
+	}
+	tray := desktop.Tray{Language: lang, Languages: languages, URL: a.url, DataDir: dir.Path()}
+	tray.Run(func() {
+		if err := desktop.Open(a.url); err != nil {
+			slog.Error("opening the browser failed", "err", err)
+		}
+	})
+	stopErr := a.stop()
+	return errors.Join(<-serveErr, stopErr)
+}
+
+// startErrorText explains a failed start in plain words and says what to do next.
+func startErrorText(lang string, err error) string {
+	var migration *store.MigrationError
+	switch {
+	case errors.Is(err, store.ErrNewerSchema):
+		return i18n.T(lang, "start.newer_database")
+	case errors.As(err, &migration) && migration.RestoreErr != nil:
+		return i18n.T(lang, "start.restore_failed", migration.Backup, err.Error())
+	case errors.As(err, &migration):
+		return i18n.T(lang, "start.migration_failed", err.Error())
+	default:
+		return i18n.T(lang, "start.other", err.Error())
+	}
 }
 
 // writeOpenAPI writes the API's OpenAPI document, used to generate the web

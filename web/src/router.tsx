@@ -1,0 +1,72 @@
+import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
+
+import { AppLayout } from '@/components/AppLayout'
+import { EmptyPage } from '@/pages/EmptyPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { GeneralPage } from '@/pages/settings/GeneralPage'
+import { ProfilePage } from '@/pages/settings/ProfilePage'
+import { SettingsLayout } from '@/pages/settings/SettingsLayout'
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+  interface StaticDataRouteOption {
+    /** i18n key of the page title in the header. */
+    title?: string
+  }
+}
+
+const root = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage })
+
+/** A section without its page yet; `name` is its key in both `nav.*` and `empty.*`. */
+const section = <Path extends string>(path: Path, name: string) =>
+  createRoute({
+    getParentRoute: () => root,
+    path,
+    component: () => <EmptyPage text={`empty.${name}`} />,
+    staticData: { title: `nav.${name}` },
+  })
+
+const settings = createRoute({
+  getParentRoute: () => root,
+  path: '/settings',
+  component: SettingsLayout,
+  staticData: { title: 'nav.settings' },
+})
+
+const settingsSection = <Path extends string>(path: Path, name: string) =>
+  createRoute({
+    getParentRoute: () => settings,
+    path,
+    component: () => <EmptyPage text={`empty.${name}`} />,
+  })
+
+const routeTree = root.addChildren([
+  section('/', 'dashboard'),
+  section('/transactions', 'transactions'),
+  section('/debts', 'debts'),
+  section('/savings', 'savings'),
+  section('/recurring', 'recurring'),
+  section('/accounts', 'accounts'),
+  section('/import', 'import'),
+  settings.addChildren([
+    createRoute({
+      getParentRoute: () => settings,
+      path: '/',
+      beforeLoad: () => {
+        throw redirect({ to: '/settings/general', replace: true })
+      },
+    }),
+    createRoute({ getParentRoute: () => settings, path: '/general', component: GeneralPage }),
+    settingsSection('/categories', 'categories'),
+    settingsSection('/rules', 'rules'),
+    settingsSection('/tags', 'tags'),
+    settingsSection('/import-profiles', 'importProfiles'),
+    settingsSection('/members', 'members'),
+    createRoute({ getParentRoute: () => settings, path: '/profile', component: ProfilePage }),
+    settingsSection('/backups', 'backups'),
+  ]),
+])
+
+export const router = createRouter({ routeTree })

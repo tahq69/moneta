@@ -21,34 +21,45 @@ the money goes, plan savings.
 | --- | --- |
 | `task setup` | pnpm install + download Go modules and tools |
 | `task dev` | Go API with live reload on :8080 + Vite on :5173 → open http://localhost:5173 |
-| `task gen` | Regenerate `web/src/api/openapi.json` + `schema.d.ts` from the Go API. **Run after any API change** |
+| `task gen` | Regenerate the sqlc code (`internal/store/db`) and `web/src/api/openapi.json` + `schema.d.ts`. **Run after any API, query or migration change** |
 | `task test` | `go test ./...` + Vitest |
 | `task lint` | go vet, golangci-lint, oxlint, tsc |
 | `task fmt` | gofumpt + goimports |
 | `task build` | `bin/moneta.exe` (GUI subsystem, UI embedded); `task build:console` keeps a console |
-| `task check` | Everything CI runs: generated types up to date, lint, test, build. **Must pass before a commit** |
+| `task e2e` | Playwright (Edge, desktop + phone size) against `bin/moneta-console.exe` |
+| `task check` | Everything CI runs: generated types up to date, lint, test, build, e2e. **Must pass before a commit** |
 
 Single Go test: `go test ./internal/server -run TestHealth`. Single web test:
 `pnpm --dir web exec vitest run src/lib/format.test.ts`.
 
 Environment: Windows 11, PowerShell and Git Bash. Go and Task were installed with winget; a
 new shell may be needed for them to be on PATH (Go: `C:\Program Files\Go\bin`). Go dev tools
-(air, golangci-lint, later sqlc and goose) are pinned in `tools/go.mod` and run as
+(air, golangci-lint, sqlc) are pinned in `tools/go.mod` and run as
 `go tool -modfile=tools/go.mod <tool>`; add new ones with
 `go get -modfile=tools/go.mod -tool <pkg>@latest`. Never install them globally.
 
 ## Layout
 
 ```text
-cmd/moneta/          main: flags (--dev, --addr, --data-dir), `moneta openapi <file>`, server start
+cmd/moneta/          main.go: flags (--dev, --addr, --data-dir), `moneta openapi <file>`, dev and desktop
+                     mode; app.go: start/stop of database + server, port choice
 internal/api/        Huma handlers, thin: validate → call service → respond. Register in api.Register
-internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA
-internal/service/    business logic (rules, matching, payoff, recurring, forecast …)   [to come]
+internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA;
+                     host and cross-site guards. The API tests live here (helpers_test.go)
+internal/service/    business logic; auth.go now (rules, matching, payoff, forecast … to come)
+internal/session/    logins behind a cookie (scs + our store)
+internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
+internal/migrations/ goose SQL files, embedded
+internal/sqlitedb/   how SQLite files are opened (WAL, foreign keys, immediate transactions)
+internal/backup/     make, check and restore snapshots (rotation to come, M9)
+internal/datadir/    data folder, settings.json, secret.key
+internal/i18n/       server texts (API errors, tray, start errors): locales/{en,lv,ru}.json
+internal/desktop/    Windows only: single instance, tray, message box, opening the browser
+internal/logging/    slog to file or console
+internal/whatsnew/   release notes as data: notes/<version>.json in three languages
 internal/importer/   statement and schedule parsers, pure functions, no database      [to come]
-internal/store/      sqlc queries + generated code                                     [to come]
-internal/migrations/ goose SQL files, embedded                                         [to come]
 internal/packs/      rule packs and import profiles as JSON data, embedded             [to come]
-internal/backup/ internal/update/ internal/whatsnew/                                    [to come]
+internal/update/     update check and installer download                                [to come]
 web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
 testdata/            fake statements and fake old-version databases                    [to come]
 tools/               separate Go module pinning dev tools
@@ -92,7 +103,14 @@ needs them; don't make empty ones.
   on these, so renaming one is an API change.
 - SQLite (`modernc.org/sqlite`, pure Go, WAL), **sqlc** for queries, **goose** for migrations.
   No ORM. Use transactions for multi-row writes.
-- Errors: wrap with `fmt.Errorf("doing x: %w", err)`; map domain errors to HTTP in the api layer.
+- Errors: wrap with `fmt.Errorf("doing x: %w", err)`. A problem the user can fix is a
+  `*service.Error` with a text key from `internal/i18n`; handlers return errors as they are, and
+  `api/errors.go` translates them, picks the status, and logs and hides everything unknown.
+- Every operation needs a login unless it is wrapped in `public()` (and listed in
+  `TestOperationsNeedLogin`). Handlers get the user with `mustUser(ctx)`; pass its `HouseholdID`
+  to every query.
+- Tables are `STRICT`; times are UTC text `2026-03-05T10:00:00Z`; booleans are 0/1 with a CHECK and
+  a sqlc override to `bool`.
 - Importers and domain calculations (rules engine, payoff, recurring detection, forecast) are
   pure functions with table-driven tests. Importers get golden-file tests over fake statements.
 - API tests: `httptest` + a temporary SQLite file per test with the real migrations.
@@ -106,6 +124,8 @@ needs them; don't make empty ones.
 - Imports use the `@/` alias for `web/src`.
 - **API**: only through `@/api/client` (openapi-fetch) with types from `schema.d.ts`, generated by
   `task gen`. Never hand-write API types. Don't edit `openapi.json` or `schema.d.ts` by hand.
+  Wrap calls in `unwrap()`: it throws errors whose `message` is translated and can be shown as it
+  is. Hooks per area live next to it (`@/api/session`).
 - **shadcn**: add components with `pnpm --dir web dlx shadcn@latest add <name>`; never edit the
   files in `src/components/ui/`. Compose them in `src/components/`.
 - Theme tokens only (`bg-background`, `text-muted-foreground`, `text-positive`,
@@ -117,7 +137,10 @@ needs them; don't make empty ones.
 - Pickers: native `<select>` on phones for short lists; categories use the wide combobox
   (spec §6.4); months use a month-picker popover, never `<input type="month">`.
 - Page content is left-aligned next to the sidebar, max width about `max-w-6xl`.
-- Router: not chosen yet (spec suggests TanStack Router). Decide in M0 and record in progress.md.
+- Router: TanStack Router, routes in code in `src/router.tsx`; `staticData.title` is the i18n key
+  of the header title. `App.tsx` shows the first run or the login instead of the router.
+- Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
+- Forms: `TextField`, `FormError`, `SubmitButton`.
 
 ## How to work on a task
 
@@ -140,6 +163,9 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
 
 ## Gotchas
 
+- `internal/store/queries/*.sql` must be plain ASCII, comments too: sqlc silently cuts the end
+  off a query after a non-ASCII character (a test checks this).
+- Tests that run the program need `--dev` (no tray, no browser, exact `--addr`).
 - `web/dist/.gitkeep` must exist for `//go:embed all:dist` to compile; `pnpm build` recreates
   it after Vite empties the folder. Without a built UI the server answers 503 with a hint.
 - `go vet ./...` and the linter walk into `web/`, because `web/embed.go` is a Go package. Keep

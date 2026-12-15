@@ -6,18 +6,38 @@ import (
 	"context"
 	"net/http"
 
+	"moneta/internal/service"
+	"moneta/internal/session"
+
 	"github.com/danielgtaylor/huma/v2"
 )
 
 // Deps are the services the handlers need. It grows as milestones add services.
 type Deps struct {
-	Version string
+	Version  string
+	Auth     *service.Auth
+	Sessions *session.Manager
 }
 
-// Register adds every API operation to the Huma API.
+// Register adds every API operation to the Huma API. Operations need a login unless
+// they are wrapped in public().
 func Register(a huma.API, d Deps) {
+	a.UseMiddleware(requireLogin(a, d))
 	registerHealth(a, d)
+	registerSession(a, d)
+	registerProfile(a, d)
 }
+
+const metaPublic = "public"
+
+// public marks an operation that works without a login.
+func public(op huma.Operation) huma.Operation {
+	op.Metadata = map[string]any{metaPublic: true}
+	return op
+}
+
+// IsPublic reports whether an operation works without a login.
+func IsPublic(op *huma.Operation) bool { return op.Metadata[metaPublic] == true }
 
 type HealthOutput struct {
 	Body struct {
@@ -27,13 +47,13 @@ type HealthOutput struct {
 }
 
 func registerHealth(a huma.API, d Deps) {
-	huma.Register(a, huma.Operation{
+	huma.Register(a, public(huma.Operation{
 		OperationID: "get-health",
 		Method:      http.MethodGet,
 		Path:        "/api/health",
 		Summary:     "Health and version",
 		Tags:        []string{"system"},
-	}, func(_ context.Context, _ *struct{}) (*HealthOutput, error) {
+	}), func(_ context.Context, _ *struct{}) (*HealthOutput, error) {
 		out := &HealthOutput{}
 		out.Body.Status = "ok"
 		out.Body.Version = d.Version
