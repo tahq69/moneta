@@ -1,0 +1,58 @@
+import { expect, fn } from 'storybook/test'
+
+import { categories, transactions } from '#.storybook/fakeTransactions'
+import preview from '#.storybook/preview'
+import { TransactionRow } from '@/components/TransactionRow'
+import { viewCategories } from '@/lib/categories'
+
+const views = viewCategories(categories, 'en')
+const of = (who: string) => {
+  const transaction = transactions.find((x) => x.who === who)!
+  return { transaction, category: transaction.category === undefined ? undefined : views.get(transaction.category) }
+}
+
+const meta = preview.meta({
+  title: 'Components/TransactionRow',
+  component: TransactionRow,
+  args: { ...of('Corner Shop'), account: 'Anna Swedbank Checking', onOpen: fn(), onChooseCategory: fn() },
+  render: (args) => (
+    <ul className="max-w-2xl">
+      <TransactionRow {...args} />
+    </ul>
+  ),
+})
+
+const onPhone = { viewport: { value: 'phone' } }
+
+/** The row opens the payment; the category inside it changes only the category. */
+export const Default = meta.story({
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /category of “Corner Shop”/ }))
+    await expect(args.onChooseCategory).toHaveBeenCalledOnce()
+    await expect(args.onOpen).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Corner Shop' }))
+    await expect(args.onOpen).toHaveBeenCalledOnce()
+  },
+})
+export const OnPhone = meta.story({ globals: onPhone })
+
+/** What still needs a choice looks like a button. */
+export const WithoutCategory = meta.story({ args: of('Old Town Bistro') })
+export const WithoutCategoryOnPhone = meta.story({ args: of('Old Town Bistro'), globals: onPhone })
+
+export const MoneyIn = meta.story({ args: of('Northwind Ltd') })
+export const WithNote = meta.story({ args: of('Cinema Riverside') })
+
+/** Cash withdrawals have no one to name, and may cost a fee. */
+export const WithFee = meta.story({
+  args: {
+    transaction: transactions.find((x) => x.fee)!,
+    category: views.get(transactions.find((x) => x.fee)!.category!),
+  },
+})
+
+export const LongNames = meta.story({ args: of('Mountain Outdoor International Equipment Store') })
+export const LongNamesOnPhone = meta.story({
+  args: of('Mountain Outdoor International Equipment Store'),
+  globals: onPhone,
+})

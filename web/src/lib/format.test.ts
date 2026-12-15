@@ -1,4 +1,13 @@
-import { formatAmount, formatDate, formatDateTime, formatMoney, formatPeriod, parseAmount } from './format'
+import {
+  formatAmount,
+  formatDate,
+  formatDateTime,
+  formatDay,
+  formatMoney,
+  formatMonth,
+  formatPeriod,
+  parseAmount,
+} from './format'
 
 // Intl uses narrow no-break spaces in some locales; normalize for readable asserts.
 const plain = (s: string) => s.replace(/[  ]/g, ' ')
@@ -14,6 +23,10 @@ describe('formatMoney', () => {
 
   it('keeps the sign for money out', () => {
     expect(plain(formatMoney(-999, 'en'))).toBe('-€9.99')
+  })
+
+  it('has no minus for nothing', () => {
+    expect(plain(formatMoney(-0, 'en'))).toBe('€0.00')
   })
 
   it('rejects non-integer cents', () => {
@@ -40,6 +53,15 @@ describe('formatPeriod', () => {
     expect(plain(formatPeriod('2026-10-01', '2026-10-31', 'en'))).toBe('1–31 Oct 2026')
     expect(formatPeriod('2026-10-30', '2026-10-30', 'en')).toBe('30 Oct 2026')
   })
+})
+
+it('writes months and days as headings', () => {
+  expect(formatMonth('2026-11', 'en')).toBe('November 2026')
+  expect(plain(formatMonth('2026-11', 'lv'))).toMatch(/^2026\. g.* novembris$/)
+  expect(plain(formatMonth('2026-11', 'ru'))).toMatch(/^Ноябрь 2026/)
+  expect(formatDay('2026-11-30', 'en')).toMatch(/^Monday,? 30 November$/)
+  expect(formatDay('2026-11-30', 'lv')).toMatch(/^Pirmdiena/)
+  expect(formatDay('2026-11-30', 'en', true)).toMatch(/2026/)
 })
 
 describe('parseAmount', () => {

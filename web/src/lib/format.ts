@@ -14,7 +14,7 @@ export function formatMoney(cents: number, language: string, currency = 'EUR'): 
   return new Intl.NumberFormat(localeFor(language), {
     style: 'currency',
     currency,
-  }).format(cents / 100)
+  }).format((cents || 0) / 100) // a sum turned around can be -0, which would show as "-€0.00"
 }
 
 export function formatDate(isoDate: string, language: string): string {
@@ -27,6 +27,27 @@ export function formatDate(isoDate: string, language: string): string {
 export function formatPeriod(from: string, to: string, language: string): string {
   const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`)
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(day(from), day(to))
+}
+
+/** Latvian and Russian write months and weekdays small, also where they stand alone as a heading. */
+const capital = (text: string, language: string) => text.charAt(0).toLocaleUpperCase(localeFor(language)) + text.slice(1)
+
+/** "November 2026" for "2026-11", as a heading. */
+export function formatMonth(month: string, language: string): string {
+  const name = new Intl.DateTimeFormat(localeFor(language), { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return capital(name.format(new Date(`${month}-01T00:00:00Z`)), language)
+}
+
+/** "Monday 30 November" as a heading, with the year when the list is about more than one. */
+export function formatDay(isoDate: string, language: string, year = false): string {
+  const day = new Intl.DateTimeFormat(localeFor(language), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: year ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  })
+  return capital(day.format(new Date(`${isoDate}T00:00:00Z`)), language)
 }
 
 /** A moment ("2026-03-05T10:00:00Z") as date and time on this device's clock. */

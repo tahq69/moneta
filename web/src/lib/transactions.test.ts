@@ -1,0 +1,73 @@
+import { byDay, countFilters, foldParts, moveMonth, readFilters, ringOf } from '@/lib/transactions'
+
+describe('readFilters', () => {
+  it('reads an address', () => {
+    expect(readFilters({ month: '2026-11', account: 3, category: '12', direction: 'out', search: ' rent ' })).toEqual({
+      month: '2026-11',
+      account: 3,
+      category: 12,
+      direction: 'out',
+      search: 'rent',
+    })
+    expect(readFilters({ month: 'all', category: 'none', search: 2026 })).toEqual({
+      month: 'all',
+      category: 'none',
+      search: '2026',
+    })
+  })
+
+  it('leaves out what makes no sense', () => {
+    expect(readFilters({ month: '2026-13', account: -1, category: 'x', direction: 'up', search: '  ', more: 1 })).toEqual({})
+  })
+})
+
+it('counts the filters without the month', () => {
+  expect(countFilters({ month: '2026-11' })).toBe(0)
+  expect(countFilters({ month: 'all', category: 'none', search: 'rent', account: undefined })).toBe(2)
+})
+
+it('keeps the payments of a day together', () => {
+  const transactions = ['2026-11-03', '2026-11-03', '2026-11-01'].map((date, id) => ({ id, date, account: 1, amount: -1 }))
+  expect(byDay(transactions).map((d) => [d.date, d.transactions.map((x) => x.id)])).toEqual([
+    ['2026-11-03', [0, 1]],
+    ['2026-11-01', [2]],
+  ])
+})
+
+it('moves over the end of a year', () => {
+  expect(moveMonth('2026-01', -1)).toBe('2025-12')
+  expect(moveMonth('2026-12', 1)).toBe('2027-01')
+})
+
+describe('foldParts', () => {
+  const part = (category: number | undefined) => ({ category, amount: 100 - (category ?? 50) })
+
+  it('keeps all of them while there is room', () => {
+    const parts = [1, 2, 3].map(part)
+    expect(foldParts(parts, 2)).toEqual({ shown: parts, rest: [] })
+  })
+
+  it('always shows what has no category', () => {
+    const parts = [1, 2, 3, 4, undefined].map(part)
+    const { shown, rest } = foldParts(parts, 3)
+    expect(shown.map((p) => p.category)).toEqual([1, 2, undefined])
+    expect(rest.map((p) => p.category)).toEqual([3, 4])
+  })
+})
+
+describe('ringOf', () => {
+  it('leaves open what is left of the money that came in', () => {
+    expect(ringOf([500, 250], 1000)).toEqual([
+      { at: 0, size: 50 },
+      { at: 50, size: 25 },
+    ])
+  })
+
+  it('is full when more was spent', () => {
+    expect(ringOf([300, 100], 200).at(-1)).toEqual({ at: 75, size: 25 })
+  })
+
+  it('is empty without payments', () => {
+    expect(ringOf([], 0)).toEqual([])
+  })
+})

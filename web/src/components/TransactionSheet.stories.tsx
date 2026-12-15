@@ -1,0 +1,89 @@
+import { expect, fn, screen, waitFor } from 'storybook/test'
+
+import { categories, category, transactions } from '#.storybook/fakeTransactions'
+import preview from '#.storybook/preview'
+import { TransactionSheet } from '@/components/TransactionSheet'
+
+const of = (who: string) => transactions.find((x) => x.who === who)!
+
+const meta = preview.meta({
+  title: 'Blocks/TransactionSheet',
+  component: TransactionSheet,
+  parameters: { docs: { story: { inline: false, height: '760px' } } },
+  args: {
+    open: true,
+    onClose: fn(),
+    transaction: of('Cinema Riverside'),
+    account: 'Anna Swedbank Checking',
+    categories,
+    recent: [category('Groceries')],
+    onSave: fn(() => Promise.resolve()),
+  },
+})
+
+const onPhone = { viewport: { value: 'phone' } }
+
+export const ChosenByHand = meta.story()
+export const OnPhone = meta.story({ globals: onPhone })
+
+/** It says which rule chose the category. */
+export const ChosenByRule = meta.story({
+  args: { transaction: of('Corner Shop') },
+  play: async () => {
+    await screen.findByText(/Corner Shop → Groceries/)
+  },
+})
+
+export const ChooseCategory = meta.story({
+  args: { transaction: of('Old Town Bistro') },
+  play: async ({ args, userEvent }) => {
+    await userEvent.click(await screen.findByLabelText(/^Category/))
+    await userEvent.click(await screen.findByRole('option', { name: 'Cafes and restaurants' }))
+    await userEvent.type(screen.getByLabelText(/^Note/), 'Lunch with Laura')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(args.onSave).toHaveBeenCalledWith({
+        category: category('Cafes and restaurants'),
+        note: 'Lunch with Laura',
+      }),
+    )
+  },
+})
+
+/** On phones the list of categories is a sheet over this one. */
+export const ChooseCategoryOnPhone = meta.story({
+  args: { transaction: of('Old Town Bistro') },
+  globals: onPhone,
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByLabelText(/^Category/))
+    await screen.findByRole('dialog', { name: 'Choose a category' })
+  },
+})
+
+export const MoneyIn = meta.story({ args: { transaction: of('Laura') } })
+
+/** For when something looks wrong. */
+export const AsTheBankWroteIt = meta.story({
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'As the bank wrote it' }))
+    await waitFor(() => expect(screen.getByText('Beneficiary')).toBeVisible())
+  },
+})
+
+export const EveryDetail = meta.story({
+  args: {
+    transaction: {
+      ...of('Mountain Outdoor International Equipment Store'),
+      reference: 'RF18 5390 0754 7034',
+      fee: 1_20,
+    },
+  },
+})
+
+export const NotSaved = meta.story({
+  args: { onSave: fn(() => Promise.reject(new Error('The payment was not saved. Please try again.'))) },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    await screen.findByText('The payment was not saved. Please try again.')
+  },
+})

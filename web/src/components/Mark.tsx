@@ -1,5 +1,6 @@
 import {
   BanknoteIcon,
+  CircleQuestionMarkIcon,
   CreditCardIcon,
   HandCoinsIcon,
   LandmarkIcon,
@@ -11,6 +12,8 @@ import {
 import type { ReactNode } from 'react'
 
 import { type AccountType, type Person, personColor } from '@/lib/accounts'
+import type { CategoryView } from '@/lib/categories'
+import { CATEGORY_ICONS, type CategoryIconName } from '@/lib/categoryIcons'
 
 /** The round picture at the start of a line. It repeats what the line says, so screen readers skip it. */
 export function Mark({ color, children }: { color?: string; children: ReactNode }) {
@@ -48,5 +51,20 @@ const ICONS: Record<AccountType, LucideIcon> = {
 
 export function AccountIcon({ type }: { type: AccountType }) {
   const Icon = ICONS[type]
+  return <Icon aria-hidden strokeWidth={1.5} />
+}
+
+/** The picture of a category in its colour; a question mark while a payment has none. */
+export function CategoryMark({ category }: { category?: Pick<CategoryView, 'icon' | 'color'> }) {
+  const Icon = category ? CATEGORY_ICONS[category.icon] : CircleQuestionMarkIcon
+  return (
+    <Mark color={category?.color}>
+      <Icon strokeWidth={1.5} />
+    </Mark>
+  )
+}
+
+export function CategoryIcon({ icon }: { icon: CategoryIconName }) {
+  const Icon = CATEGORY_ICONS[icon]
   return <Icon aria-hidden strokeWidth={1.5} />
 }

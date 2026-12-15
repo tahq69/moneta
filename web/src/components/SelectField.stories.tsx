@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { expect, screen } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { AccountIcon } from '@/components/Mark'
@@ -53,6 +53,7 @@ export const WithTheKeyboard = meta.story({
     await userEvent.tab()
     await userEvent.keyboard('{Enter}')
     await screen.findByRole('listbox')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Type' })).toHaveFocus())
     await userEvent.keyboard('cas{ArrowDown}{Enter}')
     await expect(await canvas.findByText('Cash')).toBeVisible()
     // Also while it closes, the list has a name.

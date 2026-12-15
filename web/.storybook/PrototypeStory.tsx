@@ -1,25 +1,39 @@
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useNavigate } from '@tanstack/react-router'
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useNavigate, useSearch } from '@tanstack/react-router'
 import { createContext, useContext, useState } from 'react'
 
 import { AppLayout } from '@/components/AppLayout'
 import type { Account, Person } from '@/lib/accounts'
+import type { Category } from '@/lib/categories'
 import type { Batch, Format } from '@/lib/imports'
+import { readFilters, type Transaction } from '@/lib/transactions'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { ImportPage } from '@/pages/ImportPage'
+import { CategoriesPage } from '@/pages/settings/CategoriesPage'
 import { ImportFormatsPage } from '@/pages/settings/ImportFormatsPage'
 import { MembersPage } from '@/pages/settings/MembersPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
+import { TransactionsPage } from '@/pages/TransactionsPage'
 
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
 import { useFakeImports } from './useFakeImports'
+import { useFakeTransactions } from './useFakeTransactions'
 
 type Props = {
-  path: '/accounts' | '/import' | '/settings/members' | '/settings/import-profiles'
+  path:
+    | '/accounts'
+    | '/import'
+    | '/transactions'
+    | `/transactions?${string}`
+    | '/settings/categories'
+    | '/settings/members'
+    | '/settings/import-profiles'
   accounts?: Account[]
   people?: Person[]
   batches?: Batch[]
   formats?: Format[]
+  transactions?: Transaction[]
+  categories?: Category[]
   /** The data never comes. */
   loading?: boolean
   /** The data could not be loaded, until "Try again". */
@@ -30,17 +44,19 @@ type Props = {
 
 const Household = createContext<ReturnType<typeof useHousehold> | null>(null)
 
-function useHousehold({ accounts: a = someAccounts, people: p = somePeople, batches, formats, loading, error, refuse }: Props) {
+function useHousehold({ accounts: a = someAccounts, people: p = somePeople, loading, error, refuse, ...lists }: Props) {
   const [accounts, setAccounts] = useState(a)
   const [people, setPeople] = useState(p)
   const [failed, setFailed] = useState(!!error)
   const actions = fakeActions(setAccounts, setPeople)
-  const imports = useFakeImports({ batches, formats, accounts, setAccounts, refuse })
+  const imports = useFakeImports({ batches: lists.batches, formats: lists.formats, accounts, setAccounts, refuse })
+  const payments = useFakeTransactions({ transactions: lists.transactions, categories: lists.categories, refuse })
   const refused = () => Promise.reject(new Error(refuse))
   return {
     accounts,
     people: people.map((person) => ({ ...person, accounts: accounts.filter((x) => x.owner === person.id).length })),
     imports,
+    payments,
     loading,
     error: failed ? error : undefined,
     retry: () => setFailed(false),
@@ -106,6 +122,37 @@ function ImportFormats() {
   )
 }
 
+function Transactions() {
+  const { accounts, people, payments, loading, error, retry } = useContext(Household)!
+  const filters = readFilters(useSearch({ strict: false }))
+  const navigate = useNavigate()
+  const { data, onMore } = payments.read(filters)
+  return (
+    <TransactionsPage
+      filters={filters}
+      data={loading ? undefined : { ...data, accounts, people }}
+      error={error}
+      onRetry={retry}
+      onFilters={(next) => void navigate({ to: '/transactions', search: next as never, resetScroll: false })}
+      onMore={onMore}
+      onOpenImport={() => void navigate({ to: '/import' })}
+      {...payments.actions}
+    />
+  )
+}
+
+function Categories() {
+  const { payments, loading, error, retry } = useContext(Household)!
+  return (
+    <CategoriesPage
+      categories={loading ? undefined : payments.categories}
+      error={error}
+      onRetry={retry}
+      {...payments.categoryActions}
+    />
+  )
+}
+
 function createPrototypeRouter(path: string) {
   const root = createRootRoute({ component: AppLayout, notFoundComponent: () => <EmptyPage text="empty.dashboard" /> })
   const settings = createRoute({
@@ -128,7 +175,14 @@ function createPrototypeRouter(path: string) {
         component: Import,
         staticData: { title: 'nav.import' },
       }),
+      createRoute({
+        getParentRoute: () => root,
+        path: '/transactions',
+        component: Transactions,
+        staticData: { title: 'nav.transactions' },
+      }),
       settings.addChildren([
+        createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
         createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
         createRoute({ getParentRoute: () => settings, path: '/import-profiles', component: ImportFormats }),
       ]),

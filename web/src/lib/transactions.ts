@@ -1,0 +1,110 @@
+// What the page of transactions shows (docs/spec.md §5, §7.8). The page gets these as props; when the
+// API of M3 exists, its generated types replace the ones here. The server filters and adds up.
+
+/** How many payments come at once. */
+export const PAGE_SIZE = 100
+
+export type Transaction = {
+  id: number
+  account: number
+  /** The day the bank booked it: "2026-03-05". */
+  date: string
+  /** When it was paid, if the statement says so: "2026-03-05T10:00:00Z". */
+  time?: string
+  who?: string
+  description?: string
+  reference?: string
+  /** Cents; negative is money out. */
+  amount: number
+  fee?: number
+  category?: number
+  /** Who chose the category. */
+  by?: { source: 'manual' } | { source: 'rule'; rule: string }
+  note?: string
+  /** The statement it came with. */
+  file?: string
+  /** The line of the statement: names of columns and what they hold. */
+  raw?: [name: string, value: string][]
+}
+
+export type TransactionFields = Pick<Transaction, 'category' | 'note'>
+
+export const DIRECTIONS = ['out', 'in'] as const
+
+/** What the list shows. It is the search part of the address, so a list can be opened again. */
+export type Filters = {
+  /** "2026-03". Without it the newest month that has payments. */
+  month?: string
+  account?: number
+  category?: number | 'none'
+  direction?: (typeof DIRECTIONS)[number]
+  search?: string
+}
+
+/** A part of the month's spending. Without `category` it has none yet. */
+export type Part = { category?: number; amount: number; inside?: Part[] }
+
+export type MonthSummary = {
+  income: number
+  /** Positive. */
+  spent: number
+  /** How many payments have no category yet, in or out. */
+  unsorted: number
+  /** Top categories only, the largest first. Amounts are positive. */
+  parts: Part[]
+}
+
+/** Reads the search part of an address; what makes no sense is left out. */
+export function readFilters(search: Record<string, unknown>): Filters {
+  const id = (value: unknown) => (Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : undefined)
+  const month = String(search.month ?? '')
+  const text = String(search.search ?? '').trim()
+  const filters: Filters = {
+    month: month === 'all' || /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
+    account: id(search.account),
+    category: search.category === 'none' ? 'none' : id(search.category),
+    direction: DIRECTIONS.find((d) => d === search.direction),
+    search: text || undefined,
+  }
+  return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))
+}
+
+/** How many filters are on. The month is always there, so it does not count. */
+export const countFilters = (filters: Filters) =>
+  Object.entries(filters).filter(([name, value]) => name !== 'month' && value !== undefined).length
+
+/** Payments of one day together, in the order they come. */
+export function byDay(transactions: Transaction[]): { date: string; transactions: Transaction[] }[] {
+  const days: { date: string; transactions: Transaction[] }[] = []
+  for (const transaction of transactions) {
+    if (days.at(-1)?.date !== transaction.date) days.push({ date: transaction.date, transactions: [] })
+    days.at(-1)!.transactions.push(transaction)
+  }
+  return days
+}
+
+/** The month before or after: "2026-01" and -1 are "2025-12". */
+export function moveMonth(month: string, by: number) {
+  const [year, number] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7)
+}
+
+/** The parts that get a place of their own. Those without a category always do; `rest` is everything else. */
+export function foldParts(parts: Part[], room: number): { shown: Part[]; rest: Part[] } {
+  if (parts.length <= room + 1) return { shown: parts, rest: [] } // one alone needs no "everything else"
+  const large = parts.filter((p) => p.category !== undefined).slice(0, parts.some((p) => p.category === undefined) ? room - 1 : room)
+  const shown = parts.filter((p) => p.category === undefined || large.includes(p))
+  return { shown, rest: parts.filter((p) => !shown.includes(p)) }
+}
+
+/** Where the parts are on a ring of 100. The whole ring is the money that came in, or that was spent if it is more. */
+export function ringOf(amounts: number[], income: number): { at: number; size: number }[] {
+  const spent = amounts.reduce((sum, a) => sum + a, 0)
+  const whole = Math.max(income, spent, 1)
+  let at = 0
+  return amounts.map((amount) => {
+    const arc = { at, size: (amount / whole) * 100 }
+    at += arc.size
+    return arc
+  })
+}

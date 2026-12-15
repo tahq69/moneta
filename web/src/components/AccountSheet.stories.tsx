@@ -25,6 +25,8 @@ async function choose(user: User, field: string, option: string) {
   const sheet = within(await screen.findByRole('dialog', { name: /account/i }))
   await user.click(sheet.getByLabelText(field))
   await user.click(await screen.findByRole('option', { name: option }))
+  // A list that is still fading out is not ready to be checked.
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
 }
 
 export const New = meta.story()

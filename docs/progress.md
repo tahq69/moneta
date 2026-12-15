@@ -12,10 +12,10 @@ Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
-on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard)
-and of M2 (import, statement formats). They take their data as props and are not in the app yet: M1 and M2 add the API, then `router.tsx` and
-`App.tsx` use them. Waiting for the owner's comments on them. Next: the shared parts of the later pages (category
-ring, sliding tabs, payment row, category picker, loan slider), then those pages one by one, dashboard first.
+on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
+M2 (import, statement formats) and M3 (transactions with the month summary, categories). They take their data as
+props and are not in the app yet: their milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting
+for the owner's comments on them. Next: the screens of M4 (rules, the wizard), then the later pages.
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M0 | Foundation | M | ◐ |
 | M1 | People and accounts | S | ◐ |
 | M2 | Import engine and profiles | L | ◐ |
-| M3 | Transactions and categories | M | ☐ |
+| M3 | Transactions and categories | M | ◐ |
 | M4 | Rules engine and the wizard | L | ☐ |
 | M5 | Transfers and savings | L | ☐ |
 | M6 | Debts | L | ☐ |
@@ -87,6 +87,17 @@ and later install v0.0.2 over it without losing anything.
 - [ ] Show the learned statement keys in the account, with "forget" (§4.3): not designed yet
 - [ ] Connect the screens, e2e
 
+### M3 Transactions and categories (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Transactions (list, filters, search, choosing a category, one payment
+  with its note and raw line, month summary), Pages/Categories, Blocks/CategoryPicker
+- [ ] Migration with the default categories (§10.4) in three languages, each with a picture and a colour
+  (proposal: `web/.storybook/fakeTransactions.ts`)
+- [ ] Queries, service and API: categories (delete with "move to"), transactions (filters, search, pages of 100),
+  category and note of a payment (locked), month summary, last used categories
+- [ ] Connect the screens (the filters are the search part of the address: `readFilters`), e2e on a phone. Keep the
+  old month on the page while the next one is loading, or the ring has nothing to turn from
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -132,6 +143,14 @@ the owner's confirmation.
 | 2026-12-15 | Checking a statement and choosing its account are one page (assumed, confirm later) | What is new depends on the account, and it is one step less every month |
 | 2026-12-15 | Lines that cannot be read do not stop an import: they are shown with the reason and left out (assumed, confirm later) | One broken line should not block a month; the comparison with the bank's balance shows what is missing |
 | 2026-12-15 | The columns of a format are changed only with a file at hand, on the import page (assumed, confirm later) | Without examples nobody can tell if a column is right |
+| 2026-12-15 | The month summary of M3 is not a page of its own: it stands beside the payments, and choosing a part of it filters them (assumed, confirm later) | The numbers and what they are made of are in one place. The reports of §7.8 come later |
+| 2026-12-15 | The ring is what came in, and its open end is what is left. It shows the six largest categories and "Everything else"; the list beside it has them all (assumed, confirm later) | More parts cannot be told apart |
+| 2026-12-15 | Transactions opens on the newest month that has payments, not on the current one (assumed, confirm later) | Statements are imported after a month ends, so the current month is often empty |
+| 2026-12-15 | A category has one of the eight colours; one inside another takes the colour of its parent. The family can change it (assumed, confirm later) | The light, the ring and the pictures need the same colour everywhere |
+| 2026-12-15 | The kind (spending or income) of a category is chosen once, when it is made (assumed, confirm later) | Changing it would turn past months around |
+| 2026-12-15 | A category with others inside cannot be deleted until they are moved or deleted; one that is used asks where its payments and rules go (assumed, confirm later) | Nothing disappears by surprise |
+| 2026-12-15 | Choosing a category saves at once, and the message offers "Undo" (assumed, confirm later). The wizard for payments without a category (§5.3) comes with M4 | Two presses per payment on a phone |
+| 2026-12-15 | Until M5 and M6 the filter by kind has only money in and money out; the "…" menu of a row and choosing many rows at once come with M4 | There is nothing behind them yet |
 
 ## Open questions still waiting for the owner
 

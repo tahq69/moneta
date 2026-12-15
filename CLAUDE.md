@@ -142,7 +142,8 @@ needs them; don't make empty ones.
   UI language (en-GB / lv-LV / ru-RU). Never a fixed locale, never `toFixed` on money.
 - Confirmations: AlertDialog, never `window.confirm`. Notifications: sonner toasts.
 - Pickers: the shadcn `Combobox` for every list, never a native `<select>`, also on phones; categories use
-  the wide one (spec §6.4); months use a month-picker popover, never `<input type="month">`.
+  `CategoryField` in forms and one `CategoryPicker` for a list of rows (spec §6.4); months use `MonthPicker`, never
+  `<input type="month">`.
 - Page content is left-aligned next to the menu (`AppDock`), max width about `max-w-6xl`.
 - **Colours**: only from `src/palette.css` (look at Directions/Palette in Storybook first). `src/index.css`
   gives the steps their jobs (`--positive: var(--mint-700)`), components use only the jobs. A new colour
@@ -156,14 +157,16 @@ needs them; don't make empty ones.
 - Router: TanStack Router, routes in code in `src/router.tsx`; `staticData.title` is the i18n key
   of the header title. `App.tsx` shows the first run or the login instead of the router.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
-- Forms: `TextField`, `MoneyField` (cents), `SelectField` (short lists), `SwitchField`, `FileField`, `FormError`,
-  `SubmitButton`. Creating and changing a thing happens in a `FormSheet` with a `SheetForm`; `ConfirmDialog` asks
-  before deleting. Lists are made of `ListRow` (a long one in a `LongList`). Names of accounts come only from
-  `@/lib/accounts`. Something to know about what is shown is a `Message`; a problem with a form is a `FormError`.
+- Forms: `TextField`, `MoneyField` (cents), `SelectField` (short lists), `SwitchField`, `FileField`, `RadioGrid`
+  (pictures, colours), `SearchField`, `FormError`, `SubmitButton`. Creating and changing a thing happens in a
+  `FormSheet` with a `SheetForm`; `ConfirmDialog` asks before deleting. Lists are made of `ListRow` (a long one in a
+  `LongList`). Names of accounts come only from `@/lib/accounts`, names and colours of categories from `useCategories`
+  (`@/lib/categories`). Something to know about what is shown is a `Message`; a problem with a form is a `FormError`.
 - Pages with the numbers on the light and one `Panel` beside them use `Columns`. Steps that follow each other in one
   place: `usePages` with `StepTitle`, `GrowingPanel` and `Slide` (see `ImportPage`, `WizardFrame`).
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
-  the invented family of `.storybook/fakeHousehold.ts` and the statements of `fakeStatements.ts`.
+  the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts` and the payments of
+  `fakeTransactions.ts`.
   Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,
   error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.

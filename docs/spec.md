@@ -290,6 +290,11 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 - **Bulk selection** (idea): select rows and open the same wizard for all of them (the conditions
   start empty and the selection is the "matches"). Bulk add or remove tags (§7.9).
 - Tag chips on rows and a tag filter (§7.9).
+- The **month summary** stands beside the list (above it on phones): a ring of what came in, filled with
+  what was spent by category, and the same as a list. Choosing a category there filters the payments and
+  gives the page its colour; a category with others inside opens them. The other filters do not change it.
+- Without a month in the address the page shows the newest month that has payments.
+- Choosing a category in a row saves at once; the message offers "Undo".
 - "Needs attention" filter: uncategorized, unmatched transfer-looking rows, unknown loan
   references.
 
@@ -437,14 +442,17 @@ has no rows). An account detail can link to its transactions and imports.
   Names show the full path: `Transport › Fuel`. Long names wrap.
 - Recently used categories on top; then the tree grouped by spending / income.
 - On phones: a bottom sheet at full width with a search field.
+- A search finds names with or without the marks over letters ("partika" finds "Pārtika").
 - In the transactions table the category column has a minimum width; the trigger shows the full
   name with a tooltip if it ever has to be cut.
 
 ### 6.5 Settings → Categories
 
-**Keep**: a two-level tree (parent and child), kind (spending / income), name, icon.
+**Keep**: a two-level tree (parent and child), kind (spending / income, chosen when it is made), name, icon.
 Shows the number of transactions and rules using each category. Delete asks where to move its
-transactions and rules.
+transactions and rules. A category with others inside cannot be deleted until those are moved or deleted.
+
+**New**: a colour, one of the eight `--series-*`. A category inside another one has the colour of its parent.
 
 **Changed**: the default categories come with English, Latvian and Russian names (§10.4). For the
 user's own categories one name is enough; names in the other languages are optional, and where
@@ -1429,11 +1437,11 @@ new bank's CSV can be mapped in the UI.
 
 ### M3 Transactions and categories (M)
 
-- Categories (seeded, tree, en/lv/ru names, icon) and Settings → Categories.
+- Categories (seeded, tree, en/lv/ru names, icon, colour) and Settings → Categories.
 - Transactions page: filters, search, paging, wide category picker (§6.4), row detail with raw
   data and provenance, notes.
 - Manual categorization (locked).
-- Month summary report (needed to see that categorization works).
+- Month summary beside the transactions (§5.2; needed to see that categorization works).
 
 **Done when** a month of imported rows can be categorized by hand on a phone without friction.
 

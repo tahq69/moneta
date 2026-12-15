@@ -1,0 +1,172 @@
+import type { Category, CategoryKind } from '@/lib/categories'
+import type { CategoryIconName } from '@/lib/categoryIcons'
+import type { Transaction } from '@/lib/transactions'
+
+// The categories Moneta starts with (docs/spec.md §10.4) and invented payments of the family in fakeHousehold.ts.
+
+type Seed = [en: string, lv: string, ru: string, icon: CategoryIconName, color?: number, inside?: Seed[]]
+
+const SPENDING: Seed[] = [
+  ['Groceries', 'Pārtika', 'Продукты', 'basket', 3],
+  ['Housing', 'Mājoklis', 'Жильё', 'house', 1, [
+    ['Utilities', 'Komunālie maksājumi', 'Коммунальные услуги', 'energy'],
+    ['Rent / mortgage', 'Īre / hipotēka', 'Аренда / ипотека', 'key'],
+    ['Repairs', 'Remonts', 'Ремонт', 'hammer'],
+  ]],
+  ['Transport', 'Transports', 'Транспорт', 'car', 5, [
+    ['Fuel', 'Degviela', 'Топливо', 'fuel'],
+    ['Parking', 'Autostāvvietas', 'Парковка', 'parking'],
+    ['Car maintenance', 'Auto apkope', 'Обслуживание авто', 'wrench'],
+    ['Public transport', 'Sabiedriskais transports', 'Общественный транспорт', 'bus'],
+  ]],
+  ['Phone and subscriptions', 'Sakari un abonementi', 'Связь и подписки', 'phone', 2, [
+    ['Phone', 'Telefons', 'Телефон', 'phone'],
+    ['Internet', 'Internets', 'Интернет', 'wifi'],
+    ['Subscriptions', 'Abonementi', 'Подписки', 'tv'],
+  ]],
+  ['Health', 'Veselība', 'Здоровье', 'heart', 7, [
+    ['Pharmacy', 'Aptieka', 'Аптека', 'pill'],
+    ['Doctors', 'Ārsti', 'Врачи', 'stethoscope'],
+  ]],
+  ['Insurance', 'Apdrošināšana', 'Страхование', 'shield', 4],
+  ['Children', 'Bērni', 'Дети', 'child', 6],
+  ['Cafes and restaurants', 'Kafejnīcas un restorāni', 'Кафе и рестораны', 'food', 8],
+  ['Entertainment', 'Izklaide', 'Развлечения', 'film', 4],
+  ['Clothing', 'Apģērbs', 'Одежда', 'shirt', 5],
+  ['Home and household', 'Mājsaimniecība', 'Дом и быт', 'sofa', 2],
+  ['Gifts', 'Dāvanas', 'Подарки', 'gift', 8],
+  ['Cash withdrawals', 'Skaidras naudas izņemšana', 'Снятие наличных', 'cash', 7],
+  ['Bank fees', 'Bankas komisijas', 'Банковские комиссии', 'bank', 1],
+  ['Debt interest', 'Parādu procenti', 'Проценты по долгам', 'percent', 3],
+  ['Taxes and fees', 'Nodokļi un nodevas', 'Налоги и пошлины', 'receipt', 6],
+  ['Other', 'Cits', 'Прочее', 'shapes', 4],
+]
+const INCOME: Seed[] = [
+  ['Salary', 'Alga', 'Зарплата', 'work', 3],
+  ['Benefits', 'Pabalsti', 'Пособия', 'hands', 5],
+  ['Refunds', 'Atmaksas', 'Возвраты', 'return', 1],
+  ['Savings interest', 'Noguldījumu procenti', 'Проценты по вкладам', 'piggy', 4],
+  ['Other income', 'Citi ienākumi', 'Прочие доходы', 'coins', 7],
+]
+
+function plant(seeds: Seed[], kind: CategoryKind, first: number) {
+  const list: Category[] = []
+  const add = (seed: Seed, color: number, parent?: number) => {
+    const [en, lv, ru, icon, , inside = []] = seed
+    const id = first + list.length
+    list.push({ id, names: { en, lv, ru }, kind, parent, icon, color, payments: 0, rules: 0 })
+    for (const child of inside) add(child, color, id)
+  }
+  for (const seed of seeds) add(seed, seed[4] ?? 1)
+  return list
+}
+
+const own: Category = { id: 201, names: { lv: 'Makšķerēšana' }, kind: 'spending', icon: 'shapes', color: 7, payments: 0, rules: 0 }
+
+/** The last one was made by the family and has a name in one language only. */
+export const categories: Category[] = [...plant(SPENDING, 'spending', 1), ...plant(INCOME, 'income', 101), own].map((c) =>
+  c.names.en === 'Groceries' ? { ...c, rules: 2 } : c,
+)
+
+/** The id of a category by its English name. */
+export function category(name: string) {
+  const found = categories.find((c) => c.names.en === name)
+  if (!found) throw new Error(`no category ${name}`)
+  return found.id
+}
+
+type Row = [day: string, account: number, who: string, what: string, cents: number, category?: string, more?: Partial<Transaction>]
+
+const byRule = { by: { source: 'rule' as const, rule: 'Corner Shop → Groceries' } }
+
+const november: Row[] = [
+  ['11-30', 1, 'Corner Shop', 'Card payment', -44_18, 'Groceries', byRule],
+  ['11-29', 7, 'Old Town Bistro', 'Card payment', -38_20],
+  ['11-28', 1, 'Little Feet Shoes', 'Card payment', -39_90],
+  ['11-28', 4, 'Jānis', 'For the holidays', -150_00],
+  ['11-26', 1, 'Corner Shop', 'Card payment', -36_15, 'Groceries', byRule],
+  ['11-26', 7, 'Streamly', 'Monthly plan', -11_99, 'Subscriptions'],
+  ['11-24', 1, 'Quick Net', 'Internet, November', -19_99, 'Internet'],
+  ['11-24', 4, 'Northern Mobile', 'Invoice 4471', -14_50, 'Phone'],
+  ['11-23', 4, 'Fuel Stop 24', 'Card payment', -61_74, 'Fuel'],
+  ['11-21', 1, 'Cinema Riverside', 'Tickets', -22_00, 'Entertainment', { note: 'Birthday of Mia, with friends' }],
+  ['11-20', 4, 'Hillside Dental', 'Invoice 208', -85_00, 'Doctors'],
+  ['11-19', 1, 'Corner Shop', 'Card payment', -27_64, 'Groceries', byRule],
+  ['11-18', 7, 'Second Page Books', 'Card payment', -16_80],
+  ['11-17', 4, 'Fuel Stop 24', 'Card payment', -55_30, 'Fuel'],
+  ['11-16', 7, 'Mountain Outdoor International Equipment Store', 'Order 5512-A, delivery to the parcel machine', -74_95],
+  ['11-15', 1, 'State Social Agency', 'Child benefit', 25_00, 'Benefits'],
+  ['11-14', 1, 'Corner Shop', 'Card payment', -52_31, 'Groceries', byRule],
+  ['11-12', 1, 'Corner Shop', 'Card payment', -41_08, 'Groceries', byRule],
+  ['11-11', 4, 'Steady Insurance', 'Car policy', -46_00, 'Insurance'],
+  ['11-10', 1, 'Parkside Flats', 'Rent, November', -520_00, 'Rent / mortgage', { reference: '2026-11/17' }],
+  ['11-10', 4, 'Riverside Works', 'Salary, October', 1390_00, 'Salary'],
+  ['11-09', 7, '', 'Cash withdrawal', -50_00, 'Cash withdrawals', { fee: 1_50 }],
+  ['11-09', 1, 'Laura', 'For the concert', 35_00],
+  ['11-07', 1, 'Green Pharmacy', 'Card payment', -12_99, 'Pharmacy'],
+  ['11-06', 7, 'Garden Café', 'Card payment', -14_60, 'Cafes and restaurants'],
+  ['11-05', 1, 'City Transport', 'Monthly ticket', -30_00, 'Public transport'],
+  ['11-05', 7, 'Bakery on the Square', 'Card payment', -4_60],
+  ['11-05', 7, 'Bakery on the Square', 'Card payment', -4_60],
+  ['11-04', 1, 'Corner Shop', 'Card payment', -32_75, 'Groceries', byRule],
+  ['11-04', 1, 'Sunny Days Kindergarten', 'November', -110_00, 'Children'],
+  ['11-03', 1, 'Northwind Ltd', 'Salary, October', 1480_00, 'Salary'],
+  ['11-02', 1, 'Harbour Energy', 'Electricity, October', -64_12, 'Utilities'],
+  ['11-02', 1, 'Blue Water', 'Water and heating, October', -88_40, 'Utilities'],
+]
+
+const october: Row[] = [
+  ['10-31', 1, 'Corner Shop', 'Card payment', -18_40, 'Groceries', byRule],
+  ['10-27', 4, 'Fuel Stop 24', 'Card payment', -58_02, 'Fuel'],
+  ['10-24', 1, 'Quick Net', 'Internet, October', -19_99, 'Internet'],
+  ['10-22', 4, 'Good Garage', 'Winter tyres', -412_00, 'Car maintenance'],
+  ['10-19', 1, 'Corner Shop', 'Card payment', -63_27, 'Groceries', byRule],
+  ['10-16', 1, 'Wool and Co', 'Card payment', -79_90, 'Clothing'],
+  ['10-12', 4, 'Riverside Works', 'Salary, September', 1390_00, 'Salary'],
+  ['10-10', 1, 'Parkside Flats', 'Rent, October', -520_00, 'Rent / mortgage'],
+  ['10-05', 1, 'Northwind Ltd', 'Salary, September', 1480_00, 'Salary'],
+  ['10-02', 1, 'Harbour Energy', 'Electricity, September', -51_88, 'Utilities'],
+]
+
+const build = (rows: Row[], first: number) =>
+  rows.map(([day, account, who, description, amount, name, more], i): Transaction => {
+    const date = `2026-${day}`
+    return {
+      id: first + i,
+      account,
+      date,
+      who: who || undefined,
+      description,
+      amount,
+      time: account === 7 ? `${date}T09:24:00Z` : undefined,
+      file: account === 7 ? 'account-statement_2026-11.csv' : 'statement-november.csv',
+      ...(name ? { category: category(name), by: { source: 'manual' as const } } : {}),
+      raw: [
+        ['Row type', '20'],
+        ['Date', date.split('-').reverse().join('.')],
+        ['Beneficiary', who],
+        ['Details', description],
+        ['Amount', (Math.abs(amount) / 100).toFixed(2).replace('.', ',')],
+        ['Currency', 'EUR'],
+        ['Debit/Credit', amount < 0 ? 'D' : 'K'],
+      ],
+      ...more,
+    }
+  })
+
+export const transactions: Transaction[] = [...build(november, 1), ...build(october, 101)]
+
+/** Only one salary came: the family spent more than it earned. */
+export const overspent = transactions.filter((x) => x.who !== 'Northwind Ltd' && x.who !== 'Riverside Works')
+
+/** Everything has its category. */
+export const sorted = transactions.map((x) =>
+  x.category ? x : { ...x, category: category(x.amount > 0 ? 'Other income' : 'Other') },
+)
+
+/** More than one page: 240 payments in one month. */
+export const many: Transaction[] = Array.from({ length: 240 }, (_, i) => ({
+  ...transactions[i % november.length],
+  id: 1000 + i,
+  date: `2026-11-${String(30 - Math.floor(i / 8)).padStart(2, '0')}`,
+}))

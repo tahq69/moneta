@@ -1,6 +1,8 @@
+import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
-import { AccountIcon, Mark, PersonMark } from '@/components/Mark'
+import { AccountIcon, CategoryMark, Mark, PersonMark } from '@/components/Mark'
 import { ACCOUNT_TYPES } from '@/lib/accounts'
+import { viewCategories } from '@/lib/categories'
 
 const meta = preview.meta({ title: 'Components/Mark', component: Mark })
 
@@ -25,6 +27,18 @@ export const Accounts = meta.story({
         <Mark key={type}>
           <AccountIcon type={type} />
         </Mark>
+      ))}
+    </div>
+  ),
+})
+
+/** A category has the colour of the one it is a part of. A question mark: it has none yet. */
+export const Categories = meta.story({
+  render: () => (
+    <div className="flex max-w-lg flex-wrap gap-3">
+      <CategoryMark />
+      {[...viewCategories(categories, 'en').values()].map((view) => (
+        <CategoryMark key={view.id} category={view} />
       ))}
     </div>
   ),
