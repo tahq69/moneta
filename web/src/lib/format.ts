@@ -71,6 +71,26 @@ export function formatDateTime(isoTime: string, language: string): string {
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(isoTime))
 }
 
+/** The day on this device of a moment in UTC: "2026-11-30". */
+export function localDay(isoTime: string): string {
+  const at = new Date(isoTime)
+  return [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}
+
+/** "today, 08:12" and "yesterday, 08:12" inside a sentence; longer ago with the date. */
+export function formatWhen(isoTime: string, today: string, language: string): string {
+  const days = Math.round((Date.parse(localDay(isoTime)) - Date.parse(today)) / 864e5)
+  if (days !== 0 && days !== -1) return formatDateTime(isoTime, language)
+  const time = new Intl.DateTimeFormat(localeFor(language), { timeStyle: 'short' }).format(new Date(isoTime))
+  return `${formatInDays(days, language)}, ${time}`
+}
+
+/** "2.4 MB" */
+export function formatSize(bytes: number, language: string): string {
+  const size = { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 } as const
+  return new Intl.NumberFormat(localeFor(language), size).format(Math.max(0.1, bytes / 1e6))
+}
+
 /** An amount as people type it into a field: no currency sign, no groups ("1234,56"). */
 export function formatAmount(cents: number, language: string): string {
   return new Intl.NumberFormat(localeFor(language), { minimumFractionDigits: 2, useGrouping: false }).format(cents / 100)

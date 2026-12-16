@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch'
 
+import { onThisPc } from '@/lib/device'
 import i18n from '@/lib/i18n'
 import { queryClient } from '@/lib/query'
 
@@ -53,7 +54,8 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
   try {
     result = await call
   } catch {
-    throw new Error(i18n.t('app.serverDown')) // the request never got an answer
+    // The request never got an answer. From a phone the reason is usually another one.
+    throw new Error(i18n.t(onThisPc() ? 'app.serverDown' : 'app.serverDownPhone'))
   }
   if (!result.response.ok) {
     throw new ApiError(result.response.status, result.error?.detail || i18n.t('app.serverDown'))

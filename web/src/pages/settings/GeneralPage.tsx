@@ -1,61 +1,104 @@
+import { FolderOpenIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
-import { useSession } from '@/api/session'
-import { useCheckForUpdate, useInstallUpdate, useUpdate } from '@/api/update'
-import { FormError } from '@/components/FormError'
+import { AboutMoneta } from '@/components/AboutMoneta'
+import { LoadFailed } from '@/components/LoadFailed'
 import { PanelSection } from '@/components/PanelSection'
-import { UpdatingDialog } from '@/components/UpdatingDialog'
+import { PhoneAccess } from '@/components/PhoneAccess'
+import { SelectField } from '@/components/SelectField'
+import { SwitchField } from '@/components/SwitchField'
+import { WhatsNewSheet } from '@/components/WhatsNewSheet'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
-import { formatDateTime } from '@/lib/format'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { Computer, Release } from '@/lib/computer'
+import { onThisPc } from '@/lib/device'
+import { LANGUAGE_NAMES, LANGUAGES } from '@/lib/i18n'
 
-export function GeneralPage() {
-  const { t, i18n } = useTranslation()
-  const version = useSession().data?.version ?? ''
-  const update = useUpdate().data
-  const check = useCheckForUpdate()
-  const install = useInstallUpdate()
-  const available = update?.available
+type Props = {
+  /** Undefined while it is being loaded. */
+  data?: { computer: Computer; releases: Release[] }
+  error?: string
+  onRetry: () => void
+  onSave: (change: Partial<Pick<Computer, 'language' | 'startWithWindows'>>) => Promise<unknown>
+  onPhone: (on: boolean) => Promise<unknown>
+  /** Opens the folder in Windows. */
+  onOpenFolder: () => void
+  onOpen: (page: string) => void
+  /** False on a phone: what belongs to the computer is left out. */
+  here?: boolean
+}
+
+// Designed in Storybook (Pages/General). Until M9 has the API, the app shows only AboutMoneta (see router.tsx).
+export function GeneralPage({ data, error, onRetry, onSave, onPhone, onOpenFolder, onOpen, here = onThisPc() }: Props) {
+  const { t } = useTranslation()
+  const [news, setNews] = useState(false)
+  const computer = data?.computer
+
+  // It moves at once; when it was not saved, it goes back and says why.
+  const [changing, setChanging] = useState<Partial<Computer>>()
+  async function save(change: Partial<Pick<Computer, 'language' | 'startWithWindows'>>) {
+    setChanging(change)
+    await onSave(change).catch((problem: Error) => toast.error(problem.message))
+    setChanging(undefined)
+  }
+  const shown = computer && { ...computer, ...changing }
 
   return (
-    <PanelSection title={t('settings.about')} description={t('app.version', { version })}>
-      {update?.enabled && (
-        <div className="flex max-w-xl flex-col items-start gap-5">
-          {available ? (
-            <section className="flex flex-col gap-2" aria-labelledby="update-title">
-              <h3 id="update-title" className="font-medium">
-                {t('update.available', { version: available.version })}
-              </h3>
-              {available.notes.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5">
-                  {available.notes.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
-              )}
-              <p className="text-muted-foreground">{t('update.safe')}</p>
-            </section>
-          ) : (
-            update.checkedAt && (
-              <p>
-                {t('update.latest')}{' '}
-                <span className="text-muted-foreground">
-                  {t('update.checkedAt', { date: formatDateTime(update.checkedAt, i18n.language) })}
-                </span>
-              </p>
-            )
-          )}
-          <FormError message={install.error?.message ?? check.error?.message} />
-          <div className="flex flex-wrap gap-2">
-            {available && <Button onClick={() => install.mutate()}>{t('update.install')}</Button>}
-            <Button variant="outline" disabled={check.isPending} onClick={() => check.mutate()}>
-              {check.isPending && <Spinner aria-hidden />}
-              {t('update.check')}
-            </Button>
+    <>
+      {/* First, because the note about a new version leads here. */}
+      <AboutMoneta onNews={data && (() => setNews(true))} />
+      <PanelSection title={t('phone.title')} description={t('phone.description')}>
+        {error ? (
+          <LoadFailed message={error} onRetry={onRetry} />
+        ) : shown ? (
+          <PhoneAccess access={shown.phone} onChange={onPhone} here={here} />
+        ) : (
+          <Loading />
+        )}
+      </PanelSection>
+      {shown && here && (
+        <PanelSection title={t('computer.title')}>
+          <div className="flex max-w-xl flex-col gap-8">
+            <SwitchField
+              label={t('computer.start')}
+              hint={t('computer.startHint')}
+              checked={shown.startWithWindows}
+              disabled={!!changing}
+              onCheckedChange={(startWithWindows) => void save({ startWithWindows })}
+            />
+            <SelectField
+              label={t('computer.language')}
+              hint={t('computer.languageHint')}
+              options={LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))}
+              value={shown.language}
+              onValueChange={(language) => void save({ language })}
+            />
+            <div className="flex flex-col items-start gap-3">
+              <div>
+                <p className="font-medium">{t('computer.data')}</p>
+                <p className="text-sm wrap-anywhere text-muted-foreground">{shown.dataFolder}</p>
+              </div>
+              <Button type="button" variant="secondary" onClick={onOpenFolder}>
+                <FolderOpenIcon aria-hidden />
+                {t('computer.openFolder')}
+              </Button>
+            </div>
           </div>
-        </div>
+        </PanelSection>
       )}
-      <UpdatingDialog open={install.isPending || install.isSuccess} started={install.isSuccess} from={version} />
-    </PanelSection>
+      <WhatsNewSheet open={news} onClose={() => setNews(false)} releases={data?.releases ?? []} onOpen={onOpen} />
+    </>
+  )
+}
+
+function Loading() {
+  const { t } = useTranslation()
+  return (
+    <div role="status" aria-label={t('app.loading')} className="flex max-w-xl items-center justify-between gap-4">
+      <Skeleton className="h-5 w-64" />
+      <Skeleton className="h-6 w-10 rounded-full" />
+    </div>
   )
 }

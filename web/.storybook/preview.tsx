@@ -66,6 +66,16 @@ export default definePreview({
     document.documentElement.toggleAttribute('data-without-light', import.meta.env.MODE === 'test')
     return installFakeApi(parameters.api as Answers, globals.language as Language, globals.theme as Theme)
   },
+  // On a phone no page may be wider than the screen: it would move sideways under the finger. Parts without a page
+  // around them have no margins in tests, so they cannot be judged.
+  afterEach({ globals, parameters }) {
+    const { scrollWidth, clientWidth } = document.documentElement
+    const phone = (globals.viewport as { value?: string } | undefined)?.value === 'phone'
+    if (!phone || parameters.layout !== 'fullscreen' || scrollWidth <= clientWidth) return
+    const wide = [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > clientWidth)
+    const names = wide.map((el) => `<${el.tagName.toLowerCase()} class="${el.getAttribute('class')}">`).join('\n')
+    throw new Error(`The page is ${scrollWidth}px wide, the screen ${clientWidth}px. Too wide:\n${names}`)
+  },
   decorators: [
     (Story, { globals, parameters }) => (
       <StoryFrame

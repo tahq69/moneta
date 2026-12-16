@@ -2,8 +2,11 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 import { createContext, useContext, useState } from 'react'
 
 import { AppLayout } from '@/components/AppLayout'
+import { WhatsNewSheet } from '@/components/WhatsNewSheet'
 import type { Account, Person } from '@/lib/accounts'
+import type { Backup, BackupFolder } from '@/lib/backups'
 import type { Category } from '@/lib/categories'
+import type { PhoneAccess, Release } from '@/lib/computer'
 import type { Attention } from '@/lib/dashboard'
 import { type InstalmentFields, partOf, type Plan, usualPart } from '@/lib/debts'
 import type { Batch, Format } from '@/lib/imports'
@@ -23,17 +26,21 @@ import { RulePage } from '@/pages/RulePage'
 import { SavingsPage } from '@/pages/SavingsPage'
 import { SchedulePage } from '@/pages/SchedulePage'
 import { SeriesPage } from '@/pages/SeriesPage'
+import { BackupsPage } from '@/pages/settings/BackupsPage'
 import { CategoriesPage } from '@/pages/settings/CategoriesPage'
+import { GeneralPage } from '@/pages/settings/GeneralPage'
 import { ImportFormatsPage } from '@/pages/settings/ImportFormatsPage'
 import { MembersPage } from '@/pages/settings/MembersPage'
 import { RulesPage } from '@/pages/settings/RulesPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 import { TransactionsPage } from '@/pages/TransactionsPage'
 
+import { releases } from './fakeComputer'
 import { type FakeDebt, TODAY } from './fakeDebts'
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
 import { type FakeSeries, olderPayments, series as someSeries } from './fakeSeries'
 import { transactions as someTransactions } from './fakeTransactions'
+import { useFakeComputer } from './useFakeComputer'
 import { useFakeDashboard } from './useFakeDashboard'
 import { useFakeDebts } from './useFakeDebts'
 import { useFakeImports } from './useFakeImports'
@@ -61,6 +68,8 @@ type Props = {
     | `/rules/new?${string}`
     | `/rules/${number}`
     | '/settings/rules'
+    | '/settings/general'
+    | '/settings/backups'
     | '/settings/categories'
     | '/settings/members'
     | '/settings/import-profiles'
@@ -77,6 +86,13 @@ type Props = {
   /** "2026-11-18": nothing after it has happened yet. */
   today?: string
   debts?: FakeDebt[]
+  backups?: Backup[]
+  folder?: BackupFolder
+  phone?: PhoneAccess
+  /** The story is seen on a phone, and not on the computer where Moneta runs. */
+  onPhone?: boolean
+  /** Moneta was updated: what this person has not seen yet. */
+  news?: Release[]
   plan?: Plan
   schedules?: Record<number, InstalmentFields[]>
   /** The data never comes. */
@@ -107,7 +123,16 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
   const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, debts: debts.debts, accounts, people, refuse })
   const series = useFakeSeries({ series: known, today, payments, debts: debts.debts, accounts, people, refuse })
   const savings = useFakeSavings({ years: lists.savings, refuse })
-  const dashboard = useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, refuse })
+  const computer = useFakeComputer({
+    today,
+    backups: lists.backups,
+    folder: lists.folder,
+    phone: lists.phone,
+    accounts,
+    transactions: payments.transactions,
+    refuse,
+  })
+  const dashboard = useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, computer, refuse })
   const refused = () => Promise.reject(new Error(refuse))
   return {
     accounts,
@@ -119,6 +144,9 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     series,
     savings,
     dashboard,
+    computer,
+    here: !lists.onPhone,
+    news: lists.news,
     loading,
     error: failed ? error : undefined,
     retry: () => setFailed(false),
@@ -141,6 +169,7 @@ const PLACES: Record<Attention['kind'], To> = {
   below: { to: '/forecast' },
   late: { to: '/recurring' },
   balance: { to: '/import' },
+  backup: { to: '/settings/backups' },
   old: { to: '/import' },
   unsorted: { to: '/transactions', search: { month: 'all', category: 'none' } },
   transfers: { to: '/transactions', search: { month: 'all' } },
@@ -154,26 +183,60 @@ const PLACES: Record<Attention['kind'], To> = {
 const placeToOpen = ({ series, debt }: Pick<ForecastEvent, 'series' | 'debt'>): To => ({ to: debt ? `/debts/${debt}` : `/recurring/${series}` })
 
 function Dashboard() {
-  const { accounts, people, payments, dashboard, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, dashboard, news, loading, error, retry } = useContext(Household)!
   const navigate = useNavigate()
+  const [fresh, setFresh] = useState(!!news)
   const open = ({ to, search }: To) => void navigate({ to: to as never, search: search as never })
   const { data } = dashboard
   return (
-    <DashboardPage
-      data={loading ? undefined : { ...data, categories: payments.categories, accounts, people }}
+    <>
+      <WhatsNewSheet open={fresh} onClose={() => setFresh(false)} releases={news ?? []} updated onOpen={(to) => open({ to })} />
+      <DashboardPage
+        data={loading ? undefined : { ...data, categories: payments.categories, accounts, people }}
+        error={error}
+        onRetry={retry}
+        onOpenAttention={(item) => open(item.kind === 'late' ? placeToOpen(item) : PLACES[item.kind])}
+        onOpenForecast={() => open({ to: '/forecast' })}
+        onOpenEvent={(event) => open(placeToOpen(event))}
+        onOpenPayments={(part) =>
+          open({ to: '/transactions', search: { month: data.month, ...(part === 'debts' ? { kind: 'debt' } : { category: part }) } })
+        }
+        onOpenRecurring={() => open({ to: '/recurring' })}
+        onOpenDebts={() => open({ to: '/debts' })}
+        onOpenSavings={() => open({ to: '/savings' })}
+        onOpenAccounts={() => open({ to: '/accounts' })}
+        onOpenImport={() => open({ to: '/import' })}
+      />
+    </>
+  )
+}
+
+function General() {
+  const { computer, here, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <GeneralPage
+      data={loading ? undefined : { computer: computer.computer, releases }}
       error={error}
       onRetry={retry}
-      onOpenAttention={(item) => open(item.kind === 'late' ? placeToOpen(item) : PLACES[item.kind])}
-      onOpenForecast={() => open({ to: '/forecast' })}
-      onOpenEvent={(event) => open(placeToOpen(event))}
-      onOpenPayments={(part) =>
-        open({ to: '/transactions', search: { month: data.month, ...(part === 'debts' ? { kind: 'debt' } : { category: part }) } })
-      }
-      onOpenRecurring={() => open({ to: '/recurring' })}
-      onOpenDebts={() => open({ to: '/debts' })}
-      onOpenSavings={() => open({ to: '/savings' })}
-      onOpenAccounts={() => open({ to: '/accounts' })}
-      onOpenImport={() => open({ to: '/import' })}
+      here={here}
+      onOpen={(to) => void navigate({ to: to as never })}
+      {...computer.general}
+    />
+  )
+}
+
+function Backups() {
+  const { computer, here, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <BackupsPage
+      data={loading ? undefined : computer.backups}
+      error={error}
+      onRetry={retry}
+      here={here}
+      onLogIn={() => void navigate({ to: '/' })}
+      {...computer.actions}
     />
   )
 }
@@ -504,6 +567,8 @@ function createPrototypeRouter(path: string) {
       createRoute({ getParentRoute: () => root, path: '/rules/new', component: RuleOne, staticData: { title: 'settings.rules' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/$id', component: RuleOne, staticData: { title: 'settings.rules' } }),
       settings.addChildren([
+        createRoute({ getParentRoute: () => settings, path: '/general', component: General }),
+        createRoute({ getParentRoute: () => settings, path: '/backups', component: Backups }),
         createRoute({ getParentRoute: () => settings, path: '/rules', component: Rules }),
         createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
         createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),

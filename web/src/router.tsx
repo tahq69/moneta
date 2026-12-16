@@ -1,10 +1,10 @@
 import { createRootRoute, createRoute, createRouter, redirect, type RouterHistory } from '@tanstack/react-router'
 
+import { AboutMoneta } from '@/components/AboutMoneta'
 import { AppLayout } from '@/components/AppLayout'
 import { SECTIONS } from '@/lib/nav'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { GeneralPage } from '@/pages/settings/GeneralPage'
 import { ProfilePage } from '@/pages/settings/ProfilePage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 
@@ -59,7 +59,7 @@ const routeTree = root.addChildren([
         throw redirect({ to: '/settings/general', replace: true })
       },
     }),
-    createRoute({ getParentRoute: () => settings, path: '/general', component: GeneralPage }),
+    createRoute({ getParentRoute: () => settings, path: '/general', component: () => <AboutMoneta /> }), // GeneralPage with M9
     settingsSection('/categories', 'categories'),
     settingsSection('/rules', 'rules'),
     settingsSection('/tags', 'tags'),

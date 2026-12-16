@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { type Account, groupOf } from '@/lib/accounts'
+import { trouble } from '@/lib/backups'
 import { type Attention, byWeight, type DashboardData } from '@/lib/dashboard'
 import { addDays, balancesOf, daysBetween, type Forecast, type ForecastEvent, shortAccounts } from '@/lib/forecast'
 import { isOpen } from '@/lib/recurring'
@@ -8,6 +9,7 @@ import { savingsAccounts, sumsOf } from '@/lib/savings'
 import { moveMonth, type TransferTarget } from '@/lib/transactions'
 
 import { olderDebtPayments } from './fakeDebts'
+import type { useFakeComputer } from './useFakeComputer'
 import type { useFakeDebts } from './useFakeDebts'
 import type { useFakeImports } from './useFakeImports'
 import type { useFakeRules } from './useFakeRules'
@@ -24,6 +26,7 @@ type Options = {
   savings: ReturnType<typeof useFakeSavings>
   imports: ReturnType<typeof useFakeImports>
   rules: ReturnType<typeof useFakeRules>
+  computer: ReturnType<typeof useFakeComputer>
   /** Saving is refused with this message. */
   refuse?: string
 }
@@ -33,7 +36,7 @@ const OLD = 14 // days without a new payment
 const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 
 /** What the other lists mean for the days ahead, and what needs people. Stands in for the server. */
-export function useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, refuse }: Options) {
+export function useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, computer, refuse }: Options) {
   const [left, setLeft] = useState<number[]>([]) // accounts that people left out
   const all = [...payments.transactions, ...payments.older, ...olderDebtPayments].toSorted((a, b) => b.date.localeCompare(a.date))
 
@@ -102,11 +105,13 @@ export function useFakeDashboard({ today, accounts, payments, debts, series, sav
     for (const { account, balance } of checked) {
       if (balance && balance.statement !== balance.moneta) items.push({ kind: 'balance', account, difference: balance.statement - balance.moneta })
     }
+    const problem = trouble(computer.backups.backups, computer.backups.folder, today)
+    if (problem) items.push({ kind: 'backup', problem })
     const last = all[0]?.date
     if (last && daysBetween(last, today) > OLD) items.push({ kind: 'old', since: last })
     for (const { reference, lender } of debts.overview.unknown) items.push({ kind: 'loan', reference, lender })
     const changed = (kind: 'price' | 'stopped') => series.series.filter((s) => s.change?.kind === kind).length
-    const counts: [Exclude<Attention['kind'], 'below' | 'late' | 'balance' | 'old' | 'loan'>, number][] = [
+    const counts: [Exclude<Attention['kind'], 'below' | 'late' | 'balance' | 'backup' | 'old' | 'loan'>, number][] = [
       ['unsorted', whole.summary.unsorted],
       ['transfers', whole.checks.length],
       ['price', changed('price')],

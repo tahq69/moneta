@@ -26,3 +26,14 @@ export const WrongPassword = meta.story({
     await canvas.findByRole('alert')
   },
 })
+
+/** After a few wrong ones people wait: nobody at home can guess a password. */
+export const TooManyTries = meta.story({
+  parameters: { api: { 'POST /api/session': fails('Too many wrong passwords. Wait a minute and try again.', 429) } },
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByLabelText('Username'), 'anna')
+    await userEvent.type(canvas.getByLabelText('Password'), 'not my password')
+    await userEvent.click(canvas.getByRole('button', { name: 'Log in' }))
+    await canvas.findByText(/^Too many wrong passwords/)
+  },
+})

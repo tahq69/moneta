@@ -9,6 +9,7 @@ import {
   type LucideIcon,
   PiggyBankIcon,
   ScaleIcon,
+  ShieldAlertIcon,
   SparklesIcon,
   TagIcon,
   TrendingDownIcon,
@@ -29,6 +30,7 @@ const ICONS: Record<Exclude<Attention['kind'], 'unsorted' | 'transfers'>, Lucide
   below: TrendingDownIcon,
   late: ClockAlertIcon,
   balance: ScaleIcon,
+  backup: ShieldAlertIcon,
   old: HistoryIcon,
   loan: FileQuestionMarkIcon,
   price: TagIcon,
@@ -37,8 +39,8 @@ const ICONS: Record<Exclude<Attention['kind'], 'unsorted' | 'transfers'>, Lucide
   recurring: SparklesIcon,
   rules: WandSparklesIcon,
 }
-/** Money that is missing. The others can wait. */
-const URGENT = new Set<Attention['kind']>(['below', 'late', 'balance'])
+/** Money that is missing, or may be lost. The others can wait. */
+const URGENT = new Set<Attention['kind']>(['below', 'late', 'balance', 'backup'])
 
 type Props = {
   /** The most important first. */
@@ -75,6 +77,8 @@ export function AttentionList({ items, today, accountOf, onOpen }: Props) {
           t('attention.balance', { account: accountOf(item.account) }),
           t('attention.balanceHint', { amount: money(item.difference) }),
         ]
+      case 'backup':
+        return [t(`backups.problems.${item.problem}`), t(`attention.backup`)]
       case 'old':
         return [t('attention.old', { date: formatDate(item.since, i18n.language) }), t('attention.oldHint')]
       case 'unsorted':

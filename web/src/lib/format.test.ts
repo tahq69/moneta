@@ -3,6 +3,8 @@ import {
   formatDate,
   formatDateTime,
   formatShortDay,
+  formatSize,
+  formatWhen,
   formatDay,
   formatInDays,
   formatMoney,
@@ -69,6 +71,22 @@ describe('formatDateTime', () => {
     const local = new Date(2026, 2, 5, 14, 30).toISOString()
     expect(formatDateTime(local, 'en')).toBe('5 Mar 2026, 14:30')
   })
+})
+
+describe('formatWhen', () => {
+  const at = (day: number) => new Date(2026, 10, day, 8, 12).toISOString()
+
+  it('names today and yesterday, and dates the rest', () => {
+    expect(formatWhen(at(30), '2026-11-30', 'en')).toBe('today, 08:12')
+    expect(formatWhen(at(29), '2026-11-30', 'lv')).toBe('vakar, 08:12')
+    expect(formatWhen(at(28), '2026-11-30', 'en')).toBe('28 Nov 2026, 08:12')
+  })
+})
+
+it('writes the size of a file', () => {
+  expect(plain(formatSize(2_430_000, 'en'))).toBe('2.4 MB')
+  expect(plain(formatSize(2_430_000, 'lv'))).toBe('2,4 MB')
+  expect(plain(formatSize(900, 'en'))).toBe('0.1 MB')
 })
 
 describe('formatPeriod', () => {

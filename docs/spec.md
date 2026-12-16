@@ -427,7 +427,7 @@ theme: light/dark/system). Switching the language takes effect at once and is sa
   payments of the month.
 - A press on a part shows only its payments in "Coming up", and the page takes its colour.
 - **Needs your attention**, the most important first: accounts that are or will be below zero, payments that did not
-  come, imports whose closing balance did not reconcile, banks that need a new confirmation or could not be read (§8.5,
+  come, imports whose closing balance did not reconcile, backups that are missing or too old (§6.11), banks that need a new confirmation or could not be read (§8.5,
   M13), no new payment for 14 days, uncategorized rows, possible transfers
   waiting for confirmation, unknown loan references, price changes ("2 recurring payments have a new price") and ended
   series (§7.6), reallocation suggestions (§7.4), recurring-series suggestions, rule suggestions (§7.10). One line each,
@@ -594,11 +594,20 @@ Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
 - Members: list users and persons; add a user (username, display name, password); add a person
   without a login.
 - Profile: display name, password change, language, theme.
-- Backups: list snapshots, create now, download, restore from a list or an uploaded file
-  (a pre-restore copy is made first). **New**: choose the backup folder (e.g. Documents or a
-  OneDrive folder), "Open data folder", and the app version with "Check for updates" (§9.4).
-- **New**: Settings → General: language default, phone access on the home network (§9.3),
-  start with Windows.
+- Backups: list snapshots, create now, download, delete, restore from a list or an uploaded file
+  (a pre-restore copy is made first).
+
+**New**:
+
+- Backups begin with when the last one was made, and whether something is wrong: none for more than 3 days, or the folder
+  cannot be reached. Until it is back, new ones go to Moneta's own folder.
+- Where they are kept: OneDrive, a USB stick or another disk, Documents, Moneta's own folder, or any folder chosen in the
+  window of Windows. The backups that exist are copied there. A hint when they are only on this computer.
+- Before restoring: what is in the backup beside what is there now (newest payment, payments, accounts), how many payments
+  would be missing, and a warning when it is the budget of another household. Afterwards everybody logs in again.
+- Settings → General: the version with "Check for updates" and "What is new" (§9.4); phone access (§9.3); on the computer
+  also start with Windows, the language for new members and the login page, and the data folder with "Open the folder".
+- On a phone, what belongs to the computer is left out: the switch of phone access, folders, start with Windows.
 - **New** (M13): Settings → Bank connections (§8.5).
 
 ### 6.12 Forecast view
@@ -1177,6 +1186,9 @@ appears. A daily background job makes the automatic backup.
 **Phone access** (off by default). Switching it on in the tray or in Settings makes the server
 listen on the home network too, and shows the address to type on the phone (and a QR code).
 Windows asks once to allow the app through the firewall. Phones always need the login.
+Settings tell people beforehand that Windows will ask, show the steps on the phone, and say what is in the way: no
+network, a network that Windows calls public, or a firewall that lets nobody in. It can be turned off only on the PC.
+Repeated wrong passwords have to wait.
 Never listen on the network without the user's choice, and never offer remote access.
 
 **Native window** (idea). If a browser tab does not feel like an app, a WebView2 window can be
@@ -1210,8 +1222,8 @@ bank-keys\                                   keys of the bank connections, encry
   the first-run wizard.
 
 **Backups** (**Keep** the v1 behaviour): `VACUUM INTO` (a consistent copy even while the app
-runs), validation by opening the copy, rotation (e.g. keep 14 daily, 8 weekly, all manual and
-pre-update ones for 90 days), restore with a pre-restore copy and then migrations.
+runs), validation by opening the copy, rotation (14 daily, 8 weekly, those before an update or a
+restore for 90 days, manual ones until people delete them), restore with a pre-restore copy and then migrations.
 
 **Updates**:
 
@@ -1639,7 +1651,7 @@ start + events add up to the last day's balance. Rule suggestions: 3 rows set by
 - Start with Windows.
 - (optional) The update wizard, level 1 or 2 (§9.4); levels 3–4 when a release needs them.
 - Code signing, if chosen (§9.5).
-- Performance check with several years of rows; phone-width review of every screen.
+- Performance check with several years of rows; phone-width review of every screen (done in Storybook; a check keeps it).
 
 **Done when** the app survives a backup, a restore on another PC, and a day of use from a phone
 on the home Wi-Fi.

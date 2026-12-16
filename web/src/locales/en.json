@@ -5,7 +5,8 @@
     "version": "Version {{version}}",
     "loading": "Loading…",
     "serverDown": "Cannot reach Moneta. Start it again from the Start menu, then try again.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "serverDownPhone": "Cannot reach Moneta. Is the computer on, and is your phone on the Wi-Fi at home?"
   },
   "nav": {
     "label": "Main menu",
@@ -1398,7 +1399,8 @@
     "savingsHint": "Two transfers may be one move",
     "rules_one": "{{count}} rule would save you work",
     "rules_other": "{{count}} rules would save you work",
-    "rulesHint": "You choose the same again and again"
+    "rulesHint": "You choose the same again and again",
+    "backup": "See what to do, so that your budget stays safe"
   },
   "forecast": {
     "title": "Look ahead",
@@ -1429,5 +1431,119 @@
     "left": "{{amount}} left",
     "empty": "Moneta does not know yet what is coming",
     "onlyKnown": "Only recurring payments and debts are in it. Food, fuel and everything else you will buy is not."
+  },
+  "backups": {
+    "description": "Copies of your whole budget. Moneta makes one every day by itself.",
+    "last": "Last backup",
+    "none": "There is none yet",
+    "create": "Make a backup now",
+    "created": "The backup is ready.",
+    "fromFile": "Restore from a file",
+    "where": "Where they are kept",
+    "change": "Choose another folder",
+    "moved": "Backups are kept there from now on.",
+    "onlyHere": "They are only on this computer",
+    "onlyHereHint": "If it breaks or gets lost, they are gone too. A folder in OneDrive or on a USB stick is safer.",
+    "notOnPhone": "You can choose another folder on the computer where Moneta runs.",
+    "list": "Your backups",
+    "kept": "One for each of the last 14 days, and one a week for 8 weeks before. The ones you make yourself stay until you delete them.",
+    "reasons": {
+      "auto": "By itself",
+      "manual": "Made by you",
+      "pre-update": "Before an update",
+      "pre-restore": "Before another backup was restored"
+    },
+    "problems": {
+      "folder": "The folder for backups cannot be reached",
+      "folderHint": "Is the USB stick in, or OneDrive on? Until then Moneta keeps new backups in its own folder on this computer.",
+      "late": "There is no new backup",
+      "lateHint": "Make one now. If it does not work, choose another folder: this disk may be full."
+    },
+    "one": "Backup",
+    "looking": "Looking what is in it…",
+    "inIt": "In the backup",
+    "now": "Now",
+    "newest": "Newest payment",
+    "payments": "Payments",
+    "accounts": "Accounts",
+    "missing_one": "{{count}} payment is not in the backup. You can import it again later.",
+    "missing_other": "{{count}} payments are not in the backup. You can import them again later.",
+    "otherHousehold": "This is the budget of “{{name}}”",
+    "otherHouseholdHint": "It would take the place of yours.",
+    "restore": "Restore this backup",
+    "restoreTitle": "Bring this backup back?",
+    "restoreText": "Your budget will be as it was then. What you did in Moneta after that goes away. Before it, Moneta makes a backup of how it is now, so you can change your mind.",
+    "restoring": "Bringing your budget back…",
+    "restoringHint": "Please do not turn off the computer. It takes less than a minute.",
+    "restored": "Log in with the username and password that you had when the backup was made.",
+    "download": "Download",
+    "delete": "Delete",
+    "deleted": "The backup was deleted.",
+    "deleteTitle": "Delete this backup?",
+    "deleteText": "Your budget stays as it is. Only this copy goes away, for good.",
+    "folder": "Folder for backups",
+    "folderLabel": "Where should Moneta keep them?",
+    "folderHint": "The backups you have are copied there too. Anybody who can open the folder can read your budget.",
+    "folders": {
+      "app": "Moneta's own folder",
+      "appHint": "Only on this computer",
+      "documents": "Documents",
+      "documentsHint": "Only on this computer",
+      "onedrive": "OneDrive",
+      "onedriveHint": "On this computer and on the internet, in your account",
+      "drive": "USB stick or another disk",
+      "driveHint": "While it is connected",
+      "other": "Another folder",
+      "otherHint": "Chosen by you"
+    },
+    "pick": "Look for another folder",
+    "picking": "Choose it in the window that Windows has just opened."
+  },
+  "computer": {
+    "title": "This computer",
+    "start": "Start Moneta with Windows",
+    "startHint": "It waits next to the clock, makes its backups, and is ready for your phone.",
+    "language": "Language for everybody new",
+    "languageHint": "Also of the login page. Each person can choose another one for themselves.",
+    "data": "Your budget is in this folder",
+    "openFolder": "Open the folder"
+  },
+  "phone": {
+    "title": "Moneta on your phone",
+    "description": "See your budget and sort payments on the sofa. It works at home, on your own Wi-Fi.",
+    "switch": "Phones at home can open Moneta",
+    "switchHint": "Everybody still logs in. Nobody can get in from the internet.",
+    "asking": "Windows may ask if Moneta can use the network. Press “Allow”.",
+    "code": "The address of Moneta, for the camera of your phone",
+    "steps": {
+      "wifi": "Connect your phone to the same Wi-Fi as this computer.",
+      "scan": "Point its camera at the code and open the address.",
+      "login": "Log in as you do here. Add the page to your home screen to find it again."
+    },
+    "type": "Or type this address on the phone:",
+    "help": "The phone does not open it?",
+    "checks": {
+      "sameWifi": "The phone must be on the same Wi-Fi, not on mobile data and not on the network for guests.",
+      "awake": "This computer must be on and not asleep, and Moneta must be running.",
+      "firewall": "If you pressed “Cancel” when Windows asked, turn this off and on again and press “Allow”.",
+      "router": "The address can change after the router was restarted. Then scan the code again."
+    },
+    "problems": {
+      "offline": "This computer is not connected to a network",
+      "offlineHint": "Connect it to your Wi-Fi. The code for your phone will appear here.",
+      "public": "Windows thinks that this is a public network",
+      "publicHint": "Then it lets no phone in. If you are at home, open the settings of your Wi-Fi in Windows and choose “Private network”.",
+      "blocked": "Windows does not let phones in",
+      "blockedHint": "Turn this off and on again. When Windows asks, press “Allow”."
+    },
+    "onPhone": "You are on your phone now",
+    "onPhoneHint": "It works while the computer is on and you are at home. You can turn it off on the computer."
+  },
+  "news": {
+    "title": "What is new",
+    "open": "What is new",
+    "updated": "Moneta is now {{version}}",
+    "show": "Show me",
+    "seen": "Got it"
   }
 }

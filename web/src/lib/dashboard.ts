@@ -13,6 +13,8 @@ export type Attention =
   | { kind: 'late'; name: string; date: string; series?: number; debt?: number }
   /** After an import the balance is not the one of the bank. */
   | { kind: 'balance'; account: number; difference: number }
+  /** There is no new backup, or their folder is not there. */
+  | { kind: 'backup'; problem: 'folder' | 'late' }
   /** The newest payment is from long ago: the numbers on the page are old. */
   | { kind: 'old'; since: string }
   | { kind: 'unsorted'; count: number }
@@ -35,6 +37,7 @@ const ORDER: Attention['kind'][] = [
   'below',
   'late',
   'balance',
+  'backup',
   'old',
   'unsorted',
   'transfers',

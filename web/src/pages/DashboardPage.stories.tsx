@@ -1,5 +1,6 @@
-import { expect, screen, waitFor } from 'storybook/test'
+import { expect, screen, waitFor, within } from 'storybook/test'
 
+import { folders, releases } from '#.storybook/fakeComputer'
 import { accounts } from '#.storybook/fakeHousehold'
 import { MID_MONTH, series } from '#.storybook/fakeSeries'
 import preview from '#.storybook/preview'
@@ -110,6 +111,26 @@ export const NothingImported = meta.story({
   },
 })
 export const NothingImportedOnPhone = meta.story({ args: NothingImported.input.args, globals: onPhone })
+
+/** The first time after an update. "Show me" opens the page of what is new. */
+export const AfterAnUpdate = meta.story({
+  args: { news: releases.slice(0, 1) },
+  play: async ({ canvas, userEvent }) => {
+    const sheet = within(await screen.findByRole('dialog', { name: 'Moneta is now 0.3.0' }))
+    await userEvent.click(sheet.getByRole('button', { name: 'Got it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await canvas.findByText('Free until payday')
+  },
+})
+
+/** The USB stick is in a drawer. */
+export const NoBackups = meta.story({
+  args: { folder: { ...folders[1], missing: true } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^The folder for backups cannot be reached/ }))
+    await canvas.findByRole('heading', { name: 'Where they are kept' })
+  },
+})
 
 export const Loading = meta.story({ args: { loading: true } })
 export const Failed = meta.story({

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@/lib/i18n'
 import { SESSION_KEY } from '@/api/client'
 import { queryClient } from '@/lib/query'
-import { GeneralPage } from '@/pages/settings/GeneralPage'
+import { AboutMoneta } from '@/components/AboutMoneta'
 
 type Answers = Record<string, () => Response>
 
@@ -16,7 +16,7 @@ function show(answers: Answers) {
   queryClient.setQueryData(SESSION_KEY, { setupRequired: false, version: '1.0.0' })
   render(
     <QueryClientProvider client={queryClient}>
-      <GeneralPage />
+      <AboutMoneta />
     </QueryClientProvider>,
   )
 }

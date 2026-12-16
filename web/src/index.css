@@ -17,6 +17,8 @@
     --color-series-3: var(--series-3);
     --color-series-2: var(--series-2);
     --color-series-1: var(--series-1);
+    --color-code: var(--code);
+    --color-code-surface: var(--code-surface);
     --color-chart-5: var(--series-5);
     --color-chart-4: var(--series-4);
     --color-chart-3: var(--series-3);
@@ -107,6 +109,9 @@
     --series-savings: var(--lagoon-700);
     --series-none: var(--ink-500);
     --series-rest: var(--ink-300);
+    /* Cameras read dark on light only, so a code looks the same in both themes. */
+    --code: var(--ink-950);
+    --code-surface: var(--ink-0);
     --radius: 1rem;
 }
 

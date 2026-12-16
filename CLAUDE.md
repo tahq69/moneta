@@ -158,6 +158,8 @@ needs them; don't make empty ones.
 - Router: TanStack Router, routes in code in `src/router.tsx`; `staticData.title` is the i18n key
   of the header title. `App.tsx` shows the first run or the login instead of the router.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
+- What belongs to the computer (folders, phone access, start with Windows) is shown only there: `onThisPc()` (`@/lib/device`),
+  passed to pages as `here`.
 - Forms: `TextField`, `MoneyField` (cents), `PercentField` (rates), `DateField` (never `<input type="date">`), `SelectField` (short
   lists), `SwitchField`, `FileField`, `SourceField` (a file or pasted text), `AccountField` (the other side of a
   transfer), `DebtField`, `SeriesField` (a recurring payment), `RadioGrid` (pictures, colours), `RadioList` (choices that need more than a name),
@@ -174,14 +176,15 @@ needs them; don't make empty ones.
   `BalanceChart` with `DebtYears` as its table. Recurring payments: `DueCalendar` (a month), `PeriodDots` (how regular),
   `AmountChart` (how much each time; the list beside it is its table). `MoneyRing` is the ring of the dashboard and, as
   `MonthSummary`, of a month. The days ahead: `ForecastChart` with the `ForecastRow`s beside it as its table
-  (`@/lib/forecast` works out balances by day). Something new that needs people is a kind of `Attention`
-  (`@/lib/dashboard`), shown by `AttentionList`. "in 3 days" is `formatInDays`. The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
+  (`@/lib/forecast` works out balances by day). An address for the camera is a `QrCode`. Something new that needs people is a kind of `Attention`
+  (`@/lib/dashboard`), shown by `AttentionList`. "in 3 days" is `formatInDays`, "today, 08:12" is `formatWhen`, "2.4 MB" is `formatSize`. The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
   the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
   `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts`, the savings of `fakeSavings.ts`, the debts of `fakeDebts.ts` (with a simple payoff plan) and the recurring payments of
   `fakeSeries.ts` (with older payments, ids from 5001). `today` of `PrototypeStory` is the last day that has happened.
   `fakeTransfers.ts` joins and frees the two sides of a transfer. `useFakeDashboard.ts` works out the days ahead and what
-  needs people from all of them.
+  needs people from all of them. `useFakeComputer.ts` (`fakeComputer.ts`) has the backups, the phone access and the releases;
+  `onPhone` of `PrototypeStory` is a person on a phone at home.
   Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,
   error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.
@@ -192,6 +195,7 @@ needs them; don't make empty ones.
   - Stories that call the API or open dialogs get `docs: { story: { inline: false, height } }`.
   - Every story is also a test: it must render, pass its `play` and have no accessibility problems,
     in light and dark. One story file: `pnpm --dir web exec vitest run src/pages/LoginPage.stories.tsx`.
+  - In a phone story with `layout: 'fullscreen'` nothing may be wider than the screen (`afterEach` in `preview.tsx`).
   - Stories run with reduced motion in tests. Give every animation a `prefers-reduced-motion` answer, so people who
     turned animations off, and the tests, see the result at once.
   - Data is invented, like everywhere (see Privacy).

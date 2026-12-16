@@ -5,7 +5,8 @@
     "version": "Versija {{version}}",
     "loading": "Ielādē…",
     "serverDown": "Nav savienojuma ar Moneta. Palaidiet to vēlreiz no sākuma izvēlnes un mēģiniet vēlreiz.",
-    "tryAgain": "Mēģināt vēlreiz"
+    "tryAgain": "Mēģināt vēlreiz",
+    "serverDownPhone": "Nevar sasniegt Moneta. Vai dators ir ieslēgts un tālrunis ir mājas Wi-Fi tīklā?"
   },
   "nav": {
     "label": "Galvenā izvēlne",
@@ -1452,7 +1453,8 @@
     "rules_zero": "Kārtulas, kas ietaupītu darbu: {{count}}",
     "rules_one": "Kārtulas, kas ietaupītu darbu: {{count}}",
     "rules_other": "Kārtulas, kas ietaupītu darbu: {{count}}",
-    "rulesHint": "Jūs atkal un atkal izvēlaties to pašu"
+    "rulesHint": "Jūs atkal un atkal izvēlaties to pašu",
+    "backup": "Apskatiet, ko darīt, lai budžets būtu drošībā"
   },
   "forecast": {
     "title": "Skats uz priekšu",
@@ -1484,5 +1486,120 @@
     "left": "paliek {{amount}}",
     "empty": "Moneta vēl nezina, kas gaidāms",
     "onlyKnown": "Šeit ir tikai regulārie maksājumi un parādi. Pārtika, degviela un citi pirkumi nav ieskaitīti."
+  },
+  "backups": {
+    "description": "Visa jūsu budžeta kopijas. Moneta katru dienu pati izveido vienu.",
+    "last": "Pēdējā rezerves kopija",
+    "none": "Vēl nav nevienas",
+    "create": "Izveidot kopiju tagad",
+    "created": "Rezerves kopija ir gatava.",
+    "fromFile": "Atjaunot no faila",
+    "where": "Kur tās glabājas",
+    "change": "Izvēlēties citu mapi",
+    "moved": "Turpmāk rezerves kopijas glabāsies tur.",
+    "onlyHere": "Tās ir tikai šajā datorā",
+    "onlyHereHint": "Ja tas sabojājas vai pazūd, pazūd arī kopijas. Drošāka ir mape OneDrive vai USB zibatmiņā.",
+    "notOnPhone": "Citu mapi var izvēlēties datorā, kurā darbojas Moneta.",
+    "list": "Jūsu rezerves kopijas",
+    "kept": "Pa vienai par katru no pēdējām 14 dienām un pa vienai nedēļā par 8 nedēļām pirms tam. Jūsu pašu izveidotās paliek, līdz tās izdzēsīsiet.",
+    "reasons": {
+      "auto": "Automātiski",
+      "manual": "Izveidojāt jūs",
+      "pre-update": "Pirms atjaunināšanas",
+      "pre-restore": "Pirms citas kopijas atjaunošanas"
+    },
+    "problems": {
+      "folder": "Rezerves kopiju mape nav pieejama",
+      "folderHint": "Vai USB zibatmiņa ir pievienota un OneDrive ieslēgts? Līdz tam Moneta glabā jaunās kopijas savā mapē šajā datorā.",
+      "late": "Nav jaunas rezerves kopijas",
+      "lateHint": "Izveidojiet to tagad. Ja neizdodas, izvēlieties citu mapi: iespējams, disks ir pilns."
+    },
+    "one": "Rezerves kopija",
+    "looking": "Skatāmies, kas tajā ir…",
+    "inIt": "Kopijā",
+    "now": "Tagad",
+    "newest": "Jaunākais maksājums",
+    "payments": "Maksājumi",
+    "accounts": "Konti",
+    "missing_zero": "{{count}} maksājumu kopijā nav. Vēlāk tos var importēt vēlreiz.",
+    "missing_one": "{{count}} maksājuma kopijā nav. Vēlāk to var importēt vēlreiz.",
+    "missing_other": "{{count}} maksājumu kopijā nav. Vēlāk tos var importēt vēlreiz.",
+    "otherHousehold": "Šis ir “{{name}}” budžets",
+    "otherHouseholdHint": "Tas aizstātu jūsējo.",
+    "restore": "Atjaunot šo kopiju",
+    "restoreTitle": "Atjaunot šo rezerves kopiju?",
+    "restoreText": "Budžets būs tāds, kāds tas bija toreiz. Tas, ko Moneta darījāt pēc tam, pazudīs. Pirms tam Moneta izveidos pašreizējā stāvokļa kopiju, lai jūs varētu pārdomāt.",
+    "restoring": "Atjaunojam jūsu budžetu…",
+    "restoringHint": "Lūdzu, neizslēdziet datoru. Tas aizņems mazāk par minūti.",
+    "restored": "Ielogojieties ar lietotājvārdu un paroli, kas jums bija, kad kopija tika izveidota.",
+    "download": "Lejupielādēt",
+    "delete": "Dzēst",
+    "deleted": "Rezerves kopija ir izdzēsta.",
+    "deleteTitle": "Dzēst šo rezerves kopiju?",
+    "deleteText": "Jūsu budžets paliks, kāds tas ir. Neatgriezeniski pazudīs tikai šī kopija.",
+    "folder": "Rezerves kopiju mape",
+    "folderLabel": "Kur Moneta tās glabāt?",
+    "folderHint": "Arī esošās kopijas tiks turp pārkopētas. Ikviens, kas var atvērt mapi, var lasīt jūsu budžetu.",
+    "folders": {
+      "app": "Moneta mape",
+      "appHint": "Tikai šajā datorā",
+      "documents": "Dokumenti",
+      "documentsHint": "Tikai šajā datorā",
+      "onedrive": "OneDrive",
+      "onedriveHint": "Šajā datorā un internetā, jūsu kontā",
+      "drive": "USB zibatmiņa vai cits disks",
+      "driveHint": "Kamēr tas ir pievienots",
+      "other": "Cita mape",
+      "otherHint": "Jūsu izvēlēta"
+    },
+    "pick": "Meklēt citu mapi",
+    "picking": "Izvēlieties to logā, ko Windows tikko atvēra."
+  },
+  "computer": {
+    "title": "Šis dators",
+    "start": "Palaist Moneta kopā ar Windows",
+    "startHint": "Tā gaida blakus pulkstenim, veido rezerves kopijas un ir gatava jūsu tālrunim.",
+    "language": "Valoda visiem jaunajiem",
+    "languageHint": "Arī ielogošanās lapai. Katrs var sev izvēlēties citu.",
+    "data": "Jūsu budžets ir šajā mapē",
+    "openFolder": "Atvērt mapi"
+  },
+  "phone": {
+    "title": "Moneta tālrunī",
+    "description": "Skatiet budžetu un kārtojiet maksājumus uz dīvāna. Tas darbojas mājās, jūsu Wi-Fi tīklā.",
+    "switch": "Tālruņi mājās var atvērt Moneta",
+    "switchHint": "Katrs joprojām ielogojas. No interneta neviens netiek klāt.",
+    "asking": "Windows var pajautāt, vai Moneta drīkst izmantot tīklu. Nospiediet “Atļaut”.",
+    "code": "Moneta adrese jūsu tālruņa kamerai",
+    "steps": {
+      "wifi": "Pievienojiet tālruni tam pašam Wi-Fi, kurā ir šis dators.",
+      "scan": "Pavērsiet kameru pret kodu un atveriet adresi.",
+      "login": "Ielogojieties tāpat kā šeit. Pievienojiet lapu sākuma ekrānam, lai to atkal atrastu."
+    },
+    "type": "Vai ierakstiet tālrunī šo adresi:",
+    "help": "Tālrunis to neatver?",
+    "checks": {
+      "sameWifi": "Tālrunim jābūt tajā pašā Wi-Fi tīklā, nevis mobilajos datos vai viesu tīklā.",
+      "awake": "Šim datoram jābūt ieslēgtam, ne miega režīmā, un Moneta jādarbojas.",
+      "firewall": "Ja, kad Windows jautāja, nospiedāt “Atcelt”, izslēdziet un ieslēdziet šo vēlreiz un nospiediet “Atļaut”.",
+      "router": "Pēc maršrutētāja pārstartēšanas adrese var mainīties. Tad noskenējiet kodu vēlreiz."
+    },
+    "problems": {
+      "offline": "Šis dators nav pievienots tīklam",
+      "offlineHint": "Pievienojiet to savam Wi-Fi. Kods tālrunim parādīsies šeit.",
+      "public": "Windows uzskata, ka šis ir publisks tīkls",
+      "publicHint": "Tad tas nelaiž iekšā nevienu tālruni. Ja esat mājās, atveriet Windows Wi-Fi iestatījumus un izvēlieties “Privāts tīkls”.",
+      "blocked": "Windows nelaiž tālruņus iekšā",
+      "blockedHint": "Izslēdziet un ieslēdziet šo vēlreiz. Kad Windows jautā, nospiediet “Atļaut”."
+    },
+    "onPhone": "Jūs tagad esat tālrunī",
+    "onPhoneHint": "Tas darbojas, kamēr dators ir ieslēgts un esat mājās. Izslēgt to var datorā."
+  },
+  "news": {
+    "title": "Kas jauns",
+    "open": "Kas jauns",
+    "updated": "Moneta tagad ir {{version}}",
+    "show": "Parādīt",
+    "seen": "Skaidrs"
   }
 }

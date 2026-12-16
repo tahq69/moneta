@@ -15,10 +15,11 @@ then build the functions behind them. Done: Storybook with everything that exist
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
 makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
-plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one) and M8 (dashboard,
-the days ahead, suggestions of rules). They take their data as props and are not in the app yet: their
+plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one), M8 (dashboard,
+the days ahead, suggestions of rules) and M9 (backups, phone access, "What is new"). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the screens of M9 (backups, phone access), then the later pages.
+the functions behind the pages, beginning with M1; or the screens of the later pages (M11 tags, M12 tax refund, M13 bank
+connection).
 
 ## Milestones
 
@@ -35,7 +36,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M6 | Debts | L | ◐ |
 | M7 | Recurring series | M | ◐ |
 | M8 | Dashboard and forecast | M | ◐ |
-| M9 | Backups, phone access, polish | M | ☐ |
+| M9 | Backups, phone access, polish | M | ◐ |
 | M10 | (optional) Move data from v1 | M | ☐ |
 | M11 | Tags | M | ☐ |
 | M12 | Tax refund report | M | ☐ |
@@ -169,6 +170,22 @@ and later install v0.0.2 over it without losing anything.
 - [ ] API: the shapes the screens expect are in `web/src/lib/dashboard.ts`, `forecast.ts` and `rules.ts`
 - [ ] Connect the screens (`DashboardPage` replaces the first page of the app, `/forecast` is new), e2e
 
+### M9 Backups, phone access, polish (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Backups (is the budget safe, where the backups are, look into one before
+  it is restored), Pages/General (about, phone access with its code, this computer), "What is new" after an update and for
+  all versions, a line about backups in "Needs your attention", Pages/Login after too many wrong passwords
+- [x] Every page at phone width in the three languages: nothing moves sideways. A check in `.storybook/preview.tsx` keeps it so
+- [ ] Daily backup, rotation, backup folder (with the window of Windows to choose one), what is in a backup without restoring it
+- [ ] Restore from the list and from a file, also in the first-run wizard
+- [ ] Limit repeated wrong passwords, then listen on the home network; find the address and what is in the way (no network,
+  public network, firewall); "Phone access" in the tray
+- [ ] Start with Windows, language for new members
+- [ ] Release notes with links to pages (`internal/whatsnew`)
+- [ ] API: the shapes the screens expect are in `web/src/lib/backups.ts` and `computer.ts`
+- [ ] Connect the screens (`GeneralPage` replaces `AboutMoneta` in `router.tsx`), e2e
+- [ ] Performance check with several years of rows; a day of use from a real phone
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -271,6 +288,14 @@ the owner's confirmation.
 | 2026-12-16 | Without a payday the largest income is it; without any income the end of the month is the line (assumed, confirm later) | Same as §7.7 |
 | 2026-12-16 | What people pay on top of their debts by the plan is not in the forecast (assumed, confirm later) | It is a wish, not a bill: it is paid from what is free |
 | 2026-12-16 | Suggestions of rules stand above the list of rules, three at a time. "Make the rule" opens the page of a new rule with everything filled in; "No" has an undo (assumed, confirm later) | Nothing changes before people see what would |
+| 2026-12-16 | Backups begin with one answer: is the budget safe? It is not when the last backup is older than 3 days or the folder is missing. That is also a line in "Needs your attention" (assumed, confirm later) | Nobody opens this page to check it |
+| 2026-12-16 | When the backup folder is missing, new backups go to Moneta's own folder until it is back (assumed, confirm later) | A USB stick is often not connected |
+| 2026-12-16 | Places for backups have names: OneDrive, USB stick or another disk, Documents, Moneta's own folder. Any other one is chosen in the window of Windows. The backups people have are copied to the new place (assumed, confirm later) | Paths say nothing to most people |
+| 2026-12-16 | Kept: 14 daily, 8 weekly, those before an update or a restore for 90 days, own ones until they are deleted (spec §9.4 said 90 days for own ones too; assumed, confirm later) | What people made themselves must not disappear |
+| 2026-12-16 | Before a backup is restored people see what is in it beside what is there now, how many payments would be missing, and whether it is the budget of another household. Afterwards everybody logs in again (assumed, confirm later) | It replaces everything, users too |
+| 2026-12-16 | Phone access, folders and start with Windows can be changed only on the computer (assumed, confirm later) | A phone would lock itself out, and folders are there |
+| 2026-12-16 | The code for the camera is dark on light in both themes; made in the browser with `uqr` | Many cameras read nothing else; no service sees the address |
+| 2026-12-16 | "What is new": levels 1 and 2 of spec §9.4, in a sheet on the dashboard after an update and from Settings → General (assumed, confirm later) | The steps that ask something wait for a release that needs them |
 | 2026-12-16 | A bank connection is planned as the last, optional milestone (M13, spec §8.5): each person uses their own free access to Enable Banking. It starts only after they confirm in writing that this is allowed (spec §12 question 19) | Owner decision, after a trial in which Swedbank and Revolut matched their statements ([open-banking.md](open-banking.md) §9) |
 | 2026-12-16 | Bank connection: the browser comes back through a small page on GitHub Pages; copying the address is the backup | Owner decision. Enable Banking accepts only `https://` addresses, and a certificate of our own would show a security warning |
 | 2026-12-16 | Bank connection: one automatic update a day, which can be switched off; only the first reading has a preview; undoing an update pauses the automatic ones of that account | Owner decision. Without the pause the payments would be back the next day |
