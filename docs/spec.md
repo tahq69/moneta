@@ -279,7 +279,8 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
   the other leg of a transfer, the debt, the series, and **provenance**: "Category set by rule
   «Rimi → Groceries» · open rule", or "Set by hand · let rules decide again".
 - **Ellipsis menu** on each row (where the list is wide enough; the row detail has the same actions):
-  - Categorize… (opens the wizard with the category action)
+  - Make a rule from it… (opens the wizard with the category action), or "Open the rule" when a rule chose its category
+  - Let the rules decide (when its category was chosen by hand)
   - Transfer to my own account…
   - Debt payment (principal)…
   - Debt interest payment…
@@ -294,25 +295,19 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
   what was spent by category, and the same as a list. Choosing a category there filters the payments and
   gives the page its colour; a category with others inside opens them. The other filters do not change it.
 - Without a month in the address the page shows the newest month that has payments.
-- Choosing a category in a row saves at once; the message offers "Undo".
+- Choosing a category in a row saves at once, also the first one; the message offers "Undo" and nothing else (§5.3).
 - "Needs attention" filter: uncategorized, unmatched transfer-looking rows, unknown loan
   references.
 
 ### 5.3 When the wizard opens
 
-**New.** Owner's request: when a row has **no category** and the user assigns one, the app opens
-the **rule wizard page** with that category chosen and conditions prefilled from the row, so that
-every new merchant becomes a rule on the spot.
+**New.** Only when the user asks for it (owner decision, 2026-12-16):
 
-(Interpretation: "assigning *no category*" was read as "assigning a category to a row that has
-none". See §12 if something else was meant.)
-
-To keep quick fixes quick:
-
-- A row that already has a category: picking another category in the cell changes it directly,
-  then shows a toast with "Make it a rule", which opens the wizard, and "Undo".
-- The wizard always has a **"Only this transaction"** button that saves without a rule.
-- A preference (idea): "Open the rule wizard when categorizing an uncategorized row: on / off".
+- **Choosing a category never opens the wizard** and never offers a rule, whether the row had a category or not. It
+  changes that row by hand (locked), and the toast has "Undo".
+- **"Make a rule from it"** in the "…" menu of a row opens the wizard, with the conditions prefilled from the row and
+  its category, if it has one. Where a row has no room for the menu (phones), the same action is in the row detail.
+- The wizard has a **"Only this transaction"** button that saves without a rule, as long as that would change the row.
 
 The other menu items (transfer, debt principal, debt interest, savings, recurring) always open
 the wizard with their action chosen.
@@ -378,7 +373,7 @@ there is more than one, so from M5 on.
 - **Create rule and apply**: saves the rule (name auto-generated, e.g. "Rimi → Groceries",
   editable), applies it to all matching unlocked rows (all history, not just 1000), and returns
   to the list with a toast "Rule created, 37 transactions updated · Undo".
-- **Only this transaction**: changes this row by hand (locked), no rule.
+- **Only this transaction**: changes this row by hand (locked), no rule. Not shown when the row has that result already.
 - (idea) **Rule for future imports only**: saves the rule without changing existing rows.
 
 The same wizard is used from Settings → Rules for "new rule" and "edit rule", starting at step 1
@@ -852,8 +847,8 @@ spending; debt interest is spending.
 
 ### 7.10 Rule suggestions
 
-**New** (from v1's planned work). The wizard (§5.3) already turns most new merchants into rules.
-Suggestions catch what is left: rows that were classified with "Only this transaction".
+**New** (from v1's planned work). Rules are made only when people ask for one (§5.3), so many rows
+are classified by hand. Suggestions find the patterns among them.
 
 - Group rows set **by hand** by a normalized pattern (counterparty; for transfers and debts the
   longest digit-free chunk of the description). Suggest a rule when at least 3 rows share the same
@@ -862,8 +857,7 @@ Suggestions catch what is left: rows that were classified with "Only this transa
 - Also suggest from uncategorized rows that share a counterparty with categorized ones.
 - Each suggestion shows the pattern, the result, how many rows set by hand support it, and how
   many unlocked rows it would change now.
-- Where it shows: a toast after the third manual change ("You set 'Rimi' → Groceries 3 times.
-  Create a rule?"), Settings → Rules → Suggestions, and "Needs attention".
+- Where it shows: Settings → Rules → Suggestions, and "Needs attention". Not while people choose categories (§5.3).
 - "Create" opens the wizard prefilled (so the user sees the preview); "Dismiss" stores
   `(pattern, result)` in a dismissals table so it is never offered again.
 
@@ -1458,8 +1452,8 @@ new bank's CSV can be mapped in the UI.
 - **Rule packs** (§7.1): pack files, the first-run wizard step, Settings → Rules → "Add rule
   pack", new pack versions offered in "Needs attention", `seed_key` so deleted rules stay deleted.
 - Preview endpoint over the last 1000 rows; apply endpoint.
-- The wizard page (§5.4) with the **category** action; opening it when an uncategorized row gets
-  a category (§5.3).
+- The wizard page (§5.4) with the **category** action; opening it from the "…" menu and the detail of a
+  row (§5.3).
 - Settings → Rules: list with counts, reorder, enable, edit through the wizard, delete with a
   choice, "Apply all rules" with a preview.
 - Rule ↔ transaction links in both directions.
@@ -1578,11 +1572,9 @@ the screen.
 
 ## 12. Open questions
 
-1. **"Assigning no category" (point 2).** The spec reads this as "assigning a category to an
-   uncategorized row opens the rule wizard". Did you instead mean a "No category" entry in the
-   picker that opens the wizard, or something else?
-2. **Wizard everywhere?** Should picking a category for an *already categorized* row also open
-   the wizard, or only offer it in a toast (current proposal)?
+1. **"Assigning no category" (point 2)**: *answered 2026-12-16.* Choosing a category never opens the rule
+   wizard; it is opened from the "…" menu (§5.3).
+2. **Wizard everywhere?** *Answered 2026-12-16.* No, and the toast does not offer it either (§5.3).
 3. **Persons without logins** (children) as account owners: wanted, or are owners only the two
    adults plus "shared"?
 4. **Order in the display name.** "Anna Swedbank Checking" in all languages, or "Swedbank

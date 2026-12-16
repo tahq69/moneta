@@ -264,7 +264,7 @@
     "rules": {
       "title": "Vai Moneta lai šķiro maksājumus jūsu vietā?",
       "text": "Šīs kārtulas pazīst daudzus veikalus un pakalpojumus. Tās var jebkurā laikā mainīt vai dzēst.",
-      "none": "Jūs sākat bez kārtulām. Moneta tās iemācīsies no jums, maksājumu pēc maksājuma."
+      "none": "Jūs sākat bez kārtulām. Savu kārtulu var izveidot no jebkura maksājuma, bet gatavās pievienot vēlāk iestatījumos."
     }
   },
   "imports": {
@@ -523,7 +523,6 @@
     "more": "Vēl par “{{name}}”",
     "openRule": "Atvērt kārtulu",
     "makeRule": "Izveidot no tā kārtulu",
-    "makeRuleShort": "Izveidot kārtulu",
     "release": "Lai izlemj kārtulas",
     "releasedNone": "{{name}}: neviena kārtula neatbilst, tāpēc kategorijas vairs nav.",
     "addNote": "Pievienot piezīmi",
@@ -640,7 +639,6 @@
     "description": "Kā Moneta izvēlas kategorijas jūsu vietā.",
     "new": "Jauna kārtula",
     "newText": "Maksājumi, kas tai atbilst, paši nonāk savā kategorijā.",
-    "fromTitle": "Darīt tā katru reizi?",
     "changeTitle": "Mainīt kārtulu",
     "changeText": "Kad saglabāsiet, mainīsies arī tās maksājumi.",
     "which": "Maksājumi, kas atbilst visam šim",
@@ -772,7 +770,7 @@
     "orderHint": "Ja maksājumam atbilst vairākas kārtulas, izlemj pirmā. Velciet kārtulu, lai mainītu tās vietu.",
     "orderFixed": "Lai mainītu secību, parādiet visas kārtulas.",
     "empty": "Kārtulu vēl nav",
-    "emptyHint": "Izvēlieties maksājumam kategoriju, un Moneta piedāvās darīt tā katru reizi. Vai sāciet ar gatavajām kārtulām: tās pazīst daudzus veikalus un pakalpojumus.",
+    "emptyHint": "Atveriet maksājumu un izveidojiet no tā kārtulu: līdzīgos maksājumus Moneta sakārtos pati. Vai sāciet ar gatavajām kārtulām: tās pazīst daudzus veikalus un pakalpojumus.",
     "packs": "Gatavās kārtulas",
     "packsHint": "Tās pazīst daudzus veikalus un pakalpojumus. Pēc pievienošanas varat tās mainīt vai dzēst.",
     "packOpen": "Rādīt “{{name}}” kārtulas",

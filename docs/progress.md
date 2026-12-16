@@ -163,9 +163,8 @@ the owner's confirmation.
 | 2026-12-15 | A category has one of the eight colours; one inside another takes the colour of its parent. The family can change it (assumed, confirm later) | The light, the ring and the pictures need the same colour everywhere |
 | 2026-12-15 | The kind (spending or income) of a category is chosen once, when it is made (assumed, confirm later) | Changing it would turn past months around |
 | 2026-12-15 | A category with others inside cannot be deleted until they are moved or deleted; one that is used asks where its payments and rules go (assumed, confirm later) | Nothing disappears by surprise |
-| 2026-12-15 | Choosing a category saves at once, and the message offers "Undo" (assumed, confirm later). A payment that had none opens the page of a rule instead, see below | Two presses per payment on a phone |
+| 2026-12-15 | Choosing a category saves at once, and the message offers "Undo" | Two presses per payment on a phone |
 | 2026-12-15 | Until M5 and M6 the filter by kind has only money in and money out. Choosing many rows at once stays an idea (§5.2) | There is nothing behind them yet |
-| 2026-12-15 | The first category of a payment opens the page of a rule, with "Only this payment" beside "Create the rule"; changing a category that is there saves at once, and its message offers "Make it a rule" and "Undo" (assumed, confirm later: the spec's reading of the owner's request, §5.3) | Every new shop becomes a rule, quick fixes stay quick |
 | 2026-12-15 | Words of the payment are buttons: press them to say what the rule looks for. Several words in one condition mean "any of them"; all conditions together must fit (assumed, confirm later) | No separate "or" groups to explain; series (M7) can still have them in the data |
 | 2026-12-15 | A rule is called by what it does ("Corner Shop → Groceries") until somebody types a name (assumed, confirm later) | One field less, and the name follows the language and the words |
 | 2026-12-15 | The check before saving has a group "No longer fit" when a rule is made narrower: its payments go to the other rules or lose their category (assumed, confirm later) | Otherwise payments would change without being shown |
@@ -174,10 +173,11 @@ the owner's confirmation.
 | 2026-12-15 | Deleting a rule that sorted payments offers two ways in one dialog: keep their categories or clear them | Spec §6.6 |
 | 2026-12-15 | The "…" menu of a row is only where the list is wide enough; on phones and small windows a press on the payment opens its sheet with the same actions (assumed, confirm later) | No room, and small targets next to each other |
 | 2026-12-15 | Dragging uses dnd-kit (`SortableList`): mouse, touch and keyboard, with spoken messages in three languages | The order of rules decides, so everybody must be able to change it |
+| 2026-12-16 | Choosing a category never opens the page of a rule and does not offer one, also not for a payment that had none. "Make a rule from it" is in the "…" menu of a row, and in the payment itself, where phones have it (spec §12 questions 1 and 2) | Owner decision, after trying it in Storybook |
 
 ## Open questions still waiting for the owner
 
-Spec §12 questions 1–16 and 18 are still open. When the owner answers one, move it to Decisions.
+Spec §12 questions 3–16 and 18 are still open. When the owner answers one, move it to Decisions.
 
 The Latvian and Russian texts (UI, server messages, installer questions, release notes) were written
 by the agent and need a native reader's check. The standard Latvian texts of the installer are the

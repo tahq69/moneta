@@ -132,7 +132,7 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
     )
   }
 
-  const title = t(rule ? 'rules.changeTitle' : payment ? 'rules.fromTitle' : 'rules.new')
+  const title = t(rule ? 'rules.changeTitle' : 'rules.new')
   const text = payment ? (
     <>
       <span className="wrap-anywhere">{payee}</span>
@@ -199,7 +199,8 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
           {pending === 'save' && <Spinner aria-hidden />}
           {t(rule ? 'common.save' : 'rules.create')}
         </Button>
-        {payment && category !== undefined && (
+        {/* Nothing to do when it has this category already. */}
+        {payment && category !== undefined && category !== payment.category && (
           <Button
             type="button"
             variant="secondary"

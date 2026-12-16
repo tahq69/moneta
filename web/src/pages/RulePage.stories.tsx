@@ -18,7 +18,7 @@ const meta = preview.meta({
 
 const onPhone = { viewport: { value: 'phone' } }
 
-/** A payment without a category got one: Moneta offers to do the same every time, and shows what that means. */
+/** "Make a rule from it": the words of the payment are there to press, and the panel shows what the rule changes. */
 export const FromPayment = meta.story({
   play: async ({ canvas }) => {
     await canvas.findByText('2 payments will go to “Cafes and restaurants”')
@@ -30,13 +30,13 @@ export const FromPayment = meta.story({
 export const FromPaymentOnPhone = meta.story({
   globals: onPhone,
   play: async ({ canvas }) => {
-    await canvas.findByRole('heading', { name: 'Do the same every time?' })
+    await canvas.findByRole('heading', { name: 'New rule' })
   },
 })
 export const CheckOnPhone = meta.story({
   globals: onPhone,
   play: async ({ canvas, userEvent }) => {
-    await canvas.findByRole('heading', { name: 'Do the same every time?' })
+    await canvas.findByRole('heading', { name: 'New rule' })
     await userEvent.click(canvas.getByRole('button', { name: 'Continue' }))
     await canvas.findByRole('heading', { name: '2 payments will go to “Cafes and restaurants”' })
   },
@@ -53,7 +53,7 @@ export const Create = meta.story({
   },
 })
 
-/** Not everything is worth a rule. */
+/** The category was chosen here, but a rule is not worth it. */
 export const OnlyThisPayment = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Only this payment' }))

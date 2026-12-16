@@ -262,7 +262,7 @@
     "rules": {
       "title": "Should Moneta sort payments for you?",
       "text": "These rules know many shops and services. You can change or delete them any time.",
-      "none": "You start without rules. Moneta learns them from you, payment by payment."
+      "none": "You start without rules. You can make your own from any payment, or add ready-made ones later in Settings."
     }
   },
   "imports": {
@@ -511,7 +511,6 @@
     "more": "More for “{{name}}”",
     "openRule": "Open the rule",
     "makeRule": "Make a rule from it",
-    "makeRuleShort": "Make it a rule",
     "release": "Let the rules decide",
     "releasedNone": "{{name}}: no rule fits, so it has no category now.",
     "addNote": "Add a note",
@@ -626,7 +625,6 @@
     "description": "How Moneta chooses categories for you.",
     "new": "New rule",
     "newText": "Payments that fit it get their category by themselves.",
-    "fromTitle": "Do the same every time?",
     "changeTitle": "Change the rule",
     "changeText": "Its payments follow when you save.",
     "which": "Payments that fit all of this",
@@ -750,7 +748,7 @@
     "orderHint": "When several rules fit a payment, the first one decides. Drag a rule to change its place.",
     "orderFixed": "To change the order, show all rules.",
     "empty": "No rules yet",
-    "emptyHint": "Choose a category for a payment, and Moneta offers to do the same every time. Or start with the ready-made rules: they know many shops and services.",
+    "emptyHint": "Open a payment and make a rule from it: Moneta will sort others like it for you. Or start with the ready-made rules: they know many shops and services.",
     "packs": "Ready-made rules",
     "packsHint": "They know many shops and services. After adding, they are yours to change or delete.",
     "packOpen": "Show the rules of “{{name}}”",

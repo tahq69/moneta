@@ -68,7 +68,7 @@ type Actions = {
   onChoose: (transaction: Transaction, category?: number) => Promise<unknown>
   onSave: (transaction: Transaction, fields: TransactionFields) => Promise<unknown>
   onOpenImport: () => void
-  /** Opens the page that makes a rule from this payment, with its category chosen. */
+  /** Opens the page that makes a rule from this payment. Only when people ask for it: choosing a category never does. */
   onMakeRule: (transaction: Transaction) => void
   onOpenRule: TransactionActions['onOpenRule']
   /** Rules may sort the payment again. Answers with the category it has now. */
@@ -122,30 +122,16 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
   async function choose(transaction: Transaction, category?: number) {
     const before = transaction.category
     if (before === category) return
-    // The first choice for a payment is the moment to make a rule of it.
-    if (before === undefined) return onMakeRule({ ...transaction, category })
-    await put(transaction, category)
-  }
-
-  async function put(transaction: Transaction, category?: number) {
-    const before = transaction.category
     const name = nameOf(transaction)
     try {
       await onChoose(transaction, category)
-      const undo = () => void put({ ...transaction, category }, before)
+      const undo = () => void choose({ ...transaction, category }, before)
       toast.success(
         category === undefined
           ? t('transactions.cleared', { name })
           : t('transactions.chosen', { name, category: views.get(category)?.path }),
         // One message at a time: people go through many payments in a row.
-        {
-          id: 'category',
-          action: { label: t('common.undo'), onClick: undo },
-          cancel: category !== undefined && {
-            label: t('transactions.makeRuleShort'),
-            onClick: () => onMakeRule({ ...transaction, category }),
-          },
-        },
+        { id: 'category', action: { label: t('common.undo'), onClick: undo } },
       )
     } catch (problem) {
       toast.error((problem as Error).message)
@@ -164,7 +150,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           category === undefined
             ? t('transactions.releasedNone', { name })
             : t('transactions.chosen', { name, category: views.get(category)?.path }),
-          { id: 'category', action: { label: t('common.undo'), onClick: () => void put({ ...transaction, category }, transaction.category) } },
+          { id: 'category', action: { label: t('common.undo'), onClick: () => void choose({ ...transaction, category }, transaction.category) } },
         )
       } catch (problem) {
         toast.error((problem as Error).message)

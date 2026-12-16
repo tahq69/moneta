@@ -36,14 +36,13 @@ export const WithoutCategoryOnPhone = meta.story({
   },
 })
 
-/** The first category of a payment is the moment to make a rule (see Pages/Rule). Only this payment is fine too. */
+/** Two presses per payment: choosing a category saves it, and the message can take it back. */
 export const ChooseAndUndo = meta.story({
   args: { path: '/transactions?category=none' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: /category of “Old Town Bistro”/ }))
     await userEvent.type(await screen.findByRole('combobox', { name: 'Search categories' }), 'restaur')
     await userEvent.click(await screen.findByRole('option', { name: 'Cafes and restaurants' }))
-    await userEvent.click(await canvas.findByRole('button', { name: 'Only this payment' }))
     await screen.findByText('Old Town Bistro: Cafes and restaurants')
     await canvas.findByRole('button', { name: 'Laura' })
     await waitFor(() => expect(canvas.queryByRole('button', { name: 'Old Town Bistro' })).not.toBeInTheDocument())
@@ -52,15 +51,34 @@ export const ChooseAndUndo = meta.story({
   },
 })
 
-/** Another category for a payment that has one changes at once, and the message offers the rule. */
+/** Another category for a payment that has one is the same. */
 export const ChangeCategory = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: /category of “Cinema Riverside”/ }))
     await userEvent.click((await screen.findAllByRole('option', { name: 'Gifts' }))[0])
     await screen.findByText('Cinema Riverside: Gifts')
     await screen.findByRole('button', { name: 'Undo' })
-    await userEvent.click(await screen.findByRole('button', { name: 'Make it a rule' }))
-    await canvas.findByRole('heading', { name: 'Do the same every time?' })
+    await canvas.findByRole('button', { name: /^Gifts.*“Cinema Riverside”/ })
+  },
+})
+
+/** A rule is made only when people ask for it, in the "…" of a payment. The page is in Pages/Rule. */
+export const MakeRule = meta.story({
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Old Town Bistro”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Make a rule from it' }))
+    await canvas.findByRole('heading', { name: 'New rule' })
+    await canvas.findByRole('button', { name: 'Bistro' })
+  },
+})
+/** Phones have no room for the "…": the payment itself has the same actions. */
+export const MakeRuleOnPhone = meta.story({
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Old Town Bistro' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Make a rule from it' }))
+    await canvas.findByRole('heading', { name: 'New rule' })
   },
 })
 
@@ -101,8 +119,6 @@ export const ChooseOnPhone = meta.story({
     const sheet = within(await screen.findByRole('dialog', { name: 'Choose a category' }))
     await sheet.findByText('Laura · €35.00')
     await userEvent.click((await sheet.findAllByRole('option', { name: 'Other income' }))[0])
-    await userEvent.click(await canvas.findByRole('button', { name: 'Continue' }))
-    await userEvent.click(await canvas.findByRole('button', { name: 'Only this payment' }))
     await screen.findByText('Laura: Other income')
     await canvas.findByRole('button', { name: 'Old Town Bistro' })
     await waitFor(() => expect(canvas.queryByRole('button', { name: 'Laura' })).not.toBeInTheDocument())
