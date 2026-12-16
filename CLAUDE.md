@@ -158,8 +158,9 @@ needs them; don't make empty ones.
 - Router: TanStack Router, routes in code in `src/router.tsx`; `staticData.title` is the i18n key
   of the header title. `App.tsx` shows the first run or the login instead of the router.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
-- Forms: `TextField`, `MoneyField` (cents), `SelectField` (short lists), `SwitchField`, `FileField`, `AccountField` (the
-  other side of a transfer), `RadioGrid` (pictures, colours), `RadioList` (choices that need more than a name),
+- Forms: `TextField`, `MoneyField` (cents), `PercentField` (rates), `DateField` (never `<input type="date">`), `SelectField` (short
+  lists), `SwitchField`, `FileField`, `SourceField` (a file or pasted text), `AccountField` (the other side of a
+  transfer), `DebtField`, `RadioGrid` (pictures, colours), `RadioList` (choices that need more than a name),
   `SearchField`, `FormError`, `SubmitButton`. Creating and changing a thing happens in a `FormSheet` with a `SheetForm`; `ConfirmDialog` asks before deleting. Lists are made of `ListRow` (a long one in a
   `LongList`). Names of accounts come only from `@/lib/accounts`, names and colours of categories from `useCategories`
   (`@/lib/categories`). Something to know about what is shown is a `Message`; a problem with a form is a `FormError`.
@@ -168,9 +169,11 @@ needs them; don't make empty ones.
   `reducedMotion()` (`@/lib/motion`).
 - Pages with the numbers on the light and one `Panel` beside them use `Columns`. Steps that follow each other in one
   place: `usePages` with `StepTitle`, `GrowingPanel` and `Slide` (see `ImportPage`, `WizardFrame`).
+- What a table in a file means: `ColumnMapper` (shared), `StatementMapper` on top of it for statements. Debts over time:
+  `BalanceChart` with `DebtYears` as its table. An answer that is asked again while people type: `useAnswer`.
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
   the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
-  `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts` and the savings of `fakeSavings.ts`.
+  `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts`, the savings of `fakeSavings.ts` and the debts of `fakeDebts.ts` (with a simple payoff plan).
   `fakeTransfers.ts` joins and frees the two sides of a transfer.
   Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,

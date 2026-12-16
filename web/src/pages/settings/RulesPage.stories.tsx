@@ -28,9 +28,9 @@ export const ChangeOrder = meta.story({
     const handle = await canvas.findByRole('button', { name: 'Move “Fuel Stop → Fuel”' })
     handle.focus()
     await userEvent.keyboard(' ')
-    await screen.findByText(/is taken. It is number 2 of 12/)
+    await screen.findByText(/is taken. It is number 2 of 15/)
     await userEvent.keyboard('{ArrowUp}')
-    await screen.findByText(/is now number 1 of 12/)
+    await screen.findByText(/is now number 1 of 15/)
     await userEvent.keyboard(' ')
     await waitFor(() => expect(order()[0]).toMatch(/^Fuel Stop/))
   },
@@ -164,5 +164,14 @@ export const Transfers = meta.story({
     await expect(canvas.getAllByRole('button', { name: /^(?!Move).*→/ })).toHaveLength(2)
     await userEvent.click(canvas.getByRole('button', { name: /^To savings, car/ }))
     await screen.findByText('Are transfers, the other account is')
+  },
+})
+
+/** Rules that find the payments of debts. */
+export const Debts = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Debts' }))
+    await canvas.findByRole('button', { name: /^Harbour Leasing → Car leasing/ })
+    await waitFor(() => expect(canvas.queryByRole('button', { name: /^Corner Shop/ })).not.toBeInTheDocument())
   },
 })

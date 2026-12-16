@@ -11,7 +11,7 @@ const meta = preview.meta({
   title: 'Components/TransactionMenu',
   component: TransactionMenu,
   parameters: { a11y: openMenu, docs: { story: { inline: false, height: '260px' } } },
-  args: { ...of('Cinema Riverside'), onOpen: fn(), onMakeRule: fn(), onOpenRule: fn(), onRelease: fn(), onTransfer: fn(), onNotTransfer: fn() },
+  args: { ...of('Cinema Riverside'), onOpen: fn(), onMakeRule: fn(), onOpenRule: fn(), onRelease: fn(), onTransfer: fn(), onNotTransfer: fn(), onDebt: fn(), onNotDebt: fn() },
 })
 
 export const ChosenByHand = meta.story({
@@ -34,7 +34,17 @@ export const WithoutCategory = meta.story({
   args: of('Old Town Bistro'),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'More for “Old Town Bistro”' }))
-    await expect(await screen.findAllByRole('menuitem')).toHaveLength(3)
+    await expect(await screen.findAllByRole('menuitem')).toHaveLength(4)
+  },
+})
+
+export const Debt = meta.story({
+  args: of('Harbour Leasing'),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'More for “Harbour Leasing”' }))
+    await screen.findByRole('menuitem', { name: 'Change the debt' })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'It does not pay a debt' }))
+    await waitFor(() => expect(args.onNotDebt).toHaveBeenCalledOnce())
   },
 })
 

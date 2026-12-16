@@ -7,28 +7,33 @@ import { SwitchField } from '@/components/SwitchField'
 import { TogglePill } from '@/components/TogglePill'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { CategoryView } from '@/lib/categories'
+import { partOf } from '@/lib/debts'
 import { formatDate, formatMoney } from '@/lib/format'
-import { type Extras, groupOf, type Match, type Preview } from '@/lib/rules'
+import { type Extras, groupOf, type Match, type Preview, type ResultKind, type Wording } from '@/lib/rules'
 import type { Transaction } from '@/lib/transactions'
 
-const GROUPS = ['change', 'lost', 'same', 'manual', 'other'] as const
+const GROUPS = ['change', 'unknown', 'lost', 'same', 'manual', 'other'] as const
 const STEP = 50
 
 type Props = {
   preview: Preview
   categories: Map<number, CategoryView>
-  /** The rule makes transfers, so each payment says what is on its other side. */
-  transfer?: boolean
+  /** What the rule gives. */
+  kind?: ResultKind
   /** The name of the account on the other side of a payment that is a transfer now. */
   otherOf: (transaction: Transaction) => string | undefined
+  debtOf: Wording['debtOf']
   extras: Extras
   onExtras: (extras: Extras) => void
 }
 
+const LOST = { category: 'rules.lostHint', transfer: 'rules.lostTransferHint', debt: 'rules.lostDebtHint' } as const
+
 const toggle = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
 
 /** The payments that fit a rule, before it is saved: which ones change, which do not, and why. */
-export function RulePreview({ preview: { checked, matches }, categories, transfer, otherOf, extras, onExtras }: Props) {
+export function RulePreview({ preview, kind = 'category', extras, onExtras, ...names }: Props) {
+  const { checked, matches } = preview
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<Match['group']>()
   const groups = GROUPS.map((group) => ({ group, list: matches.filter((m) => m.group === group) })).filter(
@@ -50,8 +55,7 @@ export function RulePreview({ preview: { checked, matches }, categories, transfe
     <Line
       key={match.transaction.id}
       match={match}
-      categories={categories}
-      otherOf={otherOf}
+      {...names}
       changes={groupOf(match, extras) === 'change'}
       ticked={!extras.except.includes(match.transaction.id)}
       onTick={() => onExtras({ ...extras, except: toggle(extras.except, match.transaction.id) })}
@@ -72,7 +76,8 @@ export function RulePreview({ preview: { checked, matches }, categories, transfe
         </div>
       )}
       {left > 0 && <Message title={t('rules.leftOut', { count: left })}>{t('rules.leftOutHint')}</Message>}
-      {shown.group === 'lost' && <p className="text-muted-foreground">{t(transfer ? 'rules.lostTransferHint' : 'rules.lostHint')}</p>}
+      {shown.group === 'lost' && <p className="text-muted-foreground">{t(LOST[kind])}</p>}
+      {shown.group === 'unknown' && <p className="text-pretty text-muted-foreground">{t('rules.unknownHint')}</p>}
       {shown.group === 'manual' && (
         <SwitchField
           label={t('rules.changeManual')}
@@ -108,7 +113,7 @@ export function RulePreview({ preview: { checked, matches }, categories, transfe
   )
 }
 
-type LineProps = Pick<Props, 'categories' | 'otherOf'> & {
+type LineProps = Pick<Props, 'categories' | 'otherOf' | 'debtOf'> & {
   match: Match
   /** Saving changes it, unless it is unticked. */
   changes: boolean
@@ -116,13 +121,15 @@ type LineProps = Pick<Props, 'categories' | 'otherOf'> & {
   onTick: () => void
 }
 
-function Line({ match: { transaction, group, side }, categories, otherOf, changes, ticked, onTick }: LineProps) {
+function Line({ match, categories, otherOf, debtOf, changes, ticked, onTick }: LineProps) {
+  const { transaction, group, side, debt } = match
   const { t, i18n } = useTranslation()
   const id = useId()
   const { who, description, date, amount, category } = transaction
   const there = group !== 'same' && group !== 'lost'
   const account = there ? otherOf(transaction) : undefined
   const now = there && category !== undefined ? categories.get(category)?.path : undefined
+  const money = (cents: number) => formatMoney(cents, i18n.language)
   const details = [formatDate(date, i18n.language), who && description].filter(Boolean).join(' · ')
   const content = (
     <>
@@ -139,6 +146,19 @@ function Line({ match: { transaction, group, side }, categories, otherOf, change
               : t(`transfers.sides.${side}`)}
           </span>
         )}
+        {debt && (
+          <span className="block text-sm text-muted-foreground">
+            {debtOf(debt.id)}:{' '}
+            {partOf({ amount, debt }) === 'both'
+              ? t('debts.split', { principal: money(Math.abs(amount) - debt.interest), interest: money(debt.interest) })
+              : t(`debts.parts.${partOf({ amount, debt })}`)}
+          </span>
+        )}
+        {there && transaction.debt && (
+          <span className="block text-sm">
+            {t(changes ? 'rules.wasDebt' : 'rules.staysDebt', { debt: debtOf(transaction.debt.id) })}
+          </span>
+        )}
         {account && (
           <span className="block text-sm">{t(changes ? 'rules.wasTransfer' : 'rules.staysTransfer', { account })}</span>
         )}
@@ -146,7 +166,7 @@ function Line({ match: { transaction, group, side }, categories, otherOf, change
       </span>
       <span className={`shrink-0 self-start tabular-nums ${amount > 0 ? 'text-positive' : ''}`}>
         {amount > 0 && '+'}
-        {formatMoney(amount, i18n.language)}
+        {money(amount)}
       </span>
     </>
   )

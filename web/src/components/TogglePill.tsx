@@ -23,8 +23,11 @@ export function TogglePill({ pressed, onClick, quiet, lang, className, children 
 
   function press(e: MouseEvent<HTMLButtonElement>) {
     const box = e.currentTarget.getBoundingClientRect()
-    // A key has no point: then it starts in the middle.
-    setPoint(e.detail ? `${e.clientX - box.left}px ${e.clientY - box.top}px` : '50% 50%')
+    const x = e.clientX - box.left
+    const y = e.clientY - box.top
+    // Keys and screen readers have no point on the pill: then it starts in the middle.
+    const inside = e.detail > 0 && x >= 0 && y >= 0 && x <= box.width && y <= box.height
+    setPoint(inside ? `${x}px ${y}px` : '50% 50%')
     onClick()
   }
 

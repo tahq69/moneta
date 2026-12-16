@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next'
 
+import type { DebtPart, DebtTarget } from '@/lib/debts'
 import { formatMoney } from '@/lib/format'
-import type { Transaction, TransferTarget } from '@/lib/transactions'
+import type { DebtLink, Transaction, TransferTarget } from '@/lib/transactions'
 
 // What the pages of rules show (docs/spec.md §5.3, §5.4, §6.6, §7.1). The pages get these as props; when the
 // API of M4 exists, its generated types replace the ones here. The server finds the payments that fit.
@@ -25,8 +26,14 @@ export type Condition =
   /** Cents without a sign. "about" is up to 10% more or less; only "between" has a second one. */
   | { kind: 'amount'; fit: (typeof AMOUNTS)[number]; amount: number; to?: number }
 
-/** What happens with the payments that fit: they get a category, or they are transfers. Never both. */
-export type Result = { category?: number; transfer?: TransferTarget }
+/** What happens with the payments that fit: they get a category, or are transfers, or pay a debt. Only one of them. */
+export type Result = { category?: number; transfer?: TransferTarget; debt?: DebtResult }
+/** Which debt the payments pay, and what is in them. */
+export type DebtResult = { to: DebtTarget; part: DebtPart }
+
+export type ResultKind = keyof Result
+export const kindOf = ({ debt, transfer }: Result): ResultKind =>
+  debt ? 'debt' : transfer === undefined ? 'category' : 'transfer'
 
 /** What people decide about a rule. All conditions must fit. */
 export type RuleDraft = Result & {
@@ -52,12 +59,15 @@ export type Match = {
   /**
    * change: gets the category. same: has it already. manual: has another one, chosen by hand.
    * other: a rule that comes first decides. lost: the rule sorted it, and does not fit it any more.
+   * unknown: the rule goes by the contract number, and no debt has the one of this payment.
    */
-  group: 'change' | 'same' | 'manual' | 'other' | 'lost'
+  group: 'change' | 'same' | 'manual' | 'other' | 'lost' | 'unknown'
   /** The rule that decides now, for "other". */
   rule?: { id: number; name: string }
   /** For a rule about transfers: the payment on the other side. "added": Moneta adds it, "waiting": it may come. */
   side?: Transaction | 'added' | 'waiting'
+  /** For a rule about debts: which one, and how much of the payment is interest. */
+  debt?: DebtLink
 }
 
 export type Preview = {
@@ -98,8 +108,9 @@ export type PackRule = {
   /** Never changes, so a rule that was deleted is not offered as a new one. */
   key: string
   conditions: Condition[]
-  /** Undefined: the household deleted that category. */
+  /** Undefined: the household deleted that category, or the rule is about debts. */
   category?: number
+  debt?: DebtResult
   /** had: the household has it. gone: it had it and deleted it. */
   state?: 'had' | 'gone'
 }
@@ -114,13 +125,15 @@ export type Pack = {
 }
 
 /** The ready-made rules that were chosen, as "pack/key", with the category each one gives. */
-export type Picks = Record<string, number | undefined>
+export type Picks = Record<string, number | 'debt' | undefined>
 export const pickKey = (pack: Pack, rule: PackRule) => `${pack.id}/${rule.key}`
+
+export const givenBy = (rule: PackRule) => (rule.debt ? ('debt' as const) : rule.category)
 
 /** All rules of these packs that the household does not have and did not delete. */
 export const pickAll = (packs: Pack[]): Picks =>
   Object.fromEntries(
-    packs.flatMap((pack) => pack.rules.filter((r) => !r.state).map((r) => [pickKey(pack, r), r.category])),
+    packs.flatMap((pack) => pack.rules.filter((r) => !r.state).map((r) => [pickKey(pack, r), givenBy(r)])),
   )
 
 /** Something is filled in, so payments can be looked for. */
@@ -138,14 +151,14 @@ export function isComplete(condition: Condition) {
 export type Word = { text: string; on: boolean }
 export type WordPlace = 'who' | 'description'
 
-const split = (text = '') => text.trim().split(/\s+/).filter(Boolean)
+const cut = (text = '') => text.trim().split(/\s+/).filter(Boolean)
 /** Commas and dots around a phrase are no part of it. */
 const tidy = (phrase: string) => phrase.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
 const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase()
 
 /** Where the phrase stands in the text, in whole words: [first, after the last]. */
 function find(words: string[], phrase: string): [number, number] | undefined {
-  const length = split(phrase).length
+  const length = cut(phrase).length
   for (let i = 0; length && i + length <= words.length; i++) {
     if (same(tidy(words.slice(i, i + length).join(' ')), phrase)) return [i, i + length]
   }
@@ -156,11 +169,11 @@ function find(words: string[], phrase: string): [number, number] | undefined {
 export function isPressed(condition: Condition, payment: Transaction): condition is TextCondition {
   if (condition.kind !== 'text' || condition.fit !== 'contains' || condition.words.length !== 1) return false
   const { place } = condition
-  return (place === 'who' || place === 'description') && !!find(split(payment[place]), condition.words[0])
+  return (place === 'who' || place === 'description') && !!find(cut(payment[place]), condition.words[0])
 }
 
 export function wordsOf(payment: Transaction, place: WordPlace, conditions: Condition[]): Word[] {
-  const words = split(payment[place])
+  const words = cut(payment[place])
   const spans = conditions
     .filter((c) => isPressed(c, payment))
     .filter((c) => c.place === place)
@@ -193,9 +206,11 @@ export function pressWord(payment: Transaction, place: WordPlace, index: number,
 function steady(words: string[]): [number, number] {
   let best: [number, number] = [0, 0]
   let from = 0
+  // Of two parts with as many words, the one with more letters says more.
+  const size = ([a, b]: [number, number]) => (b - a) * 1000 + words.slice(a, b).join('').length
   words.forEach((word, i) => {
     if (/\d/.test(word)) from = i + 1
-    else if (i + 1 - from > best[1] - best[0]) best = [from, i + 1]
+    else if (size([from, i + 1]) > size(best)) best = [from, i + 1]
   })
   return best[1] ? best : [0, words.length]
 }
@@ -203,21 +218,34 @@ function steady(words: string[]): [number, number] {
 /**
  * What a rule looks for when it is made from a payment: who it was with, or else what it was for. The name
  * on a transfer is often your own, so there it is the other way around.
+ * @param contract the number of a debt: when it stands in the payment, nothing tells the debt apart better.
+ * @param split the bank takes the interest as a payment of its own, with the same number: the words tell them apart.
  */
-export function startConditions(payment: Transaction, transfer = false): Condition[] {
+export function startConditions(payment: Transaction, transfer = false, contract = '', split = false): Condition[] {
+  const numbers = (['description', 'who'] as const).map(
+    (place): TextCondition => ({ kind: 'text', place, fit: 'contains', words: [tidy(contract)] }),
+  )
+  const number = contract ? numbers.find((c) => isPressed(c, payment)) : undefined
+  if (number && !split) return [number]
   const [first, second]: WordPlace[] = transfer ? ['description', 'who'] : ['who', 'description']
   const place = payment[first] ? first : second
-  const words = split(payment[place])
+  const words = cut(payment[place])
   const [from, to] = steady(words)
-  return phrases(
+  const said = phrases(
     words.map((text, i) => ({ text, on: i >= from && i < to })),
     place,
   )
+  return number ? [number, ...said] : said
 }
 
 // ---- Words about rules ----
 
-export type Wording = { t: TFunction; language: string; accountOf: (id: number) => string }
+export type Wording = {
+  t: TFunction
+  language: string
+  accountOf: (id: number) => string
+  debtOf: (id: number) => string
+}
 
 const short = (words: string[], count: number) =>
   words.length > count ? `${words.slice(0, count).join(', ')} +${words.length - count}` : words.join(', ')
@@ -248,12 +276,16 @@ export const describeRule = ({ conditions }: Pick<RuleDraft, 'conditions'>, word
     .map((c) => describeCondition(c, wording, count))
     .join(' · ')
 
-/** What the payments of a rule get, in words: the name of the category, or of the other account. */
+/** What the payments of a rule get, in words: the name of the category, of the other account or of the debt. */
 export function resultName(
-  { category, transfer }: Result,
+  { category, transfer, debt }: Result,
   nameOf: (category: number) => string | undefined,
-  { t, accountOf }: Pick<Wording, 't' | 'accountOf'>,
+  { t, accountOf, debtOf }: Pick<Wording, 't' | 'accountOf' | 'debtOf'>,
 ): string | undefined {
+  if (debt) {
+    const name = debt.to === 'reference' ? t('debts.byReference') : debtOf(debt.to)
+    return debt.part === 'interest' ? t('debts.interestOf', { debt: name }) : name
+  }
   if (transfer === 'outside') return t('transfers.outside')
   if (transfer !== undefined) return accountOf(transfer)
   return category === undefined ? undefined : nameOf(category)

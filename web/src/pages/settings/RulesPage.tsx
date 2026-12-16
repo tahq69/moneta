@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
-import { CategoryMark, TransferMark } from '@/components/Mark'
+import { ResultMark } from '@/components/Mark'
 import { Message } from '@/components/Message'
 import { PacksSheet } from '@/components/PacksSheet'
 import { PanelSection } from '@/components/PanelSection'
@@ -19,11 +19,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import { type Category, plain, useCategories } from '@/lib/categories'
+import type { Debt } from '@/lib/debts'
 import { formatDate } from '@/lib/format'
 import {
   describeRule,
   type Done,
   isComplete,
+  kindOf,
   moveItem,
   type Pack,
   type Picks,
@@ -39,6 +41,7 @@ type Data = {
   rules: Rule[]
   packs: Pack[]
   categories: Category[]
+  debts: Debt[]
   accounts: Account[]
   people: Person[]
 }
@@ -86,9 +89,9 @@ export function RulesPage({ data, error, onRetry, ...actions }: Props) {
   )
 }
 
-const FILTERS = ['all', 'transfers', 'unused', 'ready'] as const
+const FILTERS = ['all', 'transfers', 'debts', 'unused', 'ready'] as const
 
-function Rules({ rules: saved, packs, categories, accounts, people, ...actions }: Data & Actions) {
+function Rules({ rules: saved, packs, categories, debts, accounts, people, ...actions }: Data & Actions) {
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const views = useCategories(categories)
@@ -107,24 +110,26 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
     const account = accounts.find((a) => a.id === id)
     return account ? accountName(account, people, t) : ''
   }
-  const wording = { t, language: i18n.language, accountOf }
+  const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
+  const wording = { t, language: i18n.language, accountOf, debtOf }
   const givenBy = (rule: Rule) => resultName(rule, (id) => views.get(id)?.name, wording)
   const viewOf = ({ category }: Rule) => (category === undefined ? undefined : views.get(category))
   const nameOf = (rule: Rule) => ruleName(rule, givenBy(rule), wording)
 
   const rules = changed ?? saved
   const words = plain(search).split(/\s+/).filter(Boolean)
+  const isOf: Record<(typeof FILTERS)[number], (rule: Rule) => boolean> = {
+    all: () => true,
+    transfers: (rule) => kindOf(rule) === 'transfer',
+    debts: (rule) => kindOf(rule) === 'debt',
+    unused: (rule) => rule.payments === 0,
+    ready: (rule) => rule.pack !== undefined,
+  }
+  // Families without such rules do not need to know about them.
+  const filters = FILTERS.filter((value) => (value !== 'transfers' && value !== 'debts') || rules.some(isOf[value]))
   const shown = rules.filter((rule) => {
     const text = plain([nameOf(rule), describeRule(rule, wording, 99), viewOf(rule)?.words ?? givenBy(rule)].join(' '))
-    return (
-      words.every((word) => text.includes(word)) &&
-      {
-        all: true,
-        transfers: rule.transfer !== undefined,
-        unused: rule.payments === 0,
-        ready: rule.pack !== undefined,
-      }[filter]
-    )
+    return words.every((word) => text.includes(word)) && isOf[filter](rule)
   })
   const all = !words.length && filter === 'all'
   const news = packs.filter((pack) => pack.news)
@@ -174,6 +179,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
           rule={current}
           category={viewOf(current)}
           accountOf={accountOf}
+          debts={debts}
           first={rules[0]?.id === current.id}
           onToggle={(on) => toggle(current, on)}
           onChange={() => actions.onChange(current)}
@@ -205,6 +211,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
         onClose={close}
         categories={views}
         accountOf={accountOf}
+        debts={debts}
         onCheck={actions.onCheckAll}
         onApply={async () => {
           const done = await actions.onApplyAll()
@@ -255,7 +262,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
       <div className="flex flex-col gap-3">
         <SearchField label={t('rules.search')} value={search} onValueChange={setSearch} />
         <div role="group" aria-label={t('rules.show')} className="flex flex-wrap gap-2">
-          {FILTERS.filter((value) => value !== 'transfers' || rules.some((r) => r.transfer !== undefined)).map((value) => (
+          {filters.map((value) => (
             <TogglePill key={value} pressed={filter === value} onClick={() => setFilter(value)}>
               {t(`rules.filters.${value}`)}
             </TogglePill>
@@ -275,7 +282,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1 px-3">
                   <ListRow
-                    mark={rule.transfer === undefined ? <CategoryMark category={viewOf(rule)} /> : <TransferMark />}
+                    mark={<ResultMark result={rule} category={viewOf(rule)} debts={debts} />}
                     title={nameOf(rule)}
                     detail={<Detail rule={rule} conditions={describeRule(rule, wording, 5)} />}
                     onClick={() => setSheet({ open: true, rule })}

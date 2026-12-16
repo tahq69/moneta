@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { expect, fn } from 'storybook/test'
 
+import { debtViews } from '#.storybook/fakeDebts'
 import { categories, category, many, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { RulePreview } from '@/components/RulePreview'
@@ -27,6 +28,7 @@ const meta = preview.meta({
     preview: { checked: 46, matches },
     categories: viewCategories(categories, 'en'),
     otherOf: (x: Transaction) => (x.transfer ? 'Shared Revolut Card' : undefined),
+    debtOf: (id: number) => debtViews.find((d) => d.id === id)?.name ?? '',
     extras: { except: [], manual: false, before: [] },
     onExtras: fn(),
   },
@@ -63,7 +65,7 @@ export const OnPhone = meta.story({ globals: onPhone })
 /** A rule about transfers: each payment says what is on its other side. */
 export const Transfers = meta.story({
   args: {
-    transfer: true,
+    kind: 'transfer',
     preview: {
       checked: 46,
       matches: [
@@ -78,6 +80,24 @@ export const Transfers = meta.story({
     await canvas.findByText('Other side: Jānis, 29 Nov 2026')
     await userEvent.click(canvas.getByRole('button', { name: /^Chosen by hand/ }))
     await canvas.findByText('Stays a transfer: Shared Revolut Card')
+  },
+})
+
+/** A rule about a debt: how much of each payment is interest, and which ones belong to no debt. */
+export const Debts = meta.story({
+  args: {
+    kind: 'debt',
+    preview: {
+      checked: 46,
+      matches: [
+        ...of('Northern Credit', 'change').map((m) => ({ ...m, debt: m.transaction.debt })),
+        ...of('Quick Loan Ltd', 'unknown'),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'No such debt 1' }))
+    await canvas.findByText(/^No debt in Moneta has the contract number/)
   },
 })
 

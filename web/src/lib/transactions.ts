@@ -14,6 +14,9 @@ export type Transfer = {
   other?: number
 }
 
+/** It pays a debt back: what is not interest makes the debt smaller. */
+export type DebtLink = { id: number; interest: number }
+
 export type Transaction = {
   id: number
   account: number
@@ -30,6 +33,8 @@ export type Transaction = {
   category?: number
   /** It went to or came from another own account, so it is neither spending nor income and has no category. */
   transfer?: Transfer
+  /** It is a payment of a debt, so it has no category either. It does count as spent: the money is gone. */
+  debt?: DebtLink
   /** Moneta added this side of a transfer itself: its account has no statements. */
   mirror?: boolean
   /** Who chose the category or the transfer. "match": Moneta saw that two payments belong together. */
@@ -44,8 +49,8 @@ export type Transaction = {
 export type TransactionFields = Pick<Transaction, 'category' | 'note'>
 
 export const DIRECTIONS = ['out', 'in'] as const
-/** Transfers are neither money in nor money out. */
-export const KINDS = [...DIRECTIONS, 'transfer'] as const
+/** Transfers are neither money in nor money out. What pays back a debt is money out, and can be looked for alone. */
+export const KINDS = [...DIRECTIONS, 'transfer', 'debt'] as const
 
 /** What the list shows. It is the search part of the address, so a list can be opened again. */
 export type Filters = {
@@ -56,11 +61,13 @@ export type Filters = {
   kind?: (typeof KINDS)[number]
   /** Only payments that were sorted by this rule. The page of rules links here. */
   rule?: number
+  /** Only payments of this debt. The pages of debts link here. */
+  debt?: number
   search?: string
 }
 
-/** A part of the month's spending. Without `category` it has none yet. */
-export type Part = { category?: number; amount: number; inside?: Part[] }
+/** A part of the month's spending. Without `category` it has none yet; "debts" is what paid back debts. */
+export type Part = { category?: number | 'debts'; amount: number; inside?: Part[] }
 
 export type MonthSummary = {
   income: number
@@ -83,6 +90,7 @@ export function readFilters(search: Record<string, unknown>): Filters {
     category: search.category === 'none' ? 'none' : id(search.category),
     kind: KINDS.find((kind) => kind === search.kind),
     rule: id(search.rule),
+    debt: id(search.debt),
     search: text || undefined,
   }
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))

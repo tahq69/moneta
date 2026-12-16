@@ -5,26 +5,32 @@ import { FormSheet, SheetForm } from '@/components/FormSheet'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 
-type Props = { open: boolean; onClose: () => void; onPaste: (text: string) => Promise<unknown> }
+type Props = {
+  open: boolean
+  onClose: () => void
+  label: string
+  hint: string
+  onPaste: (text: string) => Promise<unknown>
+}
 
-/** For banks without a file to download: payments copied from the screen. */
-export function PasteSheet({ open, onClose, onPaste }: Props) {
+/** For banks without a file to download: a table copied from the screen. */
+export function PasteSheet({ open, onClose, ...form }: Props) {
   const { t } = useTranslation()
   return (
     <FormSheet open={open} onClose={onClose} title={t('imports.paste')}>
-      <PasteForm onPaste={onPaste} />
+      <PasteForm {...form} />
     </FormSheet>
   )
 }
 
-function PasteForm({ onPaste }: Pick<Props, 'onPaste'>) {
+function PasteForm({ label, hint, onPaste }: Pick<Props, 'label' | 'hint' | 'onPaste'>) {
   const { t } = useTranslation()
   const id = useId()
   const [text, setText] = useState('')
   return (
     <SheetForm onSubmit={() => onPaste(text)} submit={t('common.continue')}>
       <Field>
-        <FieldLabel htmlFor={id}>{t('imports.pasteLabel')}</FieldLabel>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
         <Textarea
           id={id}
           required
@@ -36,7 +42,7 @@ function PasteForm({ onPaste }: Pick<Props, 'onPaste'>) {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <FieldDescription id={`${id}-hint`}>{t('imports.pasteHint')}</FieldDescription>
+        <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>
       </Field>
     </SheetForm>
   )

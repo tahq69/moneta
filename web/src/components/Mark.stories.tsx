@@ -1,6 +1,7 @@
+import { debtViews } from '#.storybook/fakeDebts'
 import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
-import { AccountIcon, CategoryMark, Mark, PersonMark } from '@/components/Mark'
+import { AccountIcon, CategoryMark, DebtMark, Mark, PersonMark } from '@/components/Mark'
 import { ACCOUNT_TYPES } from '@/lib/accounts'
 import { viewCategories } from '@/lib/categories'
 
@@ -28,6 +29,18 @@ export const Accounts = meta.story({
           <AccountIcon type={type} />
         </Mark>
       ))}
+    </div>
+  ),
+})
+
+/** A debt keeps its colour too. Without one: any debt, found by its contract number. */
+export const Debts = meta.story({
+  render: () => (
+    <div className="flex flex-wrap gap-3">
+      {debtViews.map((debt) => (
+        <DebtMark key={debt.id} debt={debt} />
+      ))}
+      <DebtMark />
     </div>
   ),
 })

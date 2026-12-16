@@ -28,13 +28,33 @@ export const DATE_FORMATS = ['DD.MM.YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YY
 /** "The column with this number holds this text." */
 export type LineRule = { column: number; value: string }
 
-export type FormatSettings = {
+/** How to read the cells of a table, and what each column holds. */
+export type TableSettings<R extends string> = {
   separator: (typeof SEPARATORS)[number]
   /** The line of the first payment, from 1. The line above it has the names of the columns. */
   firstLine: number
   decimal: ',' | '.'
   dates: (typeof DATE_FORMATS)[number]
-  columns: Role[]
+  columns: R[]
+}
+
+type Table<R extends string> = {
+  settings: TableSettings<R>
+  /** The first lines of the file, split into cells. */
+  cells: string[][]
+}
+
+/** The different texts of a column, for lists to choose from. */
+export const valuesOf = ({ cells, settings }: Table<string>, column: number) =>
+  [...new Set(cells.slice(settings.firstLine - 1).map((row) => row[column]))].filter(Boolean).slice(0, 20)
+
+/** The columns by the names that stand above them in the file. */
+export function columnsOf<R extends string>({ cells, settings }: Table<R>, nameless: (number: number) => string) {
+  const names = cells[settings.firstLine - 2] ?? []
+  return settings.columns.map((role, index) => ({ index, role, name: names[index] || nameless(index + 1) }))
+}
+
+export type FormatSettings = TableSettings<Role> & {
   /** With a "direction" column: the text that means money out. */
   outValue: string
   /** Which lines are payments, and which hold the first and the last balance. */
@@ -119,10 +139,10 @@ export type Batch = {
 export const countOf = (lines: StatementLine[], status: StatementLine['status']) =>
   lines.filter((l) => l.status === status).length
 
-/** Gives a column a role. Only the description may be in several columns: any other role moves. */
-export function withRole(columns: Role[], index: number, role: Role): Role[] {
-  const single = role !== 'ignore' && role !== 'description'
-  return columns.map((old, i) => (i === index ? role : single && old === role ? 'ignore' : old))
+/** Gives a column a role. Only these roles may be in several columns: any other one moves. */
+export function withRole<R extends string>(columns: R[], index: number, role: R, several: readonly string[] = ['ignore', 'description']): R[] {
+  const single = !several.includes(role)
+  return columns.map((old, i) => (i === index ? role : single && old === role ? ('ignore' as R) : old))
 }
 
 /** What a format still lacks before payments can be read with it. */

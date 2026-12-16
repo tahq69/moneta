@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor, within } from 'storybook/test'
 
+import { debtViews } from '#.storybook/fakeDebts'
 import { rules } from '#.storybook/fakeRules'
 import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
@@ -9,7 +10,7 @@ import { viewCategories } from '@/lib/categories'
 const views = viewCategories(categories, 'en')
 const one = (id: number) => {
   const rule = rules.find((r) => r.id === id)!
-  return { rule, category: views.get(rule.category!) }
+  return { rule, category: rule.category === undefined ? undefined : views.get(rule.category) }
 }
 
 const meta = preview.meta({
@@ -22,6 +23,7 @@ const meta = preview.meta({
     ...one(1),
     rule: { ...one(1).rule, payments: 8, last: '2026-11-30' },
     accountOf: () => 'Anna Swedbank Checking',
+    debts: debtViews,
     first: false,
     onToggle: fn(),
     onChange: fn(),
@@ -65,6 +67,21 @@ export const Transfers = meta.story({
     await waitFor(() => expect(args.onDelete).toHaveBeenCalledWith(true))
   },
 })
+
+/** Its payments pay a debt back. */
+export const Debts = meta.story({
+  args: { ...one(13), rule: { ...one(13).rule, payments: 2, last: '2026-11-16' } },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText('Pay back a debt')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const dialog = within(await screen.findByRole('alertdialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete, keep the payments of debts' }))
+    await waitFor(() => expect(args.onDelete).toHaveBeenCalledWith(false))
+  },
+})
+
+/** One rule for all loans of a bank. */
+export const DebtByItsNumber = meta.story({ args: { ...one(15), rule: { ...one(15).rule, payments: 2, last: '2026-11-05' } } })
 
 /** Its payments can keep their category. */
 export const DeleteUsed = meta.story({

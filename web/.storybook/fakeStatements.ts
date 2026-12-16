@@ -144,12 +144,12 @@ const DATES: Record<FormatSettings['dates'], RegExp> = {
   'MM/DD/YYYY': /^(?<m>\d\d)\/(?<d>\d\d)\/(?<y>\d{4})/,
 }
 
-function readDate(text: string, dates: FormatSettings['dates']) {
+export function readDate(text: string, dates: FormatSettings['dates']) {
   const { y, m, d } = DATES[dates].exec(text)?.groups ?? {}
   return y && Number(m) <= 12 && Number(d) <= 31 ? `${y}-${m}-${d}` : undefined
 }
 
-function readAmount(text: string, decimal: ',' | '.') {
+export function readAmount(text: string, decimal: ',' | '.') {
   const group = decimal === ',' ? '.' : ','
   const match = new RegExp(`^([-+]?)(\\d{1,3}(?:[ ${group}]\\d{3})+|\\d+)(?:\\${decimal}(\\d{1,2}))?$`).exec(text.replace(/[\u00a0]/g, ' '))
   if (!match) return undefined

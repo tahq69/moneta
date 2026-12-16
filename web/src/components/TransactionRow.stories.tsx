@@ -1,5 +1,6 @@
 import { expect, fn } from 'storybook/test'
 
+import { debtViews } from '#.storybook/fakeDebts'
 import { categories, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionMenu } from '@/components/TransactionMenu'
@@ -54,6 +55,8 @@ export const WithMenu = meta.story({
         onRelease={fn()}
         onTransfer={fn()}
         onNotTransfer={fn()}
+        onDebt={fn()}
+        onNotDebt={fn()}
       />
     ),
   },
@@ -65,6 +68,10 @@ export const TransferOnPhone = meta.story({
   args: { transaction: payment(203), other: 'Shared Revolut Card', whole: true },
   globals: onPhone,
 })
+
+/** The debt stands in the place of the category. */
+export const Debt = meta.story({ args: { ...of('Harbour Leasing'), debt: debtViews[0] } })
+export const DebtOnPhone = meta.story({ args: { ...of('Harbour Leasing'), debt: debtViews[0] }, globals: onPhone })
 
 /** In a list of one account it is what came there, or what left. */
 export const TransferOfOneAccount = meta.story({

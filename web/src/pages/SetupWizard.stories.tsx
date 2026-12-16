@@ -105,7 +105,7 @@ export const NoRules = meta.story({
 export const RuleWithoutCategory = meta.story({
   args: { at: 'rules', packs: packsWithoutCategory },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Swedbank/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Swedbank: fees/ }))
     await canvas.findByRole('button', { name: /^Category/ })
   },
 })
@@ -160,7 +160,7 @@ export const WalkThrough = meta.story({
     await next()
 
     await expect(place(7)).toEqual(start)
-    await expect(await canvas.findByRole('checkbox', { name: /^Swedbank/ })).toBeChecked()
+    await expect(await canvas.findByRole('checkbox', { name: /^Swedbank: fees/ })).toBeChecked()
     await expect(canvas.queryByRole('checkbox', { name: /^Revolut/ })).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole('checkbox', { name: /^Latvian shops/ }))
     await userEvent.click(canvas.getByRole('button', { name: 'Finish' }))
@@ -171,7 +171,12 @@ export const WalkThrough = meta.story({
         people: [expect.objectContaining({ id: 2, name: 'Mia', active: false })],
         banks: ['Swedbank'],
         accounts: [expect.objectContaining({ owner: 1, bank: 'Swedbank', type: 'checking' })],
-        rules: { 'swedbank/fees': category('Bank fees'), 'swedbank/cash': category('Cash withdrawals') },
+        rules: {
+          'swedbank/fees': category('Bank fees'),
+          'swedbank/cash': category('Cash withdrawals'),
+          'loans/principal': 'debt',
+          'loans/interest': 'debt',
+        },
       }),
     )
   },

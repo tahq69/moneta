@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
+import { debtViews } from '#.storybook/fakeDebts'
 import { categories, category, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
@@ -26,6 +27,7 @@ const meta = preview.meta({
     onClose: fn(),
     categories: viewCategories(categories, 'en'),
     accountOf: () => 'Anna Swedbank Savings · car',
+    debts: debtViews,
     onCheck: () => Promise.resolve(changes),
     onApply: fn(() => Promise.resolve()),
   },
@@ -49,6 +51,16 @@ export const Transfers = meta.story({
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole('button', { name: /^To savings, car/ }))
     await screen.findByText(/Now a transfer: Anna Swedbank Savings · car/)
+  },
+})
+/** Or payments of a debt. */
+export const Debts = meta.story({
+  args: {
+    onCheck: () => Promise.resolve([{ id: 13, name: 'Harbour Leasing → Car leasing', debt: { to: 1, part: 'both' }, payments: of('Harbour Leasing') }]),
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: /^Harbour Leasing → Car leasing/ }))
+    await expect((await screen.findAllByText(/Now pays back: Car leasing/))[0]).toBeVisible()
   },
 })
 export const OnPhone = meta.story({ globals: { viewport: { value: 'phone' } } })

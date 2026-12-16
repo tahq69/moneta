@@ -13,9 +13,10 @@ const looksFor = (words: string[], more: Partial<TextCondition> = {}): Condition
 })
 const named = (...words: string[]) => [looksFor(words, { place: 'who' })]
 
-type Seed = Omit<Rule, 'id' | 'on' | 'payments' | 'category' | 'transfer'> & { category: string; on?: boolean }
+type Seed = Omit<Rule, 'id' | 'on' | 'payments' | 'category' | 'transfer' | 'debt'> & { category: string; on?: boolean }
 
 const SHOPS = 'Latvian shops and services'
+const LOANS = 'Swedbank: loans'
 
 const seeds: Seed[] = [
   { conditions: named('Corner Shop'), category: 'Groceries' },
@@ -53,16 +54,29 @@ const transfers: Rule[] = [
   payments: 0,
 }))
 
+/** One rule for one debt, and two ready-made ones for all loans of a bank. */
+const debts: Rule[] = [
+  { id: 13, conditions: named('Harbour Leasing'), debt: { to: 1, part: 'both' as const } },
+  { id: 14, conditions: [looksFor(['principal'], { place: 'description' })], debt: { to: 'reference' as const, part: 'principal' as const }, pack: LOANS },
+  { id: 15, conditions: [looksFor(['interest'], { place: 'description' })], debt: { to: 'reference' as const, part: 'interest' as const }, pack: LOANS },
+].map((rule) => ({ on: true, payments: 0, ...rule }))
+
 /** The family's own ones, and the ready-made ones after them. Their payments are counted by useFakeRules. */
 export const rules: Rule[] = seeds
   .map((seed, i): Rule => ({ on: true, ...seed, id: i + 1, category: category(seed.category), payments: 0 }))
-  .toSpliced(7, 0, ...transfers)
+  .toSpliced(7, 0, ...transfers, debts[0])
+  .concat(debts.slice(1))
 
 const ready = (key: string, name: string, words: string[]): PackRule => ({
   key,
   conditions: [looksFor(words)],
   category: category(name),
 })
+
+const loans: PackRule[] = [
+  { key: 'principal', conditions: [looksFor(['aizdevuma pamatsumma'])], debt: { to: 'reference', part: 'principal' } },
+  { key: 'interest', conditions: [looksFor(['uzkrātie procenti'])], debt: { to: 'reference', part: 'interest' } },
+]
 
 const bankPacks: Pack[] = [
   {
@@ -96,7 +110,7 @@ const shopRules = [
 ]
 
 /** For a family that starts: nothing was added yet. */
-export const newPacks: Pack[] = [...bankPacks, { id: 'shops', name: SHOPS, rules: shopRules }]
+export const newPacks: Pack[] = [...bankPacks, { id: 'loans', name: LOANS, bank: 'Swedbank', rules: loans }, { id: 'shops', name: SHOPS, rules: shopRules }]
 
 const states: Record<string, PackRule['state']> = { groceries: 'had', pharmacy: 'had', food: 'had', clothing: 'gone' }
 
@@ -104,6 +118,7 @@ const states: Record<string, PackRule['state']> = { groceries: 'had', pharmacy: 
 export const packs: Pack[] = [
   { id: 'shops', name: SHOPS, news: true, rules: shopRules.map((rule) => ({ ...rule, state: states[rule.key] })) },
   ...bankPacks,
+  { id: 'loans', name: LOANS, bank: 'Swedbank', rules: loans.map((rule) => ({ ...rule, state: 'had' })) },
 ]
 
 /** The category of some rules was deleted: people choose another one. */

@@ -1,12 +1,16 @@
 import {
   ArrowLeftRightIcon,
   BanknoteIcon,
+  CarIcon,
   CircleQuestionMarkIcon,
   CreditCardIcon,
   HandCoinsIcon,
+  HandshakeIcon,
+  HouseIcon,
   LandmarkIcon,
   type LucideIcon,
   PiggyBankIcon,
+  ReceiptTextIcon,
   TrendingUpIcon,
   UsersIcon,
 } from 'lucide-react'
@@ -15,6 +19,8 @@ import type { ReactNode } from 'react'
 import { type AccountType, type Person, personColor } from '@/lib/accounts'
 import type { CategoryView } from '@/lib/categories'
 import { CATEGORY_ICONS, type CategoryIconName } from '@/lib/categoryIcons'
+import { type Debt, debtColor, type DebtKind } from '@/lib/debts'
+import type { Result } from '@/lib/rules'
 
 /** The round picture at the start of a line. It repeats what the line says, so screen readers skip it. */
 export function Mark({ color, children }: { color?: string; children: ReactNode }) {
@@ -63,6 +69,37 @@ export function CategoryMark({ category }: { category?: Pick<CategoryView, 'icon
       <Icon strokeWidth={1.5} />
     </Mark>
   )
+}
+
+const DEBTS: Record<DebtKind, LucideIcon> = {
+  loan: HandCoinsIcon,
+  mortgage: HouseIcon,
+  card: CreditCardIcon,
+  leasing: CarIcon,
+  personal: HandshakeIcon,
+  other: ReceiptTextIcon,
+}
+
+export function DebtIcon({ kind }: { kind: DebtKind }) {
+  const Icon = DEBTS[kind]
+  return <Icon aria-hidden strokeWidth={1.5} />
+}
+
+/** A debt in its colour. Without one: any debt, found by the number of its contract. */
+export function DebtMark({ debt }: { debt?: Pick<Debt, 'id' | 'kind'> }) {
+  return (
+    <Mark color={debt && debtColor(debt.id)}>
+      <DebtIcon kind={debt?.kind ?? 'loan'} />
+    </Mark>
+  )
+}
+
+type ResultProps = { result: Result; category?: Pick<CategoryView, 'icon' | 'color'>; debts: Debt[] }
+
+/** What a rule gives its payments. */
+export function ResultMark({ result: { transfer, debt }, category, debts }: ResultProps) {
+  if (debt) return <DebtMark debt={debts.find((d) => d.id === debt.to)} />
+  return transfer === undefined ? <CategoryMark category={category} /> : <TransferMark />
 }
 
 /** Money that only moved between own accounts. It has no colour: it is not a part of the spending. */

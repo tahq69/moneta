@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, CircleQuestionMarkIcon, ClipboardPasteIcon, FileDownIcon, FileTextIcon, LandmarkIcon, Table2Icon } from 'lucide-react'
+import { ArrowLeftRightIcon, CircleQuestionMarkIcon, FileDownIcon, FileTextIcon, LandmarkIcon, Table2Icon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -7,9 +7,7 @@ import { BalanceCheck } from '@/components/BalanceCheck'
 import { BatchSheet, UndoImport } from '@/components/BatchSheet'
 import { ChoiceRow } from '@/components/ChoiceRow'
 import { Columns } from '@/components/Columns'
-import { FileField } from '@/components/FileField'
 import { FormatEditor } from '@/components/FormatEditor'
-import { FormError } from '@/components/FormError'
 import { GrowingPanel } from '@/components/GrowingPanel'
 import { ImportForm } from '@/components/ImportForm'
 import { ListRow } from '@/components/ListRow'
@@ -18,21 +16,18 @@ import { LongList } from '@/components/LongList'
 import { AccountIcon, Mark } from '@/components/Mark'
 import { Panel } from '@/components/Panel'
 import { PanelSection } from '@/components/PanelSection'
-import { PasteSheet } from '@/components/PasteSheet'
 import { Slide } from '@/components/Slide'
+import { type Source, SourceField } from '@/components/SourceField'
 import { StatementLines } from '@/components/StatementLines'
 import { StepTitle } from '@/components/StepTitle'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Spinner } from '@/components/ui/spinner'
 import { type Account, type AccountFields, accountName, type Person, personColor } from '@/lib/accounts'
 import { formatPeriod } from '@/lib/format'
 import { type Batch, countOf, type Format, type FormatSettings, type Reading } from '@/lib/imports'
 import { usePages } from '@/lib/usePages'
 import { useTint } from '@/lib/useTint'
 
-/** A file, or text that was copied from the bank's page. */
-export type Source = File | string
 /** How to read it: with a format or with settings that are not saved yet. Payments are compared with the account. */
 export type How = { format?: number; settings?: FormatSettings; account?: number }
 
@@ -133,7 +128,12 @@ function Import({ batches, formats, accounts, people, ...actions }: Data & Actio
           <StepTitle page={page} move={move} title={title} text={text && <span className="wrap-anywhere">{text}</span>} />
           {page === 'start' && (
             <Slide key="start" move={move} order={2} className="w-full max-w-md">
-              <Choose onRead={read} />
+              <SourceField
+                label={t('imports.file')}
+                pasteLabel={t('imports.pasteLabel')}
+                pasteHint={t('imports.pasteHint')}
+                onRead={read}
+              />
             </Slide>
           )}
           {page === 'check' && reading && (
@@ -223,59 +223,6 @@ function Import({ batches, formats, accounts, people, ...actions }: Data & Actio
         </Slide>
       </GrowingPanel>
     </Columns>
-  )
-}
-
-/** Where every import begins: a file, or pasted text. */
-function Choose({ onRead }: { onRead: (source: Source) => Promise<void> }) {
-  const { t } = useTranslation()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
-  const [pasting, setPasting] = useState(false)
-
-  async function choose(file: File) {
-    setBusy(true)
-    setError(undefined)
-    try {
-      await onRead(file)
-    } catch (problem) {
-      setError((problem as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <FileField
-        label={t('imports.file')}
-        accept=".csv,.txt,.xls,.xlsx"
-        file={undefined}
-        onFileChange={(file) => void choose(file)}
-      />
-      <FormError message={error} />
-      <div className="flex min-h-10 items-center">
-        {busy ? (
-          <p role="status" className="flex items-center gap-3">
-            <Spinner aria-hidden />
-            {t('imports.reading')}
-          </p>
-        ) : (
-          <Button variant="ghost" className="-ml-3" onClick={() => setPasting(true)}>
-            <ClipboardPasteIcon aria-hidden />
-            {t('imports.paste')}
-          </Button>
-        )}
-      </div>
-      <PasteSheet
-        open={pasting}
-        onClose={() => setPasting(false)}
-        onPaste={async (text) => {
-          await onRead(text)
-          setPasting(false)
-        }}
-      />
-    </div>
   )
 }
 

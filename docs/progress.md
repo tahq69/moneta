@@ -14,9 +14,10 @@ Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
-makes a rule from a payment, ready-made rules) and M5 (transfers between own accounts, savings). They take their data as props and are not in the app yet: their
+makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings) and M6 (debts with the
+plan, the page of one debt, the schedule of a lender). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the screens of M6 (debts), then the later pages.
+the screens of M7 (recurring payments), then the later pages.
 
 ## Milestones
 
@@ -30,7 +31,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M3 | Transactions and categories | M | ◐ |
 | M4 | Rules engine and the wizard | L | ◐ |
 | M5 | Transfers and savings | L | ◐ |
-| M6 | Debts | L | ☐ |
+| M6 | Debts | L | ◐ |
 | M7 | Recurring series | M | ☐ |
 | M8 | Dashboard and forecast | M | ☐ |
 | M9 | Backups, phone access, polish | M | ☐ |
@@ -128,6 +129,20 @@ and later install v0.0.2 over it without losing anything.
 - [ ] Learned names of accounts, with "forget"
 - [ ] Connect the screens, e2e
 
+### M6 Debts (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Debts (what is left, the plan with its three ways, what-if, progress,
+  unknown loans), Pages/Debt (payments, schedule, rules), Pages/Schedule (bring in a schedule); payments of debts in
+  Pages/Transactions, Pages/Rule and Pages/Rules, and the ready-made rules "Swedbank: loans"
+- [ ] Migration, queries and service: debts, schedules, the debt of a payment with its interest, plan snapshots
+- [ ] The payoff plan as a pure function, tests first (§7.5). `simulate` in `web/.storybook/fakeDebts.ts` is a simple
+  one: it does not use the amounts of a schedule
+- [ ] Payments matched to the schedule: paid, partly, late, missing, extra
+- [ ] Reading a schedule (§10.7). `readSchedule` in `web/.storybook/useFakeDebts.ts` shows what the page expects
+- [ ] Rules about debts, "by contract number" too; payments whose number no debt has
+- [ ] API: the shapes the screens expect are in `web/src/lib/debts.ts`
+- [ ] Connect the screens, e2e
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -200,10 +215,21 @@ the owner's confirmation.
 | 2026-12-16 | A rule made from a transfer looks at what it was for, and only in this account (assumed, confirm later) | The name on it is often your own, and both adults pay to their own savings with the same text (§7.3) |
 | 2026-12-16 | Savings are one page: people and pots filter everything on it, a month of the chart filters the history. The share of income is only for the whole household (assumed, confirm later) | Income belongs to the household, not to one pot |
 | 2026-12-16 | Loans are not offered as the other side of a transfer | Paying them back is a debt payment (M6) |
+| 2026-12-16 | **Payments of debts count as spent**: they are one part "Debts" in the month summary, interest and what is paid back together (confirmed by the owner; the spec kept what is paid back out of the spending before) | Otherwise the summary says there is money left that is already gone |
+| 2026-12-16 | One action "Payment of a debt" instead of two. Its sheet asks which debt, and what is in the payment: only paying back, only interest, or both (assumed, confirm later) | Families do not know the words "principal" and "interest payment", and leasing has both in one payment |
+| 2026-12-16 | No split transactions (spec §12 question 5): a payment of a debt keeps how much of it was interest. Moneta works it out from the rate, and people can correct it (assumed, confirm later) | Leasing is right without parent and child rows |
+| 2026-12-16 | The category "Debt interest" stays for interest without a debt in Moneta; a payment of a debt has no category | It already says what it is |
+| 2026-12-16 | The ways to pay are called "The most expensive first", "The smallest first" and "One that you choose". Each shows its month and its interest (assumed, confirm later) | Nobody has to know "avalanche" and "snowball" |
+| 2026-12-16 | Another plan is shown at once on the whole page and saved only with the button. A new plan starts the comparison afresh. One more payment is only a "what if" (assumed, confirm later) | Trying out must not change anything |
+| 2026-12-16 | Progress is said in words ("You owe €248.02 less than planned"), with a table by month. No second chart (assumed, confirm later) | Two lines that lie on each other show nothing |
+| 2026-12-16 | Contract numbers in payments that no debt has are offered at the top of the list of debts until "Needs attention" exists (M8) | The lender and the number are known already |
+| 2026-12-16 | The first lines of the page of a debt are its overview, so there are three parts beside it: payments, schedule, rules | The chart and the numbers stay in view |
+| 2026-12-16 | A schedule shows what it changes in the debt (what is left, payment, rate, day) before it is saved | It overwrites what people typed |
+| 2026-12-16 | A rule that is made from a payment of a debt looks for the contract number. When the bank takes the interest as a payment of its own, it also looks for the words beside it (assumed, confirm later) | Both payments have the same number |
 
 ## Open questions still waiting for the owner
 
-Spec §12 questions 3–16 and 18 are still open. When the owner answers one, move it to Decisions.
+Spec §12 questions 3, 4, 6–16 and 18 are still open. When the owner answers one, move it to Decisions.
 
 The Latvian and Russian texts (UI, server messages, installer questions, release notes) were written
 by the agent and need a native reader's check. The standard Latvian texts of the installer are the
@@ -211,8 +237,8 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Notes for later milestones
 
-- M6–M7: the page of a rule can give a category or mark transfers. Debts and series add a choice
-  (`RESULTS` in `RulePage`) and their entries to `TransactionMenu` and `TransactionSheet`. Suggestions (§7.10) are M8.
+- M7: the page of a rule can give a category, mark transfers or payments of a debt. Series add a choice
+  (`RESULTS` in `RulePage`) and their entry to `TransactionMenu` and `TransactionSheet`. Suggestions (§7.10) are M8.
 - M1: the first-run step (`SetupPage`, `service.Auth.Setup`) grows into the wizard of spec §3.1.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are

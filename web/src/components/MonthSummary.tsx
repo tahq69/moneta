@@ -17,13 +17,17 @@ type Props = {
   month: string
   summary: Summary
   categories: Map<number, CategoryView>
-  chosen?: number | 'none'
+  chosen?: PartId
   /** Pressing the chosen one again gives undefined. */
-  onChoose: (category?: number | 'none') => void
+  onChoose: (part?: PartId) => void
 }
 
-/** A category, what has none yet, or everything too small for the ring. */
-type Id = number | 'none' | 'rest'
+/** A category, what paid back debts, or what has no category yet. */
+export type PartId = number | 'debts' | 'none'
+/** The same, or everything too small for the ring. */
+type Id = PartId | 'rest'
+
+const NAMES = { debts: 'nav.debts', none: 'transactions.noCategory', rest: 'summary.rest' } as const
 
 const idOf = (part: Part) => part.category ?? 'none'
 
@@ -62,7 +66,7 @@ export function MonthSummary({ month, summary, categories, chosen, onChoose }: P
   const colorOf = (id: Id) =>
     typeof id === 'number' ? categories.get(id)?.color : `var(--series-${id})`
   const nameOf = (id: Id) =>
-    typeof id === 'number' ? categories.get(id)?.name : t(id === 'none' ? 'transactions.noCategory' : 'summary.rest')
+    typeof id === 'number' ? categories.get(id)?.name : t(NAMES[id])
 
   const arcs: { id: Id; amount: number }[] = shown.map((p) => ({ id: idOf(p), amount: p.amount }))
   if (rest.length) arcs.push({ id: 'rest', amount: restAmount })
@@ -73,7 +77,7 @@ export function MonthSummary({ month, summary, categories, chosen, onChoose }: P
   const used = places.reduce((sum, p) => sum + p.size, 0)
   // Every part that any month can have: so each one can grow, shrink and move from month to month.
   const tops = [...categories.values()].filter((c) => c.kind === 'spending' && c.parent === undefined)
-  const drawn: Id[] = [...tops.map((c) => c.id), 'none', 'rest']
+  const drawn: Id[] = [...tops.map((c) => c.id), 'debts', 'none', 'rest']
   const lit = pointed ?? (inRest ? 'rest' : parent)
 
   const amountOf = (id: Id) =>
@@ -254,7 +258,7 @@ function PartLine({ name, amount, color, inside, enter, pressed, expanded, onCli
       >
         <span
           aria-hidden
-          className={cn('shrink-0 rounded-full', inside ? 'size-1.5' : 'size-2.5')}
+          className={cn('shrink-0 rounded-full', inside ? 'size-1.5' : 'size-2.5', pressed && 'ring-1 ring-primary-foreground')}
           style={{ background: color }}
         />
         <span className="min-w-0 lg:flex-1 lg:wrap-break-word">{name}</span>

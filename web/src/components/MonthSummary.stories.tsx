@@ -5,14 +5,14 @@ import { categories, category, overspent, transactions } from '#.storybook/fakeT
 import preview from '#.storybook/preview'
 import { summarize } from '#.storybook/useFakeTransactions'
 import { MonthPicker } from '@/components/MonthPicker'
-import { MonthSummary } from '@/components/MonthSummary'
+import { MonthSummary, type PartId } from '@/components/MonthSummary'
 import { viewCategories } from '@/lib/categories'
 import type { Transaction } from '@/lib/transactions'
 
 const views = viewCategories(categories, 'en')
 const ofMonth = (list: Transaction[], month: string) => list.filter((x) => x.date.startsWith(month))
 
-type Props = { list?: Transaction[]; start?: number | 'none'; months?: string[] }
+type Props = { list?: Transaction[]; start?: PartId; months?: string[] }
 
 function Example({ list = transactions, start, months }: Props) {
   const [chosen, setChosen] = useState(start)
@@ -52,7 +52,7 @@ export const AnotherMonth = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Earlier month' }))
     await expect(await canvas.findByRole('button', { name: /^Housing €571.88/ })).toBeVisible()
-    await canvas.findByText('€1,346.76')
+    await canvas.findByText('€1,971.76')
   },
 })
 
@@ -61,10 +61,10 @@ export const MouseOverThePart = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     const housing = canvasElement.querySelector(`circle[stroke="${views.get(category('Housing'))!.color}"]`)!
     await userEvent.hover(housing)
-    await canvas.findByText('38% of what was spent')
+    await canvas.findByText('27% of what was spent')
     await userEvent.unhover(housing)
     await canvas.findByText('Spent')
-    await expect(canvas.queryByText('38% of what was spent')).not.toBeInTheDocument()
+    await expect(canvas.queryByText('27% of what was spent')).not.toBeInTheDocument()
   },
 })
 
@@ -74,7 +74,7 @@ export const ChooseAndBack = meta.story({
     const housing = canvas.getByRole('button', { name: /^Housing/ })
     await userEvent.click(housing)
     await canvas.findByRole('button', { name: /^Utilities/ })
-    await canvas.findByText('38% of what was spent')
+    await canvas.findByText('27% of what was spent')
     await userEvent.click(housing)
     await expect(canvas.queryByRole('button', { name: /^Utilities/ })).not.toBeInTheDocument()
     await expect(canvas.getByText('Spent')).toBeVisible()
@@ -82,6 +82,14 @@ export const ChooseAndBack = meta.story({
 })
 
 export const Inside = meta.story({ args: { start: category('Utilities') } })
+
+/** Payments of debts are spending too, with a part of their own. Nothing is inside it. */
+export const DebtsChosen = meta.story({
+  args: { start: 'debts' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: /^Debts/ })).toHaveAttribute('aria-pressed', 'true')
+  },
+})
 
 /** A small one: the list opens by itself, and the ring shows where it is. */
 export const ChosenInTheRest = meta.story({

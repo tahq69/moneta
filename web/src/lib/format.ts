@@ -50,6 +50,11 @@ export function formatDay(isoDate: string, language: string, year = false): stri
   return capital(day.format(new Date(`${isoDate}T00:00:00Z`)), language)
 }
 
+/** A yearly rate in hundredths of a percent: 1290 is "12.9%". */
+export function formatRate(rate: number, language: string): string {
+  return new Intl.NumberFormat(localeFor(language), { style: 'percent', maximumFractionDigits: 2 }).format(rate / 10_000)
+}
+
 /** A moment ("2026-03-05T10:00:00Z") as date and time on this device's clock. */
 export function formatDateTime(isoTime: string, language: string): string {
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(isoTime))

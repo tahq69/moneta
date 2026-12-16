@@ -4,15 +4,19 @@ import { createContext, useContext, useState } from 'react'
 import { AppLayout } from '@/components/AppLayout'
 import type { Account, Person } from '@/lib/accounts'
 import type { Category } from '@/lib/categories'
+import { type InstalmentFields, partOf, type Plan, usualPart } from '@/lib/debts'
 import type { Batch, Format } from '@/lib/imports'
-import type { Pack, Rule } from '@/lib/rules'
+import type { DebtResult, Pack, Rule } from '@/lib/rules'
 import type { SavingsYear } from '@/lib/savings'
 import { readFilters, type Transaction, type TransferTarget } from '@/lib/transactions'
 import { AccountsPage } from '@/pages/AccountsPage'
+import { DebtPage } from '@/pages/DebtPage'
+import { DebtsPage } from '@/pages/DebtsPage'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { ImportPage } from '@/pages/ImportPage'
 import { RulePage } from '@/pages/RulePage'
 import { SavingsPage } from '@/pages/SavingsPage'
+import { SchedulePage } from '@/pages/SchedulePage'
 import { CategoriesPage } from '@/pages/settings/CategoriesPage'
 import { ImportFormatsPage } from '@/pages/settings/ImportFormatsPage'
 import { MembersPage } from '@/pages/settings/MembersPage'
@@ -20,7 +24,9 @@ import { RulesPage } from '@/pages/settings/RulesPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 import { TransactionsPage } from '@/pages/TransactionsPage'
 
+import { type FakeDebt, TODAY } from './fakeDebts'
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
+import { useFakeDebts } from './useFakeDebts'
 import { useFakeImports } from './useFakeImports'
 import { useFakeRules } from './useFakeRules'
 import { useFakeSavings } from './useFakeSavings'
@@ -29,6 +35,9 @@ import { useFakeTransactions } from './useFakeTransactions'
 type Props = {
   path:
     | '/accounts'
+    | '/debts'
+    | `/debts/${number}`
+    | `/debts/${number}/schedule`
     | '/import'
     | '/savings'
     | '/transactions'
@@ -49,6 +58,9 @@ type Props = {
   rules?: Rule[]
   packs?: Pack[]
   savings?: SavingsYear[]
+  debts?: FakeDebt[]
+  plan?: Plan
+  schedules?: Record<number, InstalmentFields[]>
   /** The data never comes. */
   loading?: boolean
   /** The data could not be loaded, until "Try again". */
@@ -66,7 +78,8 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
   const actions = fakeActions(setAccounts, setPeople)
   const imports = useFakeImports({ batches: lists.batches, formats: lists.formats, accounts, setAccounts, refuse })
   const payments = useFakeTransactions({ transactions: lists.transactions, categories: lists.categories, refuse })
-  const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, accounts, people, refuse })
+  const debts = useFakeDebts({ debts: lists.debts, plan: lists.plan, schedules: lists.schedules, payments, refuse })
+  const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, debts: debts.debts, accounts, people, refuse })
   const savings = useFakeSavings({ years: lists.savings, refuse })
   const refused = () => Promise.reject(new Error(refuse))
   return {
@@ -74,6 +87,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     people: people.map((person) => ({ ...person, accounts: accounts.filter((x) => x.owner === person.id).length })),
     imports,
     payments,
+    debts,
     rules,
     savings,
     loading,
@@ -155,43 +169,47 @@ function ImportFormats() {
 }
 
 function Transactions() {
-  const { accounts, people, payments, rules, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, debts, rules, loading, error, retry } = useContext(Household)!
   const filters = readFilters(useSearch({ strict: false }))
   const navigate = useNavigate()
   const { data, onMore } = payments.read(filters)
   return (
     <TransactionsPage
       filters={filters}
-      data={loading ? undefined : { ...data, rule: rules.nameOf(filters.rule), accounts, people }}
+      data={loading ? undefined : { ...data, debts: debts.debts, rule: rules.nameOf(filters.rule), accounts, people }}
       error={error}
       onRetry={retry}
       onFilters={(next) => void navigate({ to: '/transactions', search: next as never, resetScroll: false })}
       onMore={onMore}
       onOpenImport={() => void navigate({ to: '/import' })}
-      onMakeRule={({ id, category, transfer }) =>
-        void navigate({ to: '/rules/new' as never, search: { payment: id, category, transfer: transfer?.with } as never })
+      onMakeRule={({ id, category, transfer, debt }) =>
+        void navigate({ to: '/rules/new' as never, search: { payment: id, category, transfer: transfer?.with, debt: debt?.id } as never })
       }
+      onOpenDebt={(id) => void navigate({ to: (id ? `/debts/${id}` : '/debts') as never })}
       onOpenRule={(id) => void navigate({ to: `/rules/${id}` as never })}
       onRelease={rules.onRelease}
       {...payments.actions}
+      {...debts.paymentActions}
     />
   )
 }
 
 function RuleOne() {
-  const { accounts, people, payments, rules, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, debts, rules, loading, error, retry } = useContext(Household)!
   const { history } = useRouter()
   const navigate = useNavigate()
   const { id } = useParams({ strict: false }) as { id?: string }
-  const search = useSearch({ strict: false }) as { payment?: number; category?: number; transfer?: TransferTarget }
+  const search = useSearch({ strict: false }) as { payment?: number; category?: number; transfer?: TransferTarget; debt?: number }
   // As it was when the page opened: saving changes it, and the page still slides away.
   const [rule] = useState(() => rules.rules.find((r) => r.id === Number(id)))
   const [payment] = useState(() => payments.transactions.find((x) => x.id === search.payment))
   const { categories, recent } = payments
   const { category, transfer } = search
+  const debt = debts.debts.find((d) => d.id === search.debt)
+  const pays: DebtResult | undefined = debt && { to: debt.id, part: payment?.debt ? partOf(payment) : usualPart(debt) }
   return (
     <RulePage
-      data={loading ? undefined : { payment, rule, category, transfer, categories, recent, accounts, people }}
+      data={loading ? undefined : { payment, rule, category, transfer, debt: pays, categories, recent, debts: debts.debts, accounts, people }}
       error={error}
       onRetry={retry}
       onPreview={(draft) => rules.onPreview(draft, rule)}
@@ -224,12 +242,71 @@ function Savings() {
   )
 }
 
+function Debts() {
+  const { debts, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <DebtsPage
+      data={loading ? undefined : debts.overview}
+      error={error}
+      onRetry={retry}
+      onOpen={({ id }) => void navigate({ to: `/debts/${id}` as never })}
+      {...debts.actions}
+    />
+  )
+}
+
+function DebtOne() {
+  const { accounts, people, debts, rules, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  const id = Number((useParams({ strict: false }) as { id?: string }).id)
+  // A debt that was deleted is still on the page while that closes.
+  const now = debts.details(id)
+  const [last, setLast] = useState(now)
+  if (now && now.debt !== last?.debt && JSON.stringify(now) !== JSON.stringify(last)) setLast(now)
+  const details = now ?? last
+  const own = rules.rules.filter(
+    ({ debt }) => debt && (debt.to === id || (debt.to === 'reference' && details?.debt.reference && details.payments.some((p) => p.transaction.by?.source === 'rule'))),
+  )
+  const search = { month: 'all', debt: id }
+  return (
+    <DebtPage
+      data={loading || !details ? undefined : { ...details, rules: own, today: TODAY, accounts, people }}
+      error={error}
+      onRetry={retry}
+      onBack={() => void navigate({ to: '/debts' })}
+      onImportSchedule={() => void navigate({ to: `/debts/${id}/schedule` as never })}
+      onOpenPayment={({ date }) => void navigate({ to: '/transactions', search: { ...search, month: date.slice(0, 7) } as never })}
+      onOpenPayments={() => void navigate({ to: '/transactions', search: (details?.payments.length ? search : {}) as never })}
+      onOpenRule={(rule) => void navigate({ to: `/rules/${rule.id}` as never })}
+      onMakeRule={() => void navigate({ to: '/rules/new' as never, search: { debt: id } as never })}
+      {...debts.actionsOf(id)}
+    />
+  )
+}
+
+function Schedule() {
+  const { debts, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  const id = Number((useParams({ strict: false }) as { id?: string }).id)
+  return (
+    <SchedulePage
+      debt={loading ? undefined : debts.debts.find((d) => d.id === id)}
+      error={error}
+      onRetry={retry}
+      onRead={debts.onReadSchedule}
+      onSave={(reading) => debts.onSaveSchedule(id, reading)}
+      onBack={() => void navigate({ to: `/debts/${id}` as never })}
+    />
+  )
+}
+
 function Rules() {
-  const { accounts, people, payments, rules, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, debts, rules, loading, error, retry } = useContext(Household)!
   const navigate = useNavigate()
   return (
     <RulesPage
-      data={loading ? undefined : { rules: rules.rules, packs: rules.packs, categories: payments.categories, accounts, people }}
+      data={loading ? undefined : { rules: rules.rules, packs: rules.packs, categories: payments.categories, debts: debts.debts, accounts, people }}
       error={error}
       onRetry={retry}
       onNew={() => void navigate({ to: '/rules/new' as never })}
@@ -280,6 +357,9 @@ function createPrototypeRouter(path: string) {
         component: Transactions,
         staticData: { title: 'nav.transactions' },
       }),
+      createRoute({ getParentRoute: () => root, path: '/debts', component: Debts, staticData: { title: 'nav.debts' } }),
+      createRoute({ getParentRoute: () => root, path: '/debts/$id', component: DebtOne, staticData: { title: 'nav.debts' } }),
+      createRoute({ getParentRoute: () => root, path: '/debts/$id/schedule', component: Schedule, staticData: { title: 'nav.debts' } }),
       createRoute({ getParentRoute: () => root, path: '/savings', component: Savings, staticData: { title: 'nav.savings' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/new', component: RuleOne, staticData: { title: 'settings.rules' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/$id', component: RuleOne, staticData: { title: 'settings.rules' } }),

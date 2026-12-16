@@ -103,6 +103,7 @@
     --border: color-mix(in srgb, var(--ink-900) 13%, transparent);
     --input: var(--ink-500);
     --ring: var(--lagoon-700);
+    --series-debts: var(--foreground);
     --series-none: var(--ink-500);
     --series-rest: var(--ink-300);
     --radius: 1rem;

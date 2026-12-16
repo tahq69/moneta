@@ -32,7 +32,7 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ canvas, userEvent }) => {
     const all = canvas.getByRole('checkbox', { name: 'Swedbank: fees and cash' })
-    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Swedbank/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Swedbank: fees/ }))
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Bank fees' }))
     await expect(all).toBePartiallyChecked()
     await userEvent.click(all)
@@ -50,7 +50,7 @@ export const AfterAnUpdate = meta.story({ args: { packs, picks: pickAll(packs.sl
 export const WithoutCategory = meta.story({
   args: { packs: packsWithoutCategory, picks: pickAll(packsWithoutCategory) },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Swedbank/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /Show the rules of “Swedbank: fees/ }))
     await canvas.findByRole('checkbox', { name: 'Its category was deleted' })
   },
 })

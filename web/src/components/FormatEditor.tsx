@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ColumnMapper } from '@/components/ColumnMapper'
 import { FormError } from '@/components/FormError'
 import { Message } from '@/components/Message'
 import { StatementLines } from '@/components/StatementLines'
+import { StatementMapper } from '@/components/StatementMapper'
 import { SubmitButton } from '@/components/SubmitButton'
 import { TextField } from '@/components/TextField'
 import { Button } from '@/components/ui/button'
@@ -64,7 +64,7 @@ export function FormatEditor({ start, onRead, onSave, onBack }: Props) {
         if (!missing.length) void save()
       }}
     >
-      <ColumnMapper
+      <StatementMapper
         settings={settings}
         onChange={(next) => void change(next)}
         cells={reading.cells}

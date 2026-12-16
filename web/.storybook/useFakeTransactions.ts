@@ -29,10 +29,10 @@ const total = (list: Transaction[]) => list.reduce((sum, x) => sum + x.amount - 
 export function summarize(all: Transaction[], categories: Category[]): MonthSummary {
   const list = all.filter((x) => !x.transfer)
   const find = (id?: number) => categories.find((c) => c.id === id)
-  const topOf = (x: Transaction) => find(x.category)?.parent ?? x.category
-  const kindOf = (x: Transaction) => find(x.category)?.kind ?? (x.amount > 0 ? 'income' : 'spending')
+  const topOf = (x: Transaction) => (x.debt ? ('debts' as const) : (find(x.category)?.parent ?? x.category))
+  const kindOf = (x: Transaction) => (x.debt ? 'spending' : (find(x.category)?.kind ?? (x.amount > 0 ? 'income' : 'spending')))
   const spending = list.filter((x) => kindOf(x) === 'spending')
-  const partsBy = (rows: Transaction[], idOf: (x: Transaction) => number | undefined): Part[] =>
+  const partsBy = (rows: Transaction[], idOf: (x: Transaction) => Part['category']): Part[] =>
     [...new Set(rows.map(idOf))]
       .map((id) => ({ category: id, amount: -total(rows.filter((x) => idOf(x) === id)) }))
       .filter((part) => part.amount > 0)
@@ -40,10 +40,10 @@ export function summarize(all: Transaction[], categories: Category[]): MonthSumm
   return {
     income: total(list.filter((x) => kindOf(x) === 'income')),
     spent: -total(spending),
-    unsorted: list.filter((x) => x.category === undefined).length,
+    unsorted: list.filter((x) => x.category === undefined && !x.debt).length,
     parts: partsBy(spending, topOf).map((part) => {
       const inside = partsBy(
-        spending.filter((x) => topOf(x) === part.category && x.category !== part.category),
+        spending.filter((x) => !x.debt && topOf(x) === part.category && x.category !== part.category),
         (x) => x.category,
       )
       return inside.length ? { ...part, inside } : part
@@ -73,16 +73,19 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
     const month = filters.month ?? months.at(-1) ?? 'all'
     const inMonth = transactions.filter((x) => month === 'all' || x.date.startsWith(month))
     const words = filters.search?.toLowerCase()
-    const hasCategory = ({ category: own, transfer }: Transaction) =>
+    const hasCategory = ({ category: own, transfer, debt }: Transaction) =>
       filters.category === 'none'
-        ? own === undefined && !transfer
+        ? own === undefined && !transfer && !debt
         : own !== undefined && (own === filters.category || parentOf(own) === filters.category)
     // Without an account a transfer is one line: the side the money left. A line Moneta added shows only there.
+    const isKind = ({ amount, transfer, debt }: Transaction) =>
+      filters.kind === 'debt' ? !!debt : filters.kind === (transfer ? 'transfer' : amount > 0 ? 'in' : 'out')
     const isDouble = ({ amount, mirror, transfer }: Transaction) => mirror || (amount > 0 && transfer?.other)
     const fits = inMonth.filter(
       (x) =>
         (filters.account ? x.account === filters.account : !isDouble(x)) &&
-        (!filters.kind || filters.kind === (x.transfer ? 'transfer' : x.amount > 0 ? 'in' : 'out')) &&
+        (!filters.kind || isKind(x)) &&
+        (!filters.debt || x.debt?.id === filters.debt) &&
         (!filters.rule || (x.by?.source === 'rule' && x.by.id === filters.rule)) &&
         (filters.category === undefined || hasCategory(x)) &&
         (!words || [x.who, x.description, x.note, x.reference].some((text) => text?.toLowerCase().includes(words))),
@@ -142,6 +145,7 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
     recent,
     transactions,
     setTransactions,
+    put,
     actions: {
       onChoose: (transaction: Transaction, to?: number) => save(transaction, { category: to }),
       onSave: save,

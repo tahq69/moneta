@@ -1,41 +1,41 @@
-import { ChevronDownIcon } from 'lucide-react'
+import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SelectField } from '@/components/SelectField'
-import {
-  DATE_FORMATS,
-  type FormatSettings,
-  type LineRule,
-  type Role,
-  ROLES,
-  SEPARATORS,
-  type StatementLine,
-  withRole,
-} from '@/lib/imports'
+import { columnsOf, DATE_FORMATS, SEPARATORS, type TableSettings, valuesOf, withRole } from '@/lib/imports'
 import { usePhone } from '@/lib/usePhone'
 
 const ROWS = 6
-const NONE = -1 // "no column" in a list of columns
 
-type Props = {
-  settings: FormatSettings
-  onChange: (settings: FormatSettings) => void
+/** What a line of the file means: a problem names the cell that is to blame. */
+type Line = { line: number; status: string; problem?: string; column?: number }
+
+export type MapperProps<R extends string, S extends TableSettings<R>> = {
+  settings: S
+  onChange: (settings: S) => void
   /** The first lines of the file, split into cells. */
   cells: string[][]
   /** What the lines mean with these settings: cells that cannot be read are marked. */
-  lines: StatementLine[]
+  lines: Line[]
+}
+type Props<R extends string, S extends TableSettings<R>> = MapperProps<R, S> & {
+  /** What a column can hold. "ignore" is one of them. */
+  roles: { value: R; label: string }[]
+  /** Roles that more than one column can have. */
+  several: readonly R[]
+  /** What else there is to say about such files. */
+  children?: ReactNode
 }
 
 /**
  * Shows the first lines of a file and asks what each column holds: above the columns of a table, and on phones
  * as a list of columns with examples. The server reads the file again after every change (docs/spec.md §8.3).
  */
-export function ColumnMapper(props: Props) {
-  const { settings, onChange, cells } = props
+export function ColumnMapper<R extends string, S extends TableSettings<R>>(props: Props<R, S>) {
+  const { settings, onChange, cells, children } = props
   const { t } = useTranslation()
   const phone = usePhone()
-  const set = (next: Partial<FormatSettings>) => onChange({ ...settings, ...next })
-  const direction = settings.columns.indexOf('direction')
+  const set = (next: Partial<TableSettings<R>>) => onChange({ ...settings, ...next })
 
   return (
     <div className="flex flex-col gap-8">
@@ -69,30 +69,7 @@ export function ColumnMapper(props: Props) {
         />
       </div>
       {phone ? <ColumnList {...props} /> : <ColumnTable {...props} />}
-      {direction >= 0 && (
-        <div className="sm:max-w-sm">
-          <SelectField
-            label={t('mapper.outValue')}
-            hint={t('mapper.outValueHint')}
-            placeholder={t('mapper.choose')}
-            options={valuesOf(props, direction).map((value) => ({ value, label: value }))}
-            value={settings.outValue || undefined}
-            onValueChange={(outValue) => set({ outValue })}
-          />
-        </div>
-      )}
-      <details className="group">
-        <summary className="-mx-3 flex w-fit cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 font-medium outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring">
-          {t('mapper.special')}
-          <ChevronDownIcon aria-hidden className="size-4 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="mt-4 flex flex-col gap-6">
-          <p className="max-w-2xl text-muted-foreground">{t('mapper.specialHint')}</p>
-          {(['payments', 'opening', 'closing'] as const).map((name) => (
-            <RuleFields key={name} name={name} {...props} />
-          ))}
-        </div>
-      </details>
+      {children}
     </div>
   )
 }
@@ -102,23 +79,17 @@ const NAMES = { ';': 'semicolon', ',': 'comma', '\t': 'tab' } as const
 /** The last day of 2026 as a date of this kind: only there the day and the month cannot be mixed up. */
 const example = (dates: string) => dates.replace('DD', '31').replace('MM', '12').replace('YYYY', '2026')
 
-/** The different texts of a column, for lists to choose from. */
-const valuesOf = ({ cells, settings }: Props, column: number) =>
-  [...new Set(cells.slice(settings.firstLine - 1).map((row) => row[column]))].filter(Boolean).slice(0, 20)
-
-function useColumns({ cells, settings, onChange }: Props) {
+function useColumns<R extends string, S extends TableSettings<R>>({ roles, several, ...props }: Props<R, S>) {
   const { t } = useTranslation()
-  const names = cells[settings.firstLine - 2] ?? []
-  return settings.columns.map((role, index) => ({
-    index,
-    role,
-    name: names[index] || t('mapper.column', { number: index + 1 }),
-    options: ROLES.map((value) => ({ value, label: t(`mapper.roles.${value}`) })),
-    onRole: (next: Role) => onChange({ ...settings, columns: withRole(settings.columns, index, next) }),
+  const { settings, onChange } = props
+  return columnsOf(props, (number) => t('mapper.column', { number })).map((column) => ({
+    ...column,
+    options: roles,
+    onRole: (next: R) => onChange({ ...settings, columns: withRole(settings.columns, column.index, next, several) }),
   }))
 }
 
-function ColumnTable(props: Props) {
+function ColumnTable<R extends string, S extends TableSettings<R>>(props: Props<R, S>) {
   const { settings, cells, lines } = props
   const { t } = useTranslation()
   const columns = useColumns(props)
@@ -174,7 +145,7 @@ function ColumnTable(props: Props) {
   )
 }
 
-function ColumnList(props: Props) {
+function ColumnList<R extends string, S extends TableSettings<R>>(props: Props<R, S>) {
   return (
     <div className="flex flex-col gap-6">
       {useColumns(props).map(({ index, role, name, options, onRole }) => (
@@ -187,37 +158,6 @@ function ColumnList(props: Props) {
           onValueChange={onRole}
         />
       ))}
-    </div>
-  )
-}
-
-/** "Lines where [this column] says [this]". */
-function RuleFields({ name, ...props }: Props & { name: 'payments' | 'opening' | 'closing' }) {
-  const { settings, onChange } = props
-  const { t } = useTranslation()
-  const columns = useColumns(props)
-  const rule = settings[name]
-  const set = (next: LineRule | undefined) => onChange({ ...settings, [name]: next })
-
-  return (
-    <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
-      <SelectField
-        label={t(`mapper.rules.${name}`)}
-        options={[
-          { value: NONE, label: t(name === 'payments' ? 'mapper.allLines' : 'mapper.noLine') },
-          ...columns.map((column) => ({ value: column.index, label: column.name })),
-        ]}
-        value={rule?.column ?? NONE}
-        onValueChange={(column) => set(column === NONE ? undefined : { column, value: valuesOf(props, column)[0] ?? '' })}
-      />
-      {rule && (
-        <SelectField
-          label={t('mapper.says')}
-          options={valuesOf(props, rule.column).map((value) => ({ value, label: value }))}
-          value={rule.value}
-          onValueChange={(value) => set({ ...rule, value })}
-        />
-      )}
     </div>
   )
 }

@@ -7,7 +7,13 @@ const meta = preview.meta({
   title: 'Blocks/PasteSheet',
   component: PasteSheet,
   parameters: { docs: { story: { inline: false, height: '640px' } } },
-  args: { open: true, onClose: fn(), onPaste: fn(() => Promise.resolve()) },
+  args: {
+    open: true,
+    onClose: fn(),
+    label: 'Payments copied from the bank’s page',
+    hint: 'Copy the whole table in the internet bank, with the dates and the amounts, and paste it here.',
+    onPaste: fn(() => Promise.resolve()),
+  },
 })
 
 export const Default = meta.story()

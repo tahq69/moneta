@@ -3,17 +3,19 @@ import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormSheet } from '@/components/FormSheet'
-import { CategoryMark, TransferMark } from '@/components/Mark'
+import { ResultMark } from '@/components/Mark'
 import { SwitchField } from '@/components/SwitchField'
 import { Button } from '@/components/ui/button'
 import type { CategoryView } from '@/lib/categories'
+import type { Debt } from '@/lib/debts'
 import { formatDate } from '@/lib/format'
-import { describeCondition, resultName, type Rule, ruleName, type Wording } from '@/lib/rules'
+import { describeCondition, kindOf, resultName, type Rule, ruleName, type Wording } from '@/lib/rules'
 
 type Props = {
   rule: Rule
   category?: CategoryView
   accountOf: Wording['accountOf']
+  debts: Debt[]
   /** It is the first one already. */
   first: boolean
   onToggle: (on: boolean) => void
@@ -24,15 +26,23 @@ type Props = {
   onDelete: (clear: boolean) => void
 }
 
+const WORDS = {
+  category: { then: 'rules.then', has: 'rules.deleteText', clear: 'rules.deleteClear', keep: 'rules.deleteKeep' },
+  transfer: { then: 'rules.thenTransfer', has: 'rules.deleteTransfers', clear: 'rules.deleteUndo', keep: 'rules.deleteOnly' },
+  debt: { then: 'rules.thenDebt', has: 'rules.deleteDebts', clear: 'rules.deleteDebtsUndo', keep: 'rules.deleteDebtsKeep' },
+} as const
+
 /** One rule in words, and everything that can be done with it. */
 export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; onClose: () => void }) {
-  const { rule, category, accountOf, first, onToggle, onChange, onFirst, onOpenPayments, onDelete } = props
+  const { rule, category, accountOf, debts, first, onToggle, onChange, onFirst, onOpenPayments, onDelete } = props
   const { t, i18n } = useTranslation()
-  const wording = { t, language: i18n.language, accountOf }
+  const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
+  const wording = { t, language: i18n.language, accountOf, debtOf }
   const given = resultName(rule, () => category?.name, wording)
   const name = ruleName(rule, given, wording)
   const used = rule.payments > 0
-  const moves = rule.transfer !== undefined
+  const kind = kindOf(rule)
+  const words = WORDS[kind]
 
   return (
     <FormSheet open={open} onClose={onClose} title={t('rules.one')}>
@@ -47,10 +57,10 @@ export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; 
               </li>
             ))}
           </ul>
-          <p className="mt-5 mb-2 text-sm text-muted-foreground">{t(moves ? 'rules.thenTransfer' : 'rules.then')}</p>
+          <p className="mt-5 mb-2 text-sm text-muted-foreground">{t(words.then)}</p>
           <div className="flex items-center gap-3">
-            {moves ? <TransferMark /> : <CategoryMark category={category} />}
-            <span className="min-w-0 wrap-break-word">{moves ? given : category?.path}</span>
+            <ResultMark result={rule} category={category} debts={debts} />
+            <span className="min-w-0 wrap-break-word">{kind === 'category' ? category?.path : given}</span>
           </div>
         </div>
         <SwitchField label={t('rules.use')} hint={t('rules.useHint')} checked={rule.on} onCheckedChange={onToggle} />
@@ -90,10 +100,10 @@ export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; 
         </div>
         <ConfirmDialog
           title={t('rules.deleteTitle', { name })}
-          text={used ? t(moves ? 'rules.deleteTransfers' : 'rules.deleteText', { count: rule.payments }) : t('rules.deleteUnused')}
-          action={t(!used ? 'rules.delete' : moves ? 'rules.deleteUndo' : 'rules.deleteClear')}
+          text={used ? t(words.has, { count: rule.payments }) : t('rules.deleteUnused')}
+          action={t(used ? words.clear : 'rules.delete')}
           onConfirm={() => onDelete(used)}
-          other={used ? { action: t('rules.deleteKeep'), onConfirm: () => onDelete(false) } : undefined}
+          other={used ? { action: t(words.keep), onConfirm: () => onDelete(false) } : undefined}
         >
           <Button type="button" variant="destructive" className="self-start">
             {t('rules.delete')}

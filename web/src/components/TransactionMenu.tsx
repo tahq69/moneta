@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, EllipsisIcon, ListChecksIcon, SparklesIcon, StickyNoteIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, SparklesIcon, StickyNoteIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Transaction } from '@/lib/transactions'
 
-/** What can be done with a payment besides choosing its category. Debts and series join in M6 and M7. */
+/** What can be done with a payment besides choosing its category. Series join in M7. */
 export type TransactionActions = {
   onMakeRule: (transaction: Transaction) => void
   onOpenRule: (rule: number) => void
@@ -19,6 +19,9 @@ export type TransactionActions = {
   /** Says that it only moved money to another own account, or changes which one. */
   onTransfer: (transaction: Transaction) => void
   onNotTransfer: (transaction: Transaction) => void
+  /** Says that it pays a debt back, or changes which one. Only for money that went out. */
+  onDebt: (transaction: Transaction) => void
+  onNotDebt: (transaction: Transaction) => void
 }
 
 type Props = TransactionActions & { transaction: Transaction; name: string; onOpen: () => void }
@@ -26,8 +29,8 @@ type Props = TransactionActions & { transaction: Transaction; name: string; onOp
 /** The "…" of a row. On phones the same actions are in the sheet of the payment. */
 export function TransactionMenu({ transaction, name, onOpen, ...actions }: Props) {
   const { t } = useTranslation()
-  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer } = actions
-  const { by, transfer } = transaction
+  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt } = actions
+  const { amount, by, transfer, debt } = transaction
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -47,17 +50,31 @@ export function TransactionMenu({ transaction, name, onOpen, ...actions }: Props
             {t('transactions.makeRule')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => onTransfer(transaction)}>
-          <ArrowLeftRightIcon />
-          {t(transfer ? 'transfers.change' : 'transfers.title')}
-        </DropdownMenuItem>
+        {!debt && (
+          <DropdownMenuItem onSelect={() => onTransfer(transaction)}>
+            <ArrowLeftRightIcon />
+            {t(transfer ? 'transfers.change' : 'transfers.title')}
+          </DropdownMenuItem>
+        )}
         {transfer && (
           <DropdownMenuItem onSelect={() => onNotTransfer(transaction)}>
             <UnlinkIcon />
             {t('transfers.remove')}
           </DropdownMenuItem>
         )}
-        {by?.source === 'manual' && !transfer && (
+        {amount < 0 && !transfer && (
+          <DropdownMenuItem onSelect={() => onDebt(transaction)}>
+            <HandCoinsIcon />
+            {t(debt ? 'debts.changePayment' : 'debts.paymentOf')}
+          </DropdownMenuItem>
+        )}
+        {debt && (
+          <DropdownMenuItem onSelect={() => onNotDebt(transaction)}>
+            <UnlinkIcon />
+            {t('debts.removePayment')}
+          </DropdownMenuItem>
+        )}
+        {by?.source === 'manual' && !transfer && !debt && (
           <DropdownMenuItem onSelect={() => onRelease(transaction)}>
             <Undo2Icon />
             {t('transactions.release')}

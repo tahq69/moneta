@@ -81,7 +81,7 @@ Context:
 | --- | --- | --- |
 | Accounts | Free-text name and IBAN fields | No name and no IBAN. Displayed as **Owner Bank Type** (§4.2) |
 | Category picker | Too narrow to read long names | Wide popover with full path; a sheet on phones (§6.4) |
-| Classifying a row | Inline select plus a few menu items, rules made silently | One **classification wizard** with a live preview on the last 1000 rows, for category, own transfer, debt principal, debt interest, savings and recurring (§5) |
+| Classifying a row | Inline select plus a few menu items, rules made silently | One **classification wizard** with a live preview on the last 1000 rows, for category, own transfer, payment of a debt, savings and recurring (§5) |
 | Recurring payments | Detected only, grouped by text; breaks when the merchant's text changes | User-built **recurring series** matched by rules (any number of text variants), with detection as suggestions (§7.6) |
 | Savings | A move from one person's savings to the other's looks like a big withdrawal plus a big deposit | Moves between savings accounts are **reallocations**, left out of paid-in and taken-out figures (§7.4) |
 | Debts | One overview page, schedule in a dialog | Overview plus a **page for each debt** with schedule, payments and progress (§6.7) |
@@ -253,8 +253,7 @@ The type determines how money moving between accounts is reported:
   - *none* (uncategorized),
   - *category* (spending or income),
   - *transfer* (a leg of a Transfer between own accounts),
-  - *debt principal* (repays debt D; not spending),
-  - *debt interest* (spending in "Debt interest", linked to debt D),
+  - *payment of a debt* (linked to debt D, with the amount of it that is interest; the rest makes the debt smaller),
 - **recurring series** (optional; independent of the classification: a Netflix row is category
   "Subscriptions" *and* in series "Netflix"),
 - **provenance** for each of the two: `source` (`manual` | `rule` | `auto_match` | `import`),
@@ -269,7 +268,7 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 - Filters in the URL: month (or all), account, category (including "uncategorized"), kind
   (all / spending / income / transfers / savings / debt), free-text search.
 - Pages of 100 rows with "load more".
-- Badges: "→ Anna Revolut Card" for a transfer (savings too), "Debt payment: Car leasing", fee shown under the amount.
+- Badges: "→ Anna Revolut Card" for a transfer (savings too), the name of the debt in the place of the category, fee shown under the amount.
 
 **Changed / New**:
 
@@ -287,8 +286,7 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
   - Make a rule from it… (opens the wizard with the category action), or "Open the rule" when a rule chose its category
   - Let the rules decide (when its category was chosen by hand)
   - Transfer between own accounts… (also to and from savings), or "Change the other account"
-  - Debt payment (principal)…
-  - Debt interest payment…
+  - Payment of a debt…, or "Change the debt" and "It does not pay a debt" (when it is one)
   - Recurring payment… (add to a series, or create one)
   - It is not a transfer (when it is one)
   - Edit note
@@ -298,6 +296,7 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 - The **month summary** stands beside the list (above it on phones): a ring of what came in, filled with
   what was spent by category, and the same as a list. Choosing a category there filters the payments and
   gives the page its colour; a category with others inside opens them. The other filters do not change it.
+  Payments of debts are one part of it, "Debts": that money is gone too.
 - Without a month in the address the page shows the newest month that has payments.
 - Choosing a category in a row saves at once, also the first one; the message offers "Undo" and nothing else (§5.3).
 - "Needs attention" filter: uncategorized, unmatched transfer-looking rows, unknown loan
@@ -315,15 +314,19 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 
 **"Transfer between own accounts"** does not open the wizard either. It opens a small sheet about this one payment: the
 payments that can be its other side, or an account to choose, and what happens then (joined later, added by Moneta, paid
-in to savings). A rule for transfers is made with "Make a rule from it". The menu items of M6 and M7 (debts, recurring)
-are decided with their screens.
+in to savings). A rule for transfers is made with "Make a rule from it". The menu item of M7 (recurring)
+is decided with its screens.
 
-### 5.4 The wizard (one component, five actions)
+**"Payment of a debt"** works the same way: a sheet about this one payment asks which debt it is (found by the contract
+number, if it stands in the payment) and what is in it: only paying back, only interest, or both. With both, the
+interest is worked out from the rate of the debt and can be corrected.
+
+### 5.4 The wizard (one component, four actions)
 
 A **full page** (route such as `transactions/:id/classify?action=transfer`), because the preview
 needs room. On wide screens the steps stand side by side on one page: the conditions on the light, the preview and
 the buttons in the panel. On phones they are two steps: the rule, then the check. The action stands after the
-conditions: "Give a category" or "Mark as transfers".
+conditions: "Give a category", "Mark as transfers" or "Mark as payments of a debt".
 
 **Step 1: What should happen** (action and target, prefilled from the menu item):
 
@@ -331,8 +334,7 @@ conditions: "Give a category" or "Mark as transfers".
 | --- | --- | --- |
 | Category | category (wide picker) | classification = category |
 | Transfer | an own account (everyday or savings), or one that is not in Moneta | classification = transfer; pairs with the other account's row if it exists (§7.2), gets a **mirror leg** when that account has no statements of its own (§7.3), otherwise a one-sided transfer |
-| Debt payment (principal) | a debt, or "the debt whose reference appears in the text" | classification = debt principal, linked to the debt |
-| Debt interest payment | a debt, or "by reference" | classification = debt interest, linked to the debt, category "Debt interest" |
+| Payment of a debt | a debt, or "the debt whose contract number appears in the text"; and what is in the payment (only paying back, only interest, both) | classification = payment of the debt, with its interest. Rows whose number no debt has are shown as a group of their own |
 | Recurring payment | an existing series, or a new one (name, cadence, expected amount and day are guessed from the matches) | sets the row's series; does not change the classification |
 
 **Step 2: Which transactions** (conditions, all must match):
@@ -340,6 +342,8 @@ conditions: "Give a category" or "Mark as transfers".
 - Prefilled from the row: `counterparty contains "<counterparty>"`. For transfers and debt rows
   the default is the longest digit-free chunk of the description, because contract and payment
   numbers change every month (v1 learned this the hard way), and the account of the row.
+  A payment of a debt is the exception: its contract number never changes, so the wizard looks for that. When the
+  bank takes the interest as a payment of its own, the words beside the number are looked for too.
 - The row's text is shown as **clickable tokens**: press a word to look for it, press the word beside it to make a
   phrase, press again to leave it out. The name of the payment is one token.
 - Several words in one text condition mean "any of them is enough".
@@ -413,7 +417,7 @@ theme: light/dark/system). Switching the language takes effect at once and is sa
 
 - Top stats: total debt, monthly minimum payments, debt-free month under the chosen plan, money in
   everyday accounts.
-- Month summary: income, spending, debt principal paid, net to savings, what is left;
+- Month summary: income, spending (payments of debts are a part of it), net to savings, what is left;
   spending by category; "N uncategorized" link.
 - Cash-flow forecast card: "≈ €X free until payday (date)", the next expected payments, accounts
   that would go below zero.
@@ -478,7 +482,7 @@ one is missing the app shows the name that was entered.
   date, enabled toggle.
 - Ordering: the list order is the priority (drag to reorder, first wins). New rules from the
   wizard go below the household's other rules and above the pack rules. Search finds names, words and categories;
-  filters: "unused", "from a pack", and "transfers" (when there are any).
+  filters: "unused", "from a pack", "transfers" and "debts" (when there are any).
 - A press on a rule opens its sheet (conditions, category, on or off, how much it sorted, its payments, "Put it
   first", delete). "Change the rule" opens the wizard (§5.4) with the preview.
 - In the UI packs are called "ready-made rules". Adding them does not touch payments; "Apply all rules" does.
@@ -497,8 +501,10 @@ the baseline; §7.5). Closed debts are in a collapsed section.
 
 **New** on the overview (from v1's planned work):
 
-- **Progress vs plan**: "3 weeks ahead of plan" / "€240 behind plan", and a chart of the planned
-  total balance vs the actual balance per month since the plan was saved, with a table view.
+- **Progress vs plan** in words: "You owe €240 less than planned. That is about 3 weeks ahead", and a table of the planned
+  and the actual total per month since the plan was saved.
+- **Unknown loans**: contract numbers in payments that no debt has, at the top of the list. Adding one fills in the
+  lender and the number.
 - **Interest paid**: this year, and since the plan was saved.
 - **What-if one-off payment**: "extra €___ in month ___" → new debt-free month and interest
   saved, as a preview that is not saved.
@@ -508,11 +514,12 @@ the baseline; §7.5). Closed debts are in a collapsed section.
 - Header: name, kind, lender, reference, status; edit, close, delete.
 - Stats: estimated balance today, annual rate, monthly payment, next due date and amount, payoff
   month under the chosen plan and under the bank schedule, interest paid this year and in total.
-- Tabs or sections:
-  - **Overview**: a chart of the scheduled balance vs the actual balance (from linked principal
-    payments), with a table view.
+- A **chart** of the balance: what was, then the chosen plan, beside the lender's schedule as a dashed line, with a
+  table view by year.
+- Tabs, first the payments:
   - **Schedule**: the lender's instalments (date, principal, interest, fees, total, balance after).
-    - **Import** a schedule from pasted text or a file with the column-mapping tool (§8.3).
+    - **Import** a schedule from pasted text or a file with the column-mapping tool (§8.3), on a page of its own that
+      shows what changes in the debt before it is saved.
     - **Edit** rows inline: add, change, delete one instalment.
     - (idea) **Generate** a schedule from terms: amount, rate, term, annuity or equal principal,
       payment day.
@@ -614,8 +621,9 @@ Rule
   position                  list order = priority; first match wins (per dimension)
   condition_groups          OR of groups; each group = AND of conditions
                             (most rules have one group; series often have several)
-  action                    category | transfer | savings | debt_principal | debt_interest | series
+  action                    category | transfer | savings | debt | series
   target                    category_id | account_id | debt_id | "debt by reference" | series_id
+  debt_part                 principal | interest | both (only for debts)
   add_tags (optional)       tags to add to every match (§7.9); additive, may sit on any rule
   account_id (optional)     only rows of this account
   seed_key (optional)       set on seeded rules; a deleted seeded rule is never re-added
@@ -764,10 +772,9 @@ Rules:
   applied to the current target debt that month (for "minimum", to the extra's debt). A preview
   shows the new debt-free month and interest saved. A lump sum of zero gives the same result as
   without. (idea) Store planned lump sums, e.g. a yearly bonus, as part of the plan.
-- **Leasing paid as one bank row** (idea): a single payment that covers principal + interest +
-  fees can be **split** by the matching schedule row into three parts (principal, interest
-  category, fee category). This needs split transactions (a parent row with child parts that add
-  up to it). Decide when building the debt milestone; until then the whole row is "debt principal".
+- **Leasing paid as one bank row**: the payment keeps how much of it was interest (and fees), so there are no split
+  transactions. The amount comes from the matching schedule row, or else from the rate of the debt, and can be corrected
+  by hand.
 
 ### 7.6 Recurring series (owner's point 3)
 
@@ -836,8 +843,8 @@ RecurringSeries
 ### 7.8 Reports
 
 **Keep**: month summary (income, spending by category, principal paid, net to savings, left);
-savings per year and month. Transfers are never income or spending; debt principal is not
-spending; debt interest is spending.
+savings per year and month. Transfers are never income or spending. Payments of debts are spending, as a part of their
+own: what was paid back and what was interest are shown apart inside it.
 
 ### 7.9 Tags
 
@@ -853,7 +860,7 @@ spending; debt interest is spending.
   hand. Provenance as for the other dimensions (by hand or by which rule).
 - Mirror rows are read-only, so they cannot be tagged.
 - **Tag report**: total spent, by category and by month, for a date range. Transfers are left
-  out, as in every report; debt principal too.
+  out, as in every report.
 - A tag from another household → 404.
 
 ### 7.10 Rule suggestions
@@ -1489,9 +1496,8 @@ and a pot without statements still shows the right balance.
 - Debts with estimated balance; debts overview with the payoff plan (§7.5).
 - Debt page (§6.7): overview chart, schedule (import through the mapper, inline edit), payments
   matched to the schedule, rules.
-- Wizard actions **Debt payment (principal)** and **Debt interest payment**, including "by
-  reference"; seeded Swedbank loan rules; unknown references in "Needs attention".
-- Decide on split transactions for single-row leasing payments.
+- **Payment of a debt** for one payment and as an action of the wizard, including "by contract number"; seeded
+  Swedbank loan rules; unknown numbers on the debts overview, later also in "Needs attention".
 - Progress vs plan: plan snapshots, ahead / behind, interest paid, milestones, one-off extra
   payment what-if (§7.5).
 
@@ -1592,8 +1598,8 @@ the screen.
    Checking (Anna)"? Translated type names ("Norēķinu konts", "Расчётный")? In Latvian and Russian
    "Shared" changes with the type ("Kopīgs konts" but "Kopīga karte"): inflect it, or use a form
    that does not change?
-5. **Split transactions** for single-row leasing payments: worth it, or is "whole row = debt
-   principal" good enough?
+5. **Split transactions** for single-row leasing payments: *assumed 2026-12-16, confirm later.* Not needed: the payment
+   keeps how much of it was interest (§7.5).
 6. **Reallocation window.** Is 7 days and ±1% right for chained moves between pots?
 7. **Foreign currency** in Revolut (EUR only, or keep the original amount and currency as extra
    fields)?

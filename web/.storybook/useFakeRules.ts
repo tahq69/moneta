@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import { categoryName, plain } from '@/lib/categories'
+import { type Debt, debtInText, monthlyInterest, partOf } from '@/lib/debts'
 import {
   type Condition,
   type Done,
@@ -14,6 +15,7 @@ import {
   pickKey,
   type Picks,
   type Preview,
+  type DebtResult,
   type Result,
   resultName,
   type Rule,
@@ -21,16 +23,17 @@ import {
   type RuleDraft,
   ruleName,
 } from '@/lib/rules'
-import type { Transaction } from '@/lib/transactions'
+import type { DebtLink, Transaction } from '@/lib/transactions'
 
 import { packs as somePacks, rules as someRules } from './fakeRules'
-import { link, sideFor, unlink } from './fakeTransfers'
+import { link, sideFor } from './fakeTransfers'
 import type { useFakeTransactions } from './useFakeTransactions'
 
 type Options = {
   rules?: Rule[]
   packs?: Pack[]
   payments: ReturnType<typeof useFakeTransactions>
+  debts: Debt[]
   accounts: Account[]
   people: Person[]
   /** Saving is refused with this message. */
@@ -58,13 +61,15 @@ function fits(x: Transaction, conditions: Condition[]) {
   })
 }
 
-/** It has this already. */
-const has = (x: Transaction, { category, transfer }: Result) =>
-  transfer === undefined ? category !== undefined && x.category === category : x.transfer?.with === transfer
-const decide = (x: Transaction, rules: Rule[]) => rules.find((r) => r.on && fits(x, r.conditions))
+/** Which debt a payment pays, and how much of it is interest. Undefined: no debt has its contract number. */
+export function debtFor(x: Transaction, debts: Debt[], { to, part }: DebtResult): DebtLink | undefined {
+  const debt = to === 'reference' ? debtInText(debts, x) : debts.find((d) => d.id === to)
+  const amount = Math.abs(x.amount)
+  return debt && { id: debt.id, interest: part === 'principal' ? 0 : part === 'interest' ? amount : Math.min(amount, monthlyInterest(debt)) }
+}
 
 /** Rules and their actions, on a list that lives as long as the story. Stands in for the server. */
-export function useFakeRules({ rules: some = someRules, packs: ready = somePacks, payments, accounts, people, refuse }: Options) {
+export function useFakeRules({ rules: some = someRules, packs: ready = somePacks, payments, debts, accounts, people, refuse }: Options) {
   const { t, i18n } = useTranslation()
   const { transactions, setTransactions } = payments
   const [saved, setRules] = useState(some)
@@ -79,7 +84,8 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
       const account = accounts.find((a) => a.id === id)
       return account ? accountName(account, people, t) : ''
     }
-    const wording = { t, language: i18n.language, accountOf }
+    const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
+    const wording = { t, language: i18n.language, accountOf, debtOf }
     return ruleName(rule, resultName(rule, categoryOf, wording), wording)
   }
   const isBy = (x: Transaction, id: number) => x.by?.source === 'rule' && x.by.id === id
@@ -87,15 +93,24 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     const days = transactions.filter((x) => isBy(x, rule.id)).map((x) => x.date)
     return { ...rule, payments: days.length, last: days.sort().at(-1) }
   })
+  /** It has this already. */
+  function has(x: Transaction, { category, transfer, debt }: Result) {
+    if (debt) return !!x.debt && x.debt.id === debtFor(x, debts, debt)?.id && partOf(x) === debt.part
+    return transfer === undefined ? category !== undefined && x.category === category : x.transfer?.with === transfer
+  }
+  const decide = (x: Transaction, list: Rule[]) =>
+    list.find((r) => r.on && fits(x, r.conditions) && (!r.debt || (x.amount < 0 && debtFor(x, debts, r.debt))))
+  /** The payments after one of them got this, or nothing. */
+  function hand(list: Transaction[], id: number, { category, transfer, debt }: Result, by?: Transaction['by']) {
+    const to = debt ? debtFor(list.find((x) => x.id === id)!, debts, debt) : transfer
+    return link(list, id, to, by).map((x) => (x.id === id && to === undefined ? { ...x, category, by } : x))
+  }
   /** The payments after each of these got what its rule gives, or nothing. */
   function give(list: Transaction[], changes: Map<number, Rule | undefined>) {
     let next = list
     for (const [id, rule] of changes) {
       const by = rule && { source: 'rule' as const, id: rule.id, rule: nameOf(rule) }
-      next =
-        rule?.transfer === undefined
-          ? unlink(next, id).map((x) => (x.id === id ? { ...x, category: rule?.category, by } : x))
-          : link(next, id, rule.transfer, by)
+      next = hand(next, id, rule ?? {}, by)
     }
     return next
   }
@@ -109,15 +124,19 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     const earlier = before(old)
     return transactions.flatMap((transaction): Match[] => {
       const { by } = transaction
+      // Money that came in pays no debt back.
+      if (draft.debt && transaction.amount > 0) return []
       const side = draft.transfer === undefined ? undefined : sideFor(transactions, transaction, draft.transfer)
       if (!fits(transaction, draft.conditions)) {
         return old && isBy(transaction, old.id) ? [{ transaction, group: 'lost' }] : []
       }
-      if (has(transaction, draft)) return [{ transaction, group: 'same', side }]
-      if (by?.source === 'manual') return [{ transaction, group: 'manual', side }]
+      const debt = draft.debt && debtFor(transaction, debts, draft.debt)
+      if (draft.debt && !debt) return [{ transaction, group: 'unknown' }]
+      if (has(transaction, draft)) return [{ transaction, group: 'same', side, debt: transaction.debt }]
+      if (by?.source === 'manual') return [{ transaction, group: 'manual', side, debt }]
       const winner = decide(transaction, earlier)
-      if (winner) return [{ transaction, group: 'other', rule: { id: winner.id, name: nameOf(winner) }, side }]
-      return [{ transaction, group: 'change', side }]
+      if (winner) return [{ transaction, group: 'other', rule: { id: winner.id, name: nameOf(winner) }, side, debt }]
+      return [{ transaction, group: 'change', side, debt }]
     })
   }
 
@@ -174,14 +193,9 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
       })
       return put([...others.slice(0, place), rule, ...others.slice(place)], new Map(changes))
     },
-    async onOnly({ id }: Transaction, { category, transfer }: Result) {
+    async onOnly({ id }: Transaction, result: Result) {
       await answer()
-      const by = { source: 'manual' as const }
-      setTransactions(
-        transfer === undefined
-          ? unlink(transactions, id).map((x) => (x.id === id ? { ...x, category, by } : x))
-          : link(transactions, id, transfer, by),
-      )
+      setTransactions(hand(transactions, id, result, { source: 'manual' }))
       return {
         changed: 1,
         undo: async () => {
@@ -194,8 +208,8 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     async onRelease({ id }: Transaction) {
       await answer()
       const rule = decide(transactions.find((x) => x.id === id)!, saved)
-      setTransactions(give(transactions, new Map([[id, rule]])))
-      return { category: rule?.category, transfer: rule?.transfer }
+      const { category, transfer, debt } = rule ?? {}
+      return { category, transfer, debt, ...put(saved, new Map([[id, rule]])) }
     },
     listActions: {
       async onToggle({ id }: Rule, on: boolean) {
@@ -222,7 +236,9 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         const added = packs.flatMap((pack) =>
           pack.rules.flatMap((rule) => {
             const category = picks[pickKey(pack, rule)]
-            return category === undefined ? [] : [{ conditions: rule.conditions, category, pack: pack.name }]
+            const { conditions, debt } = rule
+            if (category === undefined) return []
+            return [{ conditions, ...(category === 'debt' ? { debt } : { category }), pack: pack.name }]
           }),
         )
         setRules([...saved, ...added.map((rule, i) => ({ ...rule, id: first + i, on: true, payments: 0 }))])
@@ -239,8 +255,8 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         const changes = changesOfAll()
         return saved.flatMap((rule) => {
           const own = changes.filter((c) => c.rule.id === rule.id).map((c) => c.x)
-          const { category, transfer } = rule
-          return own.length ? [{ id: rule.id, name: nameOf(rule), category, transfer, payments: own }] : []
+          const { category, transfer, debt } = rule
+          return own.length ? [{ id: rule.id, name: nameOf(rule), category, transfer, debt, payments: own }] : []
         })
       },
       async onApplyAll() {

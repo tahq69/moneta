@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { CategoryPicker } from '@/components/CategoryPicker'
 import { Columns } from '@/components/Columns'
+import { DebtPaymentSheet } from '@/components/DebtPaymentSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
 import { CategoryMark, TransferMark } from '@/components/Mark'
@@ -30,11 +31,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import { type Category, useCategories } from '@/lib/categories'
+import type { Debt } from '@/lib/debts'
 import { formatDay, formatMoney } from '@/lib/format'
-import type { Done, Result } from '@/lib/rules'
+import { type Done, type Result, resultName } from '@/lib/rules'
 import {
   byDay,
   countFilters,
+  type DebtLink,
   type Filters,
   type MonthSummary as Summary,
   otherSide,
@@ -71,6 +74,7 @@ type Data = {
   checks: PairCheck[]
   /** The name of the rule in the filters. */
   rule?: string
+  debts: Debt[]
   accounts: Account[]
   people: Person[]
 }
@@ -85,13 +89,18 @@ type Actions = {
   onMakeRule: (transaction: Transaction) => void
   onOpenRule: TransactionActions['onOpenRule']
   /** Rules may sort the payment again. Answers with what it has now. */
-  onRelease: (transaction: Transaction) => Promise<Result>
+  onRelease: (transaction: Transaction) => Promise<Result & Undoable>
   /** Payments in other accounts that can be the other side of this one. */
   onFindSides: (transaction: Transaction) => Promise<Transaction[]>
   onTransfer: (transaction: Transaction, to: TransferTarget, other?: number) => Promise<Undoable>
   /** Both sides are payments like any other again. */
   onNotTransfer: (transaction: Transaction) => Promise<Undoable>
   onAnswer: (check: PairCheck, other?: Transaction) => Promise<Undoable>
+  onDebt: (transaction: Transaction, debt: DebtLink) => Promise<Undoable>
+  /** It is a payment like any other again. */
+  onNotDebt: (transaction: Transaction) => Promise<Undoable>
+  /** Without one: all debts. */
+  onOpenDebt: (debt?: number) => void
 }
 type Props = Actions & {
   /** They are the search part of the address (see readFilters). */
@@ -112,10 +121,10 @@ export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
 
 function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
   const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
-  const { onFindSides, onTransfer, onNotTransfer, onAnswer, checks, ...data } = rest
+  const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, ...data } = rest
   const { t, i18n } = useTranslation()
   const phone = usePhone()
-  const { transactions, count, sum, month, summary, categories, recent, accounts, people } = data
+  const { transactions, count, sum, month, summary, categories, recent, debts, accounts, people } = data
   const views = useCategories(categories)
   // What is open stays while it slides out, and every opening starts afresh.
   const [sheet, setSheet] = useState<{ open: boolean; transaction?: Transaction; time: number }>({
@@ -130,9 +139,13 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     open: false,
     time: 0,
   })
+  const [paying, setPaying] = useState<{ open: boolean; transaction?: Transaction; time: number }>({
+    open: false,
+    time: 0,
+  })
   const [checking, setChecking] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
-  const chosen = filters.category
+  const chosen = filters.category ?? (filters.kind === 'debt' && !filters.debt ? 'debts' : undefined)
   useTint(typeof chosen === 'number' ? views.get(chosen)?.color : undefined)
 
   const money = (cents: number) => formatMoney(cents, i18n.language)
@@ -141,6 +154,8 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     const account = accounts.find((a) => a.id === id)
     return account ? accountName(account, people, t) : ''
   }
+  const debtOf = ({ debt }: Transaction) => debt && debts.find((d) => d.id === debt.id)
+  const wording = { t, accountOf, debtOf: (id: number) => debts.find((d) => d.id === id)?.name ?? '' }
   const otherOf = ({ transfer: moved }: Transaction) =>
     moved && {
       name: moved.with === 'outside' ? t('transfers.outside') : accountOf(moved.with),
@@ -189,24 +204,28 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
         toast.error((problem as Error).message)
       }
     },
+    onDebt: (transaction) => {
+      closeSheet()
+      setPaying(({ time }) => ({ open: true, transaction, time: time + 1 }))
+    },
+    onNotDebt: async (transaction) => {
+      closeSheet()
+      try {
+        const { undo } = await onNotDebt(transaction)
+        tell(t('debts.paymentRemoved', { name: nameOf(transaction) }), undo)
+      } catch (problem) {
+        toast.error((problem as Error).message)
+      }
+    },
     onMakeRule,
     onOpenRule,
     onRelease: async (transaction) => {
       const name = nameOf(transaction)
       closeSheet()
       try {
-        const { category, transfer: to } = await onRelease(transaction)
-        if (to !== undefined) {
-          const account = to === 'outside' ? t('transfers.outside') : accountOf(to)
-          tell(t('transfers.saved', { name, account }), () => onChoose(transaction, transaction.category))
-          return
-        }
-        toast.success(
-          category === undefined
-            ? t('transactions.releasedNone', { name })
-            : t('transactions.chosen', { name, category: views.get(category)?.path }),
-          { id: 'category', action: { label: t('common.undo'), onClick: () => void choose({ ...transaction, category }, transaction.category) } },
-        )
+        const { undo, ...result } = await onRelease(transaction)
+        const given = resultName(result, (id) => views.get(id)?.path, wording)
+        tell(given ? t('transactions.chosen', { name, category: given }) : t('transactions.releasedNone', { name }), undo)
       } catch (problem) {
         toast.error((problem as Error).message)
       }
@@ -240,7 +259,15 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             summary={summary}
             categories={views}
             chosen={chosen}
-            onChoose={(category) => onFilters({ ...filters, category })}
+            onChoose={(part) => {
+              // What paid back debts is no category, but people choose it like one.
+              const kind = filters.kind === 'debt' ? undefined : filters.kind
+              onFilters({
+                ...filters,
+                debt: undefined,
+                ...(part === 'debts' ? { category: undefined, kind: 'debt' } : { category: part, kind }),
+              })
+            }}
           />
         </>
       }
@@ -277,6 +304,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 md:flex-nowrap">
             <p aria-live="polite" className="tabular-nums">
               {data.rule && <span className="block">{t('transactions.byRule', { rule: data.rule })}</span>}
+              {filters.debt && <span className="block">{t('debts.paymentsOf', { name: wording.debtOf(filters.debt) })}</span>}
               {filters.kind === 'transfer' && !filters.account
                 ? t('transfers.found', { count })
                 : `${t('transactions.found', { count })} · ${money(sum)}`}
@@ -307,6 +335,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
                     transaction={transaction}
                     category={transaction.category === undefined ? undefined : views.get(transaction.category)}
                     other={other?.name}
+                    debt={debtOf(transaction)}
                     whole={other && !filters.account}
                     account={filters.account || accounts.length < 2 ? undefined : accountOf(transaction.account)}
                     choosing={choosing}
@@ -350,6 +379,8 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           transaction={sheet.transaction}
           account={accountOf(sheet.transaction.account)}
           other={otherOf(sheet.transaction)}
+          debt={debtOf(sheet.transaction)}
+          onOpenDebt={onOpenDebt}
           categories={categories}
           recent={recent}
           {...actions}
@@ -374,6 +405,22 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             setTransfer((old) => ({ ...old, open: false }))
             const account = to === 'outside' ? t('transfers.outside') : accountOf(to)
             tell(t('transfers.saved', { name: nameOf(transfer.transaction!), account }), undo)
+          }}
+        />
+      )}
+      {paying.transaction && (
+        <DebtPaymentSheet
+          key={`debt-${paying.time}`}
+          open={paying.open}
+          onClose={() => setPaying((old) => ({ ...old, open: false }))}
+          transaction={paying.transaction}
+          account={accountOf(paying.transaction.account)}
+          debts={debts}
+          onOpenDebts={() => onOpenDebt()}
+          onSave={async (debt) => {
+            const { undo } = await onDebt(paying.transaction!, debt)
+            setPaying((old) => ({ ...old, open: false }))
+            tell(t('transactions.chosen', { name: nameOf(paying.transaction!), category: wording.debtOf(debt.id) }), undo)
           }}
         />
       )}

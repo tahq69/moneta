@@ -58,6 +58,17 @@ describe('startConditions', () => {
     ])
   })
 
+  it('looks for the contract number when there is one: nothing tells a debt apart better', () => {
+    const loan = payment('Northern Credit', 'Loan NC-5518, principal')
+    expect(startConditions(loan, false, 'NC-5518')).toEqual([text('NC-5518', { place: 'description' })])
+    // The interest is a payment of its own with the same number.
+    expect(startConditions(loan, true, 'NC-5518', true)).toEqual([
+      text('NC-5518', { place: 'description' }),
+      text('principal', { place: 'description' }),
+    ])
+    expect(startConditions(loan, false, 'M-77120')).toEqual([text('Northern Credit')])
+  })
+
   it('takes everything when there is nothing but numbers', () => {
     expect(startConditions(payment('1188', ''))).toEqual([text('1188')])
   })
@@ -112,7 +123,7 @@ describe('isComplete', () => {
 
 const t = ((key: string, values?: Record<string, string>) =>
   values ? `${key}(${Object.values(values).join('|')})` : key) as unknown as TFunction
-const wording = { t, language: 'en', accountOf: () => 'Family account' }
+const wording = { t, language: 'en', accountOf: () => 'Family account', debtOf: () => 'Car' }
 
 describe('words about rules', () => {
   it('uses the typed name, or else what the rule does', () => {
@@ -131,6 +142,9 @@ describe('words about rules', () => {
     expect(resultName({ category: 1 }, nameOf, wording)).toBe('Groceries')
     expect(resultName({ transfer: 1 }, nameOf, wording)).toBe('Family account')
     expect(resultName({ transfer: 'outside' }, nameOf, wording)).toBe('transfers.outside')
+    expect(resultName({ debt: { to: 1, part: 'both' } }, nameOf, wording)).toBe('Car')
+    expect(resultName({ debt: { to: 1, part: 'interest' } }, nameOf, wording)).toBe('debts.interestOf(Car)')
+    expect(resultName({ debt: { to: 'reference', part: 'principal' } }, nameOf, wording)).toBe('debts.byReference')
     expect(resultName({}, nameOf, wording)).toBeUndefined()
   })
 
@@ -157,9 +171,10 @@ describe('pickAll', () => {
         { key: 'fuel', conditions: [], category: 2, state: 'had' },
         { key: 'toys', conditions: [], state: 'gone' },
         { key: 'gifts', conditions: [] },
+        { key: 'loans', conditions: [], debt: { to: 'reference', part: 'principal' } },
       ],
     }
-    expect(pickAll([pack])).toEqual({ 'shops/food': 1, 'shops/gifts': undefined })
+    expect(pickAll([pack])).toEqual({ 'shops/food': 1, 'shops/gifts': undefined, 'shops/loans': 'debt' })
   })
 })
 

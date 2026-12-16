@@ -6,10 +6,11 @@ import { FormError } from '@/components/FormError'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
 import { ListRow } from '@/components/ListRow'
 import { LongList } from '@/components/LongList'
-import { CategoryMark, TransferMark } from '@/components/Mark'
+import { ResultMark } from '@/components/Mark'
 import { Message } from '@/components/Message'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { CategoryView } from '@/lib/categories'
+import type { Debt } from '@/lib/debts'
 import { formatDate, formatMoney } from '@/lib/format'
 import type { RuleChanges } from '@/lib/rules'
 import type { Transaction } from '@/lib/transactions'
@@ -17,6 +18,7 @@ import type { Transaction } from '@/lib/transactions'
 type Props = {
   categories: Map<number, CategoryView>
   accountOf: (id: number) => string
+  debts: Debt[]
   /** What would change; nothing is saved. */
   onCheck: () => Promise<RuleChanges[]>
   onApply: () => Promise<unknown>
@@ -32,7 +34,7 @@ export function ApplyRulesSheet({ open, onClose, ...form }: Props & { open: bool
   )
 }
 
-function Changes({ categories, accountOf, onCheck, onApply }: Props) {
+function Changes({ onCheck, onApply, ...names }: Props) {
   const { t } = useTranslation()
   const [changes, setChanges] = useState<RuleChanges[]>()
   const [error, setError] = useState<string>()
@@ -77,30 +79,31 @@ function Changes({ categories, accountOf, onCheck, onApply }: Props) {
       <p className="text-muted-foreground">{t('rules.applyHint')}</p>
       <ul>
         {changes.map((change) => (
-          <RuleLine key={change.id} {...change} categories={categories} accountOf={accountOf} />
+          <RuleLine key={change.id} {...change} {...names} />
         ))}
       </ul>
     </SheetForm>
   )
 }
 
-function RuleLine(props: RuleChanges & Pick<Props, 'categories' | 'accountOf'>) {
-  const { name, category, transfer, payments, categories, accountOf } = props
+function RuleLine(props: RuleChanges & Pick<Props, 'categories' | 'accountOf' | 'debts'>) {
+  const { name, category, payments, categories, accountOf, debts } = props
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
-  const now = ({ category: own, transfer: moved }: Transaction) =>
-    moved
-      ? t('rules.wasTransfer', { account: moved.with === 'outside' ? t('transfers.outside') : accountOf(moved.with) })
-      : own !== undefined && t('rules.was', { category: categories.get(own)?.path })
+  const now = ({ category: own, transfer: moved, debt: paid }: Transaction) => {
+    if (paid) return t('rules.wasDebt', { debt: debts.find((d) => d.id === paid.id)?.name })
+    if (!moved) return own !== undefined && t('rules.was', { category: categories.get(own)?.path })
+    return t('rules.wasTransfer', { account: moved.with === 'outside' ? t('transfers.outside') : accountOf(moved.with) })
+  }
   return (
     <li>
       <ListRow
         mark={
-          transfer === undefined ? (
-            <CategoryMark category={category === undefined ? undefined : categories.get(category)} />
-          ) : (
-            <TransferMark />
-          )
+          <ResultMark
+            result={props}
+            category={category === undefined ? undefined : categories.get(category)}
+            debts={debts}
+          />
         }
         title={name}
         detail={t('transactions.found', { count: payments.length })}

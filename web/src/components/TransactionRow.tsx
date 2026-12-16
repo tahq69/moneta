@@ -3,8 +3,9 @@ import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, StickyNoteIcon } from '
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CategoryMark, TransferMark } from '@/components/Mark'
+import { CategoryMark, DebtMark, TransferMark } from '@/components/Mark'
 import type { CategoryView } from '@/lib/categories'
+import { type Debt, partOf } from '@/lib/debts'
 import { formatMoney } from '@/lib/format'
 import type { Transaction } from '@/lib/transactions'
 
@@ -13,6 +14,8 @@ type Props = {
   category?: CategoryView
   /** For a transfer: the name of the account on the other side. It stands in the place of the category. */
   other?: string
+  /** For a payment of a debt: its name stands in the place of the category. */
+  debt?: Pick<Debt, 'id' | 'kind' | 'name'>
   /** The list shows both sides of a transfer as one line, so its amount is neither in nor out. */
   whole?: boolean
   /** The name of its account, when the list shows more than one. */
@@ -31,7 +34,7 @@ type Props = {
  * list, as on phones, the category has a line of its own, as wide as a thumb needs.
  */
 export function TransactionRow(props: Props) {
-  const { transaction, category, other, whole, account, choosing = false, onOpen, onChooseCategory, menu } = props
+  const { transaction, category, other, debt, whole, account, choosing = false, onOpen, onChooseCategory, menu } = props
   const { t, i18n } = useTranslation()
   const { who, description, amount, fee, note } = transaction
   const name = who || description || t('transactions.noName')
@@ -51,7 +54,7 @@ export function TransactionRow(props: Props) {
         )}
       >
         <div className="row-span-2 self-start @min-[38rem]:row-span-1 @min-[38rem]:self-center">
-          {other === undefined ? <CategoryMark category={category} /> : <TransferMark />}
+          {debt ? <DebtMark debt={debt} /> : other === undefined ? <CategoryMark category={category} /> : <TransferMark />}
         </div>
         {/* In a narrow list the name shares its line with the amount, and the details get the whole next one. */}
         <div className="min-w-0 wrap-break-word @max-[38rem]:contents">
@@ -74,7 +77,14 @@ export function TransactionRow(props: Props) {
             )}
           </div>
         </div>
-        {other !== undefined ? (
+        {debt ? (
+          <p className={cn(place, '@max-[38rem]:mt-1')}>
+            <span className="min-w-0 wrap-break-word">
+              <span className="sr-only">{t('debts.one')}: </span>
+              {partOf(transaction) === 'interest' ? t('debts.interestOf', { debt: debt.name }) : debt.name}
+            </span>
+          </p>
+        ) : other !== undefined ? (
           <p className={cn(place, '@max-[38rem]:mt-1')}>
             {amount > 0 && !whole ? (
               <ArrowLeftIcon aria-hidden className="size-4 shrink-0" />

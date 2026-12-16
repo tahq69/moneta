@@ -221,3 +221,45 @@ export const BecomesTransfer = meta.story({
     await screen.findByText(/^Jānis: transfer · Anna Swedbank Savings/)
   },
 })
+
+/** Made from a payment of a debt: the contract number tells the debt better than any name. */
+export const PaysADebt = meta.story({
+  args: { path: `/rules/new?payment=${idOf('Northern Credit')}&debt=2` },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('button', { name: 'Mark as payments of a debt' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(canvas.getByLabelText('Debt')).toHaveTextContent('Kitchen')
+    // The interest comes with the same number, so the word beside it counts too.
+    for (const word of ['NC-5518,', 'principal']) {
+      await expect(canvas.getByRole('button', { name: word })).toHaveAttribute('aria-pressed', 'true')
+    }
+  },
+})
+
+/** One rule for all loans of a bank. Payments with a number that no debt has are named. */
+export const DebtByItsNumber = meta.story({
+  args: { path: '/rules/new' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Words' }), 'principal')
+    await userEvent.click(canvas.getByRole('button', { name: 'Mark as payments of a debt' }))
+    await userEvent.click(canvas.getByLabelText('Debt'))
+    await userEvent.click(await screen.findByRole('option', { name: 'Debt by its contract number' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'No such debt 1' }))
+    await canvas.findByText(/^No debt in Moneta has the contract number/)
+  },
+})
+export const DebtByItsNumberOnPhone = meta.story({
+  args: { path: '/rules/14' },
+  globals: onPhone,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText('Debt')).toHaveTextContent('Debt by its contract number')
+  },
+})
+
+/** From the page of a debt. */
+export const FromADebt = meta.story({
+  args: { path: '/rules/new?debt=1' },
+  play: async ({ canvas }) => {
+    await canvas.findByText('CL-20871')
+    await expect(canvas.getByLabelText('Debt')).toHaveTextContent('Car leasing')
+  },
+})

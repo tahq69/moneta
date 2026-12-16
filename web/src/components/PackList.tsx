@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { CategoryField } from '@/components/CategoryField'
 import { Checkbox } from '@/components/ui/checkbox'
 import { type Category, type CategoryView, useCategories } from '@/lib/categories'
-import { describeRule, type Pack, type PackRule, pickAll, pickKey, type Picks, type Wording } from '@/lib/rules'
+import { describeRule, givenBy, type Pack, type PackRule, pickAll, pickKey, type Picks, resultName, type Wording } from '@/lib/rules'
 
 type Props = {
   packs: Pack[]
@@ -36,7 +36,7 @@ function PackLine({ pack, views, picks, onPicks, categories }: LineProps) {
   const keys = pack.rules.map((rule) => pickKey(pack, rule))
   const on = keys.filter((key) => key in picks).length
   const free = Object.keys(all).length
-  const wording: Wording = { t, language: i18n.language, accountOf: () => '' }
+  const wording: Wording = { t, language: i18n.language, accountOf: () => '', debtOf: () => '' }
 
   const without = (gone: string[]) => Object.fromEntries(Object.entries(picks).filter(([key]) => !gone.includes(key)))
   const examples = pack.rules
@@ -81,9 +81,10 @@ function PackLine({ pack, views, picks, onPicks, categories }: LineProps) {
               key={key}
               rule={rule}
               text={describeRule(rule, wording, 5)}
-              view={rule.category === undefined ? undefined : views.get(rule.category)}
+              // Ready-made rules do not know the debts of a household: they go by the number of the contract.
+              name={resultName(rule, (id) => views.get(id)?.path, wording)}
               ticked={key in picks}
-              onTick={(ticked) => onPicks(ticked ? { ...picks, [key]: rule.category } : without([key]))}
+              onTick={(ticked) => onPicks(ticked ? { ...picks, [key]: givenBy(rule) } : without([key]))}
               category={picks[key]}
               onCategory={(category) => onPicks({ ...picks, [key]: category })}
               categories={categories}
@@ -98,15 +99,16 @@ function PackLine({ pack, views, picks, onPicks, categories }: LineProps) {
 type RuleProps = {
   rule: PackRule
   text: string
-  view?: CategoryView
+  /** What it gives. Missing: its category was deleted. */
+  name?: string
   ticked: boolean
   onTick: (ticked: boolean) => void
-  category?: number
+  category?: Picks[string]
   onCategory: (category: number) => void
   categories: Category[]
 }
 
-function RuleLine({ rule, text, view, ticked, onTick, category, onCategory, categories }: RuleProps) {
+function RuleLine({ rule, text, name, ticked, onTick, category, onCategory, categories }: RuleProps) {
   const { t } = useTranslation()
   const id = useId()
   return (
@@ -123,7 +125,7 @@ function RuleLine({ rule, text, view, ticked, onTick, category, onCategory, cate
         />
         <label htmlFor={id} className="min-w-0 flex-1 wrap-break-word">
           <span id={`${id}-name`} className="block">
-            {view?.path ?? t('rules.packNoCategory')}
+            {name ?? t('rules.packNoCategory')}
           </span>
           <span id={`${id}-text`} className="block text-sm text-muted-foreground">
             {text}
@@ -131,7 +133,7 @@ function RuleLine({ rule, text, view, ticked, onTick, category, onCategory, cate
           </span>
         </label>
       </div>
-      {ticked && !view && (
+      {ticked && !name && (
         <div className="mt-2 pl-9">
           <CategoryField
             compact
@@ -139,7 +141,7 @@ function RuleLine({ rule, text, view, ticked, onTick, category, onCategory, cate
             placeholder={t('transactions.chooseCategory')}
             categories={categories}
             about={text}
-            value={category}
+            value={category === 'debt' ? undefined : category}
             onValueChange={(value) => typeof value === 'number' && onCategory(value)}
           />
         </div>

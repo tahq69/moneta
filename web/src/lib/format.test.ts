@@ -6,6 +6,7 @@ import {
   formatMoney,
   formatMonth,
   formatPeriod,
+  formatRate,
   parseAmount,
 } from './format'
 
@@ -32,6 +33,12 @@ describe('formatMoney', () => {
   it('rejects non-integer cents', () => {
     expect(() => formatMoney(1.5, 'en')).toThrow()
   })
+})
+
+it('writes a yearly rate without zeros at the end', () => {
+  expect(formatRate(1290, 'en')).toBe('12.9%')
+  expect(formatRate(400, 'en')).toBe('4%')
+  expect(plain(formatRate(405, 'lv'))).toMatch(/^4,05 ?%$/)
 })
 
 describe('formatDate', () => {

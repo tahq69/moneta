@@ -23,8 +23,8 @@ export const OnPhone = meta.story({ globals: onPhone })
 /** Most days start here: the new payments without a category. */
 export const WithoutCategory = meta.story({
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: /9 payments have no category yet/ }))
-    await expect(await canvas.findByText(/^9 payments ·/)).toBeVisible()
+    await userEvent.click(await canvas.findByRole('button', { name: /10 payments have no category yet/ }))
+    await expect(await canvas.findByText(/^10 payments ·/)).toBeVisible()
     await expect(canvas.queryByRole('button', { name: 'Parkside Flats' })).not.toBeInTheDocument()
   },
 })
@@ -316,7 +316,7 @@ export const IsItATransfer = meta.story({
     await userEvent.click(await screen.findByRole('button', { name: 'Yes, a transfer' }))
     await screen.findByText(/^Jānis: transfer · Anna Swedbank Savings/)
     await screen.findByText('That was all of them')
-    await canvas.findByText('7 payments have no category yet')
+    await canvas.findByText('8 payments have no category yet')
   },
 })
 
@@ -328,9 +328,9 @@ export const MarkAsTransfer = meta.story({
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Transfer between own accounts' }))
     await expect(await screen.findByRole('radio', { name: /^Anna Swedbank Savings/ })).toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await canvas.findByText('7 payments have no category yet')
+    await canvas.findByText('8 payments have no category yet')
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
-    await canvas.findByText('9 payments have no category yet')
+    await canvas.findByText('10 payments have no category yet')
   },
 })
 
@@ -341,5 +341,55 @@ export const NotATransfer = meta.story({
     await userEvent.click(await screen.findByRole('button', { name: 'It is not a transfer' }))
     await screen.findByText('Revolut: no longer a transfer.')
     await canvas.findByText('4 transfers between own accounts')
+  },
+})
+
+/** The debt stands in the place of the category. */
+export const Debts = meta.story({
+  args: { path: '/transactions?kind=debt' },
+  play: async ({ canvas }) => {
+    await expect((await canvas.findAllByText('Car leasing'))[0]).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: 'Corner Shop' })).not.toBeInTheDocument()
+  },
+})
+export const DebtsOnPhone = meta.story({
+  args: { path: '/transactions?kind=debt' },
+  globals: onPhone,
+  play: async ({ canvas }) => {
+    await expect((await canvas.findAllByText('Car leasing'))[0]).toBeVisible()
+  },
+})
+
+/** Debts are a part of the spending: pressing that part shows their payments. */
+export const DebtsInTheMonth = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Debts €/ }))
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Corner Shop' })).not.toBeInTheDocument())
+    await canvas.findByRole('button', { name: 'Harbour Leasing' })
+  },
+})
+
+/** A payment that no rule found. */
+export const PaymentOfADebt = meta.story({
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Quick Loan Ltd”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Payment of a debt' }))
+    await userEvent.click(await screen.findByLabelText('Debt'))
+    await userEvent.click(await screen.findByRole('option', { name: 'Kitchen' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await canvas.findByText('9 payments have no category yet')
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await canvas.findByText('10 payments have no category yet')
+  },
+})
+
+export const NotADebt = meta.story({
+  args: { path: '/transactions?kind=debt' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Harbour Leasing' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'It does not pay a debt' }))
+    await screen.findByText('Harbour Leasing: no longer a payment of a debt.')
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Harbour Leasing' })).not.toBeInTheDocument())
   },
 })

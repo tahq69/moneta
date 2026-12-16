@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
+import { debtViews } from '#.storybook/fakeDebts'
 import { categories, category, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionSheet } from '@/components/TransactionSheet'
@@ -22,6 +23,9 @@ const meta = preview.meta({
     onRelease: fn(),
     onTransfer: fn(),
     onNotTransfer: fn(),
+    onDebt: fn(),
+    onNotDebt: fn(),
+    onOpenDebt: fn(),
     onSave: fn(() => Promise.resolve()),
   },
 })
@@ -93,6 +97,17 @@ export const AddedByMoneta = meta.story({
     await expect(screen.queryByRole('button', { name: 'It is not a transfer' })).not.toBeInTheDocument()
   },
 })
+
+/** What of it made the debt smaller, and what was only interest. */
+export const Debt = meta.story({
+  args: { transaction: of('Harbour Leasing'), debt: debtViews[0] },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText(/Harbour Leasing → Car leasing/)
+    await userEvent.click(screen.getByRole('button', { name: 'Open the debt' }))
+    await expect(args.onOpenDebt).toHaveBeenCalledWith(1)
+  },
+})
+export const DebtOnPhone = meta.story({ args: { transaction: of('Harbour Bank'), debt: debtViews[2] }, globals: onPhone })
 
 export const MoneyIn = meta.story({ args: { transaction: of('Laura') } })
 

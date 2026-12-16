@@ -2,6 +2,8 @@ import type { Category, CategoryKind } from '@/lib/categories'
 import type { CategoryIconName } from '@/lib/categoryIcons'
 import type { Transaction } from '@/lib/transactions'
 
+import { recentDebtPayments } from './fakeDebts'
+
 // The categories Moneta starts with (docs/spec.md §10.4) and invented payments of the family in fakeHousehold.ts.
 
 type Seed = [en: string, lv: string, ru: string, icon: CategoryIconName, color?: number, inside?: Seed[]]
@@ -212,8 +214,8 @@ const build = (rows: Row[], first: number) =>
     }
   })
 
-/** The newest first; on one day transfers come last. */
-export const transactions: Transaction[] = [...build(november, 1), ...build(october, 101), ...moved].toSorted((a, b) =>
+/** The newest first; on one day transfers and payments of debts come last. */
+export const transactions: Transaction[] = [...build(november, 1), ...build(october, 101), ...moved, ...recentDebtPayments].toSorted((a, b) =>
   b.date.localeCompare(a.date),
 )
 
@@ -229,7 +231,7 @@ export const overspent = transactions.filter((x) => x.who !== 'Northwind Ltd' &&
 
 /** Everything has its category. */
 export const sorted = transactions.map((x) =>
-  x.category || x.transfer ? x : { ...x, category: category(x.amount > 0 ? 'Other income' : 'Other') },
+  x.category || x.transfer || x.debt ? x : { ...x, category: category(x.amount > 0 ? 'Other income' : 'Other') },
 )
 
 /** More than one page: 240 payments in one month. */

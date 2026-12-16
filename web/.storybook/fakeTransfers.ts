@@ -1,4 +1,4 @@
-import type { PairCheck, Transaction, TransferTarget } from '@/lib/transactions'
+import type { DebtLink, PairCheck, Transaction, TransferTarget } from '@/lib/transactions'
 
 import { accounts } from './fakeHousehold'
 
@@ -21,23 +21,29 @@ export function otherSides(list: Transaction[], payment: Transaction, target?: T
         x.amount === -payment.amount &&
         far(x) <= DAYS &&
         !x.mirror &&
+        !x.debt &&
         !x.transfer?.other &&
         (!x.transfer || x.transfer.with === payment.account),
     )
     .sort((a, b) => far(a) - far(b))
 }
 
-/** Both sides are payments like any other again, and a side that Moneta added is gone. */
+/** Both sides are payments like any other again, and a side that Moneta added is gone. The same for a debt. */
 export function unlink(list: Transaction[], id: number): Transaction[] {
   const other = list.find((x) => x.id === id)?.transfer?.other
   return list
     .filter((x) => !(x.id === other && x.mirror))
-    .map((x) => (x.id === id || x.id === other ? { ...x, transfer: undefined, by: undefined } : x))
+    .map((x) => (x.id === id || x.id === other ? { ...x, transfer: undefined, debt: undefined, by: undefined } : x))
 }
 
-/** @param other the payment on the other side, when people chose one. */
-export function link(list: Transaction[], id: number, to: TransferTarget, by: Transaction['by'], other?: number) {
+/**
+ * Makes a payment a transfer, or a payment of a debt; without a target it is a payment like any other.
+ * @param other the payment on the other side, when people chose one.
+ */
+export function link(list: Transaction[], id: number, to?: TransferTarget | DebtLink, by?: Transaction['by'], other?: number) {
   const free = unlink(list, id)
+  if (to === undefined) return free
+  if (typeof to === 'object') return free.map((x) => (x.id === id ? { ...x, category: undefined, debt: to, by } : x))
   const payment = free.find((x) => x.id === id)!
   const found = otherSides(free, payment, to)
   const side = other ?? (found.length === 1 ? found[0].id : undefined)
@@ -67,6 +73,6 @@ export function sideFor(list: Transaction[], payment: Transaction, to: TransferT
 /** Payments that nobody sorted and that may be a transfer. */
 export const checksOf = (list: Transaction[], answered: number[]): PairCheck[] =>
   list
-    .filter((x) => x.amount < 0 && !x.transfer && x.category === undefined && !answered.includes(x.id))
+    .filter((x) => x.amount < 0 && !x.transfer && !x.debt && x.category === undefined && !answered.includes(x.id))
     .map((payment) => ({ id: payment.id, payment, candidates: otherSides(list, payment) }))
     .filter(({ candidates }) => candidates.length > 0)
