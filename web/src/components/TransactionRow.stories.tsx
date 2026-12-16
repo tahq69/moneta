@@ -1,6 +1,6 @@
 import { expect, fn } from 'storybook/test'
 
-import { categories, transactions } from '#.storybook/fakeTransactions'
+import { categories, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionMenu } from '@/components/TransactionMenu'
 import { TransactionRow } from '@/components/TransactionRow'
@@ -52,9 +52,23 @@ export const WithMenu = meta.story({
         onMakeRule={fn()}
         onOpenRule={fn()}
         onRelease={fn()}
+        onTransfer={fn()}
+        onNotTransfer={fn()}
       />
     ),
   },
+})
+
+/** Money between own accounts: both sides are one line, neither in nor out. */
+export const Transfer = meta.story({ args: { transaction: payment(203), other: 'Shared Revolut Card', whole: true } })
+export const TransferOnPhone = meta.story({
+  args: { transaction: payment(203), other: 'Shared Revolut Card', whole: true },
+  globals: onPhone,
+})
+
+/** In a list of one account it is what came there, or what left. */
+export const TransferOfOneAccount = meta.story({
+  args: { transaction: payment(204), other: 'Anna Swedbank Checking', account: undefined },
 })
 
 export const MoneyIn = meta.story({ args: of('Northwind Ltd') })

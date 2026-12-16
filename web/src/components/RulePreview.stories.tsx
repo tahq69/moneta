@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { expect, fn } from 'storybook/test'
 
-import { categories, category, many, transactions } from '#.storybook/fakeTransactions'
+import { categories, category, many, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { RulePreview } from '@/components/RulePreview'
 import { viewCategories } from '@/lib/categories'
 import type { Match } from '@/lib/rules'
+import type { Transaction } from '@/lib/transactions'
 
 const of = (who: string, group: Match['group'], rule?: Match['rule']): Match[] =>
   transactions.filter((x) => x.who === who).map((transaction) => ({ transaction, group, rule }))
@@ -25,6 +26,7 @@ const meta = preview.meta({
   args: {
     preview: { checked: 46, matches },
     categories: viewCategories(categories, 'en'),
+    otherOf: (x: Transaction) => (x.transfer ? 'Shared Revolut Card' : undefined),
     extras: { except: [], manual: false, before: [] },
     onExtras: fn(),
   },
@@ -57,6 +59,27 @@ export const Default = meta.story({
   },
 })
 export const OnPhone = meta.story({ globals: onPhone })
+
+/** A rule about transfers: each payment says what is on its other side. */
+export const Transfers = meta.story({
+  args: {
+    transfer: true,
+    preview: {
+      checked: 46,
+      matches: [
+        { transaction: payment(4), group: 'change', side: payment(211) },
+        { transaction: payment(2), group: 'change', side: 'waiting' },
+        { transaction: payment(27), group: 'change', side: 'added' },
+        { transaction: payment(203), group: 'manual', side: 'waiting' },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText('Other side: Jānis, 29 Nov 2026')
+    await userEvent.click(canvas.getByRole('button', { name: /^Chosen by hand/ }))
+    await canvas.findByText('Stays a transfer: Shared Revolut Card')
+  },
+})
 
 export const ChosenByHand = meta.story({
   play: async ({ canvas, userEvent }) => {

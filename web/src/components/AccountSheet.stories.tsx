@@ -16,6 +16,7 @@ const meta = preview.meta({
     onSave: fn(() => Promise.resolve()),
     onArchive: fn(),
     onDelete: fn(),
+    onForget: fn(),
   },
 })
 
@@ -103,6 +104,15 @@ export const Loan = meta.story({
     await waitFor(() =>
       expect(args.onSave).toHaveBeenCalledWith(expect.objectContaining({ openingBalance: -9000_00 })),
     )
+  },
+})
+
+/** What Moneta learned from statements and transfers. A wrong one can be taken away. */
+export const KnownNames = meta.story({
+  args: { account: accounts[1] },
+  play: async ({ args, userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove “To savings, car”' }))
+    await waitFor(() => expect(args.onForget).toHaveBeenCalledWith(accounts[1], accounts[1].knownAs![1]))
   },
 })
 

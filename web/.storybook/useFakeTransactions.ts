@@ -1,9 +1,19 @@
 import { useState } from 'react'
 
 import type { Category, CategoryFields } from '@/lib/categories'
-import { type Filters, type MonthSummary, PAGE_SIZE, type Part, type Transaction, type TransactionFields } from '@/lib/transactions'
+import {
+  type Filters,
+  type MonthSummary,
+  PAGE_SIZE,
+  type PairCheck,
+  type Part,
+  type Transaction,
+  type TransactionFields,
+  type TransferTarget,
+} from '@/lib/transactions'
 
 import { categories as someCategories, category, transactions as someTransactions } from './fakeTransactions'
+import { checksOf, link, otherSides, unlink } from './fakeTransfers'
 
 type Options = {
   transactions?: Transaction[]
@@ -16,7 +26,8 @@ const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 const total = (list: Transaction[]) => list.reduce((sum, x) => sum + x.amount - (x.fee ?? 0), 0)
 
 /** What the server would say about a month. */
-export function summarize(list: Transaction[], categories: Category[]): MonthSummary {
+export function summarize(all: Transaction[], categories: Category[]): MonthSummary {
+  const list = all.filter((x) => !x.transfer)
   const find = (id?: number) => categories.find((c) => c.id === id)
   const topOf = (x: Transaction) => find(x.category)?.parent ?? x.category
   const kindOf = (x: Transaction) => find(x.category)?.kind ?? (x.amount > 0 ? 'income' : 'spending')
@@ -46,6 +57,8 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
   const [plain, setCategories] = useState(cats)
   const [recent, setRecent] = useState(() => ['Groceries', 'Fuel', 'Cafes and restaurants'].map(category))
   const [loaded, setLoaded] = useState({ list: '', pages: 1 })
+  // Pairs that people said are no transfers.
+  const [answered, setAnswered] = useState<number[]>([])
 
   const categories = plain.map((c) => ({ ...c, payments: transactions.filter((x) => x.category === c.id).length }))
   const parentOf = (id: number) => plain.find((c) => c.id === id)?.parent
@@ -60,14 +73,16 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
     const month = filters.month ?? months.at(-1) ?? 'all'
     const inMonth = transactions.filter((x) => month === 'all' || x.date.startsWith(month))
     const words = filters.search?.toLowerCase()
-    const hasCategory = ({ category: own }: Transaction) =>
+    const hasCategory = ({ category: own, transfer }: Transaction) =>
       filters.category === 'none'
-        ? own === undefined
+        ? own === undefined && !transfer
         : own !== undefined && (own === filters.category || parentOf(own) === filters.category)
+    // Without an account a transfer is one line: the side the money left. A line Moneta added shows only there.
+    const isDouble = ({ amount, mirror, transfer }: Transaction) => mirror || (amount > 0 && transfer?.other)
     const fits = inMonth.filter(
       (x) =>
-        (!filters.account || x.account === filters.account) &&
-        (!filters.direction || (filters.direction === 'in') === x.amount > 0) &&
+        (filters.account ? x.account === filters.account : !isDouble(x)) &&
+        (!filters.kind || filters.kind === (x.transfer ? 'transfer' : x.amount > 0 ? 'in' : 'out')) &&
         (!filters.rule || (x.by?.source === 'rule' && x.by.id === filters.rule)) &&
         (filters.category === undefined || hasCategory(x)) &&
         (!words || [x.who, x.description, x.note, x.reference].some((text) => text?.toLowerCase().includes(words))),
@@ -78,12 +93,13 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
       data: {
         transactions: fits.slice(0, pages * PAGE_SIZE),
         count: fits.length,
-        sum: total(fits),
+        sum: total(filters.account ? fits : fits.filter((x) => !x.transfer)),
         month,
         months,
         summary: summarize(inMonth, plain),
         categories,
         recent,
+        checks: checksOf(inMonth, answered),
       },
       onMore: async () => {
         await soon()
@@ -106,6 +122,20 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
     if (used !== undefined) setRecent((list) => [used, ...list.filter((x) => x !== used)].slice(0, 4))
   }
 
+  /** Puts a changed list in place, with a way back. */
+  async function put(change: (list: Transaction[]) => Transaction[], check?: number) {
+    await answer()
+    setTransactions(change)
+    if (check !== undefined) setAnswered((ids) => [...ids, check])
+    return {
+      undo: async () => {
+        await soon()
+        setTransactions(transactions)
+        setAnswered(answered)
+      },
+    }
+  }
+
   return {
     read,
     categories,
@@ -115,6 +145,15 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
     actions: {
       onChoose: (transaction: Transaction, to?: number) => save(transaction, { category: to }),
       onSave: save,
+      async onFindSides(payment: Transaction) {
+        await soon()
+        return otherSides(unlink(transactions, payment.id), payment)
+      },
+      onTransfer: ({ id }: Transaction, to: TransferTarget, other?: number) =>
+        put((list) => link(list, id, to, { source: 'manual' }, other)),
+      onNotTransfer: ({ id }: Transaction) => put((list) => unlink(list, id), id),
+      onAnswer: ({ id, payment }: PairCheck, other?: Transaction) =>
+        put((list) => (other ? link(list, payment.id, other.account, { source: 'manual' }, other.id) : list), id),
     },
     categoryActions: {
       async onSave(fields: CategoryFields, old?: Category) {

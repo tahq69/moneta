@@ -6,11 +6,13 @@ import type { Account, Person } from '@/lib/accounts'
 import type { Category } from '@/lib/categories'
 import type { Batch, Format } from '@/lib/imports'
 import type { Pack, Rule } from '@/lib/rules'
-import { readFilters, type Transaction } from '@/lib/transactions'
+import type { SavingsYear } from '@/lib/savings'
+import { readFilters, type Transaction, type TransferTarget } from '@/lib/transactions'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { ImportPage } from '@/pages/ImportPage'
 import { RulePage } from '@/pages/RulePage'
+import { SavingsPage } from '@/pages/SavingsPage'
 import { CategoriesPage } from '@/pages/settings/CategoriesPage'
 import { ImportFormatsPage } from '@/pages/settings/ImportFormatsPage'
 import { MembersPage } from '@/pages/settings/MembersPage'
@@ -21,12 +23,14 @@ import { TransactionsPage } from '@/pages/TransactionsPage'
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
 import { useFakeImports } from './useFakeImports'
 import { useFakeRules } from './useFakeRules'
+import { useFakeSavings } from './useFakeSavings'
 import { useFakeTransactions } from './useFakeTransactions'
 
 type Props = {
   path:
     | '/accounts'
     | '/import'
+    | '/savings'
     | '/transactions'
     | `/transactions?${string}`
     | '/rules/new'
@@ -44,6 +48,7 @@ type Props = {
   categories?: Category[]
   rules?: Rule[]
   packs?: Pack[]
+  savings?: SavingsYear[]
   /** The data never comes. */
   loading?: boolean
   /** The data could not be loaded, until "Try again". */
@@ -61,7 +66,8 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
   const actions = fakeActions(setAccounts, setPeople)
   const imports = useFakeImports({ batches: lists.batches, formats: lists.formats, accounts, setAccounts, refuse })
   const payments = useFakeTransactions({ transactions: lists.transactions, categories: lists.categories, refuse })
-  const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, refuse })
+  const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, accounts, people, refuse })
+  const savings = useFakeSavings({ years: lists.savings, refuse })
   const refused = () => Promise.reject(new Error(refuse))
   return {
     accounts,
@@ -69,11 +75,20 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     imports,
     payments,
     rules,
+    savings,
     loading,
     error: failed ? error : undefined,
     retry: () => setFailed(false),
     actions: refuse
-      ? { ...actions, saveAccount: refused, archiveAccount: refused, deleteAccount: refused, savePerson: refused, removePerson: refused }
+      ? {
+          ...actions,
+          saveAccount: refused,
+          archiveAccount: refused,
+          deleteAccount: refused,
+          forgetName: refused,
+          savePerson: refused,
+          removePerson: refused,
+        }
       : actions,
   }
 }
@@ -88,6 +103,7 @@ function Accounts() {
       onSave={actions.saveAccount}
       onArchive={actions.archiveAccount}
       onDelete={actions.deleteAccount}
+      onForget={actions.forgetName}
     />
   )
 }
@@ -116,6 +132,9 @@ function Import() {
       onSaveAccount={actions.saveAccount}
       onOpenAccounts={() => void navigate({ to: '/accounts' })}
       onOpenUnsorted={() => void navigate({ to: '/transactions', search: { category: 'none' } as never })}
+      onOpenTransfers={({ account }) =>
+        void navigate({ to: '/transactions', search: { account, kind: 'transfer' } as never })
+      }
       {...imports.actions}
     />
   )
@@ -149,8 +168,8 @@ function Transactions() {
       onFilters={(next) => void navigate({ to: '/transactions', search: next as never, resetScroll: false })}
       onMore={onMore}
       onOpenImport={() => void navigate({ to: '/import' })}
-      onMakeRule={({ id, category }) =>
-        void navigate({ to: '/rules/new' as never, search: { payment: id, category } as never })
+      onMakeRule={({ id, category, transfer }) =>
+        void navigate({ to: '/rules/new' as never, search: { payment: id, category, transfer: transfer?.with } as never })
       }
       onOpenRule={(id) => void navigate({ to: `/rules/${id}` as never })}
       onRelease={rules.onRelease}
@@ -164,14 +183,15 @@ function RuleOne() {
   const { history } = useRouter()
   const navigate = useNavigate()
   const { id } = useParams({ strict: false }) as { id?: string }
-  const search = useSearch({ strict: false }) as { payment?: number; category?: number }
+  const search = useSearch({ strict: false }) as { payment?: number; category?: number; transfer?: TransferTarget }
   // As it was when the page opened: saving changes it, and the page still slides away.
   const [rule] = useState(() => rules.rules.find((r) => r.id === Number(id)))
   const [payment] = useState(() => payments.transactions.find((x) => x.id === search.payment))
   const { categories, recent } = payments
+  const { category, transfer } = search
   return (
     <RulePage
-      data={loading ? undefined : { payment, rule, category: search.category, categories, recent, accounts, people }}
+      data={loading ? undefined : { payment, rule, category, transfer, categories, recent, accounts, people }}
       error={error}
       onRetry={retry}
       onPreview={(draft) => rules.onPreview(draft, rule)}
@@ -180,6 +200,26 @@ function RuleOne() {
       onBack={() =>
         history.canGoBack() ? history.back() : void navigate({ to: (payment ? '/transactions' : '/settings/rules') as never })
       }
+    />
+  )
+}
+
+function Savings() {
+  const { accounts, people, savings, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <SavingsPage
+      data={loading ? undefined : { ...savings.data, accounts, people }}
+      error={error}
+      onRetry={retry}
+      onOpenAccounts={() => void navigate({ to: '/accounts' })}
+      onOpenPayment={({ date, from, to }) =>
+        void navigate({
+          to: '/transactions',
+          search: { month: date.slice(0, 7), account: from === 'outside' ? to : from, kind: 'transfer' } as never,
+        })
+      }
+      {...savings.actions}
     />
   )
 }
@@ -240,6 +280,7 @@ function createPrototypeRouter(path: string) {
         component: Transactions,
         staticData: { title: 'nav.transactions' },
       }),
+      createRoute({ getParentRoute: () => root, path: '/savings', component: Savings, staticData: { title: 'nav.savings' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/new', component: RuleOne, staticData: { title: 'settings.rules' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/$id', component: RuleOne, staticData: { title: 'settings.rules' } }),
       settings.addChildren([

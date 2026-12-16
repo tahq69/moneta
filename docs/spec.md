@@ -222,7 +222,8 @@ In v1 the identifier field did two things. v2 covers both without a user-entered
    plus any **aliases learned from confirmed transfers**. When the user confirms a transfer in the
    wizard, the counterparty text (e.g. `Revolut**1234*`) becomes an alias of the other account.
 
-The account detail view may show the learned keys read-only (e.g. `LV…1234`) with a "forget" button.
+The account detail view shows the learned keys and aliases read-only ("Moneta knows it by", e.g. `LV…1234`), each with
+a "forget" button.
 
 ### 4.4 Account groups
 
@@ -268,8 +269,7 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 - Filters in the URL: month (or all), account, category (including "uncategorized"), kind
   (all / spending / income / transfers / savings / debt), free-text search.
 - Pages of 100 rows with "load more".
-- Badges: "Transfer → Anna Revolut Card", "To savings: Mia Swedbank Life Investment",
-  "Debt payment: Car leasing", fee shown under the amount.
+- Badges: "→ Anna Revolut Card" for a transfer (savings too), "Debt payment: Car leasing", fee shown under the amount.
 
 **Changed / New**:
 
@@ -278,15 +278,19 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 - **Row detail** (a side sheet on desktop, a full page on phones): all fields, the raw import row,
   the other leg of a transfer, the debt, the series, and **provenance**: "Category set by rule
   «Rimi → Groceries» · open rule", or "Set by hand · let rules decide again".
+- **A transfer is one line** when the list shows all accounts: its outgoing side, with the other account in the place of
+  the category, and an amount without a sign. With an account in the filters each side is shown as what it did there; a
+  mirror leg (§7.3) shows only in its account. Transfers are not in the month summary and need no category.
+- Pairs that may be a transfer but are not clear (§7.2) are offered at the top of the list: "1 payment may be a
+  transfer", with yes or no for each.
 - **Ellipsis menu** on each row (where the list is wide enough; the row detail has the same actions):
   - Make a rule from it… (opens the wizard with the category action), or "Open the rule" when a rule chose its category
   - Let the rules decide (when its category was chosen by hand)
-  - Transfer to my own account…
+  - Transfer between own accounts… (also to and from savings), or "Change the other account"
   - Debt payment (principal)…
   - Debt interest payment…
-  - Transfer to savings…
   - Recurring payment… (add to a series, or create one)
-  - Not a transfer / unlink (when applicable)
+  - It is not a transfer (when it is one)
   - Edit note
 - **Bulk selection** (idea): select rows and open the same wizard for all of them (the conditions
   start empty and the selection is the "matches"). Bulk add or remove tags (§7.9).
@@ -309,23 +313,24 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
   its category, if it has one. Where a row has no room for the menu (phones), the same action is in the row detail.
 - The wizard has a **"Only this transaction"** button that saves without a rule, as long as that would change the row.
 
-The other menu items (transfer, debt principal, debt interest, savings, recurring) always open
-the wizard with their action chosen.
+**"Transfer between own accounts"** does not open the wizard either. It opens a small sheet about this one payment: the
+payments that can be its other side, or an account to choose, and what happens then (joined later, added by Moneta, paid
+in to savings). A rule for transfers is made with "Make a rule from it". The menu items of M6 and M7 (debts, recurring)
+are decided with their screens.
 
-### 5.4 The wizard (one component, six actions)
+### 5.4 The wizard (one component, five actions)
 
 A **full page** (route such as `transactions/:id/classify?action=transfer`), because the preview
 needs room. On wide screens the steps stand side by side on one page: the conditions on the light, the preview and
-the buttons in the panel. On phones they are two steps: the rule, then the check. The action (step 1) is asked only when
-there is more than one, so from M5 on.
+the buttons in the panel. On phones they are two steps: the rule, then the check. The action stands after the
+conditions: "Give a category" or "Mark as transfers".
 
 **Step 1: What should happen** (action and target, prefilled from the menu item):
 
 | Action | Target to choose | Effect on matching rows |
 | --- | --- | --- |
 | Category | category (wide picker) | classification = category |
-| Transfer to my own account | own account (everyday or other) | classification = transfer; pairs with the other account's row if it exists (§7.2), otherwise a one-sided transfer |
-| Transfer to savings | a savings or investment account | as above, and a **mirror leg** in the pot when the pot has no statements of its own (§7.3) |
+| Transfer | an own account (everyday or savings), or one that is not in Moneta | classification = transfer; pairs with the other account's row if it exists (§7.2), gets a **mirror leg** when that account has no statements of its own (§7.3), otherwise a one-sided transfer |
 | Debt payment (principal) | a debt, or "the debt whose reference appears in the text" | classification = debt principal, linked to the debt |
 | Debt interest payment | a debt, or "by reference" | classification = debt interest, linked to the debt, category "Debt interest" |
 | Recurring payment | an existing series, or a new one (name, cadence, expected amount and day are guessed from the matches) | sets the row's series; does not change the classification |
@@ -334,7 +339,7 @@ there is more than one, so from M5 on.
 
 - Prefilled from the row: `counterparty contains "<counterparty>"`. For transfers and debt rows
   the default is the longest digit-free chunk of the description, because contract and payment
-  numbers change every month (v1 learned this the hard way).
+  numbers change every month (v1 learned this the hard way), and the account of the row.
 - The row's text is shown as **clickable tokens**: press a word to look for it, press the word beside it to make a
   phrase, press again to leave it out. The name of the payment is one token.
 - Several words in one text condition mean "any of them is enough".
@@ -473,7 +478,7 @@ one is missing the app shows the name that was entered.
   date, enabled toggle.
 - Ordering: the list order is the priority (drag to reorder, first wins). New rules from the
   wizard go below the household's other rules and above the pack rules. Search finds names, words and categories;
-  filters: "unused", "from a pack", and by action when there is more than one (M5).
+  filters: "unused", "from a pack", and "transfers" (when there are any).
 - A press on a rule opens its sheet (conditions, category, on or off, how much it sorted, its payments, "Put it
   first", delete). "Change the rule" opens the wizard (§5.4) with the preview.
 - In the UI packs are called "ready-made rules". Adding them does not touch payments; "Apply all rules" does.
@@ -523,6 +528,11 @@ the baseline; §7.5). Closed debts are in a collapsed section.
 
 **Keep**: pots (savings / investment accounts) with balance, paid in and taken out per year, a
 monthly chart with a table view, share of income saved.
+
+**One page**: on the side the balance now, whose savings, the year with what was saved and its share of the income, and
+the chart of the months (paid in up, taken out down, one scale). In the panel the pots, which filter the page when
+pressed, and what happened, newest first. A press on a transfer says from where to where, and can leave it out of the sums.
+Its line then says "not counted" and is grey, its picture without a colour.
 
 **Changed**: reallocations between pots are not counted as paid in or taken out (§7.4). Each pot's
 history shows them separately ("moved from Anna Swedbank Savings"). A filter by person shows each
@@ -657,15 +667,15 @@ Rule
   different own accounts, same amount, at most 4 days apart (use the occurred date when known),
   where the text looks like a transfer (keywords in §10.5) or mentions the other account (bank
   name or a learned alias, §4.3). Only unambiguous pairs are linked automatically; ambiguous ones
-  are listed in "Needs attention" for confirmation. Rows that are locked or already classified
-  are skipped.
+  are listed in Transactions (and "Needs attention", M8) for confirmation; "no" is remembered. Rows that are locked or
+  already classified are skipped.
 - **Completing one-sided transfers** (**Keep**): when the other account's statement arrives
   later, a one-sided transfer gets its real second leg (same amount, opposite sign, within the
   window; identical text breaks ties). Two one-sided transfers that are each other's other side
   are merged.
-- The wizard's "Transfer to my own account" shows the candidate other legs and lets the user pick
-  one or none.
-- Unmarking a transfer unlinks both legs; they go back to rules.
+- The sheet "Transfer between own accounts" shows the candidate other legs and lets the user pick one, or an account when
+  none of them is it.
+- Unmarking a transfer unlinks both legs; they go back to rules, but not to the one that had marked them.
 
 ### 7.3 Savings pots and mirror legs
 
@@ -676,6 +686,7 @@ Rule
 - A transfer into such a pot (by the savings wizard, or a savings rule) creates a **mirror leg**
   in the pot: opposite amount, same date, `hint = mirror`, `external_id = mirror:<source id>`, in
   the same Transfer. The pot's balance then grows.
+- The same holds for every account that never had a statement, cash too.
 - Mirrors are read-only. They are deleted when the source row is unmarked or its import is undone.
 - When the pot's own statement is imported later, the real row replaces the mirror (and undoing
   that import brings the mirror back), so nothing is counted twice.
@@ -703,8 +714,8 @@ Rules:
 
 2. **Chained moves.** People often go pot → own current account → other person's pot (two
    transfers). The app looks for a "taken out" and a "paid in" of the same amount (±1%) within 7
-   days and suggests marking them as **one reallocation** ("Needs attention", one tap to
-   confirm). Confirming stores a `reallocation_group` on both transfers.
+   days and suggests marking them as **one reallocation** (on the page of savings, one tap to
+   confirm; later split again if it was wrong). Confirming stores a `reallocation_group` on both transfers.
 3. **Manual switch.** Any transfer can be marked "don't count in savings reports" (stored on the
    Transfer). Rules can set it too (idea).
 4. **Household vs person view.** The household's savings total does not change on a reallocation.
@@ -1465,7 +1476,7 @@ rule's effect is visible before it is saved.
 ### M5 Transfers and savings (L)
 
 - Transfer model, auto-matching, completing one-sided transfers, learned aliases.
-- Wizard actions **Transfer to my own account** and **Transfer to savings**; savings rules.
+- Marking a payment as a transfer (§5.3) and the wizard action **Transfer** (own accounts and savings).
 - Mirror legs and their replacement by real statement rows.
 - Reallocations (§7.4): by account groups, chained-move suggestions, manual switch.
 - Savings page (per year, per month, per person, share of income).

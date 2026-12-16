@@ -1,4 +1,4 @@
-import { CircleQuestionMarkIcon, ClipboardPasteIcon, FileDownIcon, FileTextIcon, LandmarkIcon, Table2Icon } from 'lucide-react'
+import { ArrowLeftRightIcon, CircleQuestionMarkIcon, ClipboardPasteIcon, FileDownIcon, FileTextIcon, LandmarkIcon, Table2Icon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -47,6 +47,8 @@ type Actions = {
   onOpenAccounts: () => void
   /** The payments without a category. */
   onOpenUnsorted: () => void
+  /** The transfers of the batch. */
+  onOpenTransfers: (batch: Batch) => void
 }
 type Props = Actions & {
   /** Undefined while it is being loaded. */
@@ -192,6 +194,14 @@ function Import({ batches, formats, accounts, people, ...actions }: Data & Actio
                     title={t('transactions.unsorted', { count: batch.unsorted })}
                     hint={t('imports.unsortedHint')}
                     onClick={actions.onOpenUnsorted}
+                  />
+                )}
+                {!!batch.transfers && (
+                  <ChoiceRow
+                    icon={<ArrowLeftRightIcon />}
+                    title={t('transfers.found', { count: batch.transfers })}
+                    hint={t('transfers.foundHint')}
+                    onClick={() => actions.onOpenTransfers(batch)}
                   />
                 )}
                 <ChoiceRow

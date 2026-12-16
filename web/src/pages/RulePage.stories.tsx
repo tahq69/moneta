@@ -100,7 +100,7 @@ export const NewRule = meta.story({
   args: { path: '/rules/new' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(await canvas.findByRole('textbox', { name: 'Words' }), 'corner')
-    await userEvent.click(canvas.getByRole('button', { name: /^Get this category/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Category/ }))
     await userEvent.click((await screen.findAllByRole('option', { name: 'Home and household' }))[0])
     await canvas.findByText('No payment changes now')
     await userEvent.click(await canvas.findByRole('button', { name: 'Put this rule first' }))
@@ -193,3 +193,31 @@ const inLanguage = (language: string) => ({
 })
 export const InLatvian = meta.story(inLanguage('lv'))
 export const InRussian = meta.story(inLanguage('ru'))
+
+/** From a transfer: the rule looks at what it was for, and only in this account. */
+export const Transfer = meta.story({
+  args: { path: '/rules/new?payment=203&transfer=7' },
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole('button', { name: 'Mark as transfers' })).toHaveAttribute('aria-pressed', 'true')
+    await canvas.findByText('No payment changes now')
+    await canvas.findByText('Other side: Anna, 8 Nov 2026')
+    await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
+    await screen.findByText(/^The rule is ready/)
+  },
+})
+export const TransferOnPhone = meta.story({ args: { path: '/rules/new?payment=203&transfer=7' }, globals: onPhone })
+
+/** A payment that got a category is a transfer after all. */
+export const BecomesTransfer = meta.story({
+  args: { path: '/rules/new?payment=4' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Mark as transfers' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
+    await canvas.findByText('Choose the account on the other side.')
+    await userEvent.click(canvas.getByLabelText(/^The account on the other side/))
+    await userEvent.click(await screen.findByRole('option', { name: /holidays$/ }))
+    await canvas.findByText(/^1 payment will be a transfer: Anna Swedbank Savings/)
+    await userEvent.click(canvas.getByRole('button', { name: 'Only this payment' }))
+    await screen.findByText(/^Jānis: transfer · Anna Swedbank Savings/)
+  },
+})

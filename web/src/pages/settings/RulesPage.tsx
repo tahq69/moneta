@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
-import { CategoryMark } from '@/components/Mark'
+import { CategoryMark, TransferMark } from '@/components/Mark'
 import { Message } from '@/components/Message'
 import { PacksSheet } from '@/components/PacksSheet'
 import { PanelSection } from '@/components/PanelSection'
@@ -27,6 +27,7 @@ import {
   moveItem,
   type Pack,
   type Picks,
+  resultName,
   type Rule,
   type RuleChanges,
   ruleName,
@@ -85,7 +86,7 @@ export function RulesPage({ data, error, onRetry, ...actions }: Props) {
   )
 }
 
-const FILTERS = ['all', 'unused', 'ready'] as const
+const FILTERS = ['all', 'transfers', 'unused', 'ready'] as const
 
 function Rules({ rules: saved, packs, categories, accounts, people, ...actions }: Data & Actions) {
   const { t, i18n } = useTranslation()
@@ -107,15 +108,22 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
     return account ? accountName(account, people, t) : ''
   }
   const wording = { t, language: i18n.language, accountOf }
-  const nameOf = (rule: Rule) => ruleName(rule, views.get(rule.category)?.name, wording)
+  const givenBy = (rule: Rule) => resultName(rule, (id) => views.get(id)?.name, wording)
+  const viewOf = ({ category }: Rule) => (category === undefined ? undefined : views.get(category))
+  const nameOf = (rule: Rule) => ruleName(rule, givenBy(rule), wording)
 
   const rules = changed ?? saved
   const words = plain(search).split(/\s+/).filter(Boolean)
   const shown = rules.filter((rule) => {
-    const text = plain([nameOf(rule), describeRule(rule, wording, 99), views.get(rule.category)?.words].join(' '))
+    const text = plain([nameOf(rule), describeRule(rule, wording, 99), viewOf(rule)?.words ?? givenBy(rule)].join(' '))
     return (
       words.every((word) => text.includes(word)) &&
-      (filter === 'all' || (filter === 'unused' ? rule.payments === 0 : rule.pack !== undefined))
+      {
+        all: true,
+        transfers: rule.transfer !== undefined,
+        unused: rule.payments === 0,
+        ready: rule.pack !== undefined,
+      }[filter]
     )
   })
   const all = !words.length && filter === 'all'
@@ -164,7 +172,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
           open={sheet.open}
           onClose={closeRule}
           rule={current}
-          category={views.get(current.category)}
+          category={viewOf(current)}
           accountOf={accountOf}
           first={rules[0]?.id === current.id}
           onToggle={(on) => toggle(current, on)}
@@ -196,6 +204,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
         open={more.open === 'apply'}
         onClose={close}
         categories={views}
+        accountOf={accountOf}
         onCheck={actions.onCheckAll}
         onApply={async () => {
           const done = await actions.onApplyAll()
@@ -246,7 +255,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
       <div className="flex flex-col gap-3">
         <SearchField label={t('rules.search')} value={search} onValueChange={setSearch} />
         <div role="group" aria-label={t('rules.show')} className="flex flex-wrap gap-2">
-          {FILTERS.map((value) => (
+          {FILTERS.filter((value) => value !== 'transfers' || rules.some((r) => r.transfer !== undefined)).map((value) => (
             <TogglePill key={value} pressed={filter === value} onClick={() => setFilter(value)}>
               {t(`rules.filters.${value}`)}
             </TogglePill>
@@ -266,7 +275,7 @@ function Rules({ rules: saved, packs, categories, accounts, people, ...actions }
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1 px-3">
                   <ListRow
-                    mark={<CategoryMark category={views.get(rule.category)} />}
+                    mark={rule.transfer === undefined ? <CategoryMark category={viewOf(rule)} /> : <TransferMark />}
                     title={nameOf(rule)}
                     detail={<Detail rule={rule} conditions={describeRule(rule, wording, 5)} />}
                     onClick={() => setSheet({ open: true, rule })}

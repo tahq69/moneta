@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import type { CategoryView } from '@/lib/categories'
 import { formatDate, formatMoney } from '@/lib/format'
 import { type Extras, groupOf, type Match, type Preview } from '@/lib/rules'
+import type { Transaction } from '@/lib/transactions'
 
 const GROUPS = ['change', 'lost', 'same', 'manual', 'other'] as const
 const STEP = 50
@@ -16,6 +17,10 @@ const STEP = 50
 type Props = {
   preview: Preview
   categories: Map<number, CategoryView>
+  /** The rule makes transfers, so each payment says what is on its other side. */
+  transfer?: boolean
+  /** The name of the account on the other side of a payment that is a transfer now. */
+  otherOf: (transaction: Transaction) => string | undefined
   extras: Extras
   onExtras: (extras: Extras) => void
 }
@@ -23,7 +28,7 @@ type Props = {
 const toggle = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
 
 /** The payments that fit a rule, before it is saved: which ones change, which do not, and why. */
-export function RulePreview({ preview: { checked, matches }, categories, extras, onExtras }: Props) {
+export function RulePreview({ preview: { checked, matches }, categories, transfer, otherOf, extras, onExtras }: Props) {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<Match['group']>()
   const groups = GROUPS.map((group) => ({ group, list: matches.filter((m) => m.group === group) })).filter(
@@ -46,6 +51,7 @@ export function RulePreview({ preview: { checked, matches }, categories, extras,
       key={match.transaction.id}
       match={match}
       categories={categories}
+      otherOf={otherOf}
       changes={groupOf(match, extras) === 'change'}
       ticked={!extras.except.includes(match.transaction.id)}
       onTick={() => onExtras({ ...extras, except: toggle(extras.except, match.transaction.id) })}
@@ -66,7 +72,7 @@ export function RulePreview({ preview: { checked, matches }, categories, extras,
         </div>
       )}
       {left > 0 && <Message title={t('rules.leftOut', { count: left })}>{t('rules.leftOutHint')}</Message>}
-      {shown.group === 'lost' && <p className="text-muted-foreground">{t('rules.lostHint')}</p>}
+      {shown.group === 'lost' && <p className="text-muted-foreground">{t(transfer ? 'rules.lostTransferHint' : 'rules.lostHint')}</p>}
       {shown.group === 'manual' && (
         <SwitchField
           label={t('rules.changeManual')}
@@ -102,26 +108,40 @@ export function RulePreview({ preview: { checked, matches }, categories, extras,
   )
 }
 
-type LineProps = {
+type LineProps = Pick<Props, 'categories' | 'otherOf'> & {
   match: Match
-  categories: Map<number, CategoryView>
   /** Saving changes it, unless it is unticked. */
   changes: boolean
   ticked: boolean
   onTick: () => void
 }
 
-function Line({ match: { transaction, group }, categories, changes, ticked, onTick }: LineProps) {
+function Line({ match: { transaction, group, side }, categories, otherOf, changes, ticked, onTick }: LineProps) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const { who, description, date, amount, category } = transaction
-  const now = category === undefined || group === 'same' || group === 'lost' ? undefined : categories.get(category)?.path
+  const there = group !== 'same' && group !== 'lost'
+  const account = there ? otherOf(transaction) : undefined
+  const now = there && category !== undefined ? categories.get(category)?.path : undefined
   const details = [formatDate(date, i18n.language), who && description].filter(Boolean).join(' · ')
   const content = (
     <>
       <span className="min-w-0 flex-1">
         <span className="block wrap-anywhere">{who || description || t('transactions.noName')}</span>
         <span className="block text-sm text-muted-foreground">{details}</span>
+        {side && (
+          <span className="block text-sm text-muted-foreground">
+            {typeof side === 'object'
+              ? t('transfers.joined', {
+                  name: side.who || side.description || t('transactions.noName'),
+                  date: formatDate(side.date, i18n.language),
+                })
+              : t(`transfers.sides.${side}`)}
+          </span>
+        )}
+        {account && (
+          <span className="block text-sm">{t(changes ? 'rules.wasTransfer' : 'rules.staysTransfer', { account })}</span>
+        )}
         {now && <span className="block text-sm">{t(changes ? 'rules.was' : 'rules.stays', { category: now })}</span>}
       </span>
       <span className={`shrink-0 self-start tabular-nums ${amount > 0 ? 'text-positive' : ''}`}>

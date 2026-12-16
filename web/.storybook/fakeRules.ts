@@ -13,7 +13,7 @@ const looksFor = (words: string[], more: Partial<TextCondition> = {}): Condition
 })
 const named = (...words: string[]) => [looksFor(words, { place: 'who' })]
 
-type Seed = Omit<Rule, 'id' | 'on' | 'payments' | 'category'> & { category: string; on?: boolean }
+type Seed = Omit<Rule, 'id' | 'on' | 'payments' | 'category' | 'transfer'> & { category: string; on?: boolean }
 
 const SHOPS = 'Latvian shops and services'
 
@@ -41,14 +41,22 @@ const seeds: Seed[] = [
   { conditions: [looksFor(['kebab', 'pizza', 'hesburger', 'lido', 'wolt'])], category: 'Cafes and restaurants', pack: SHOPS },
 ]
 
-/** Their payments are counted by useFakeRules. */
-export const rules: Rule[] = seeds.map((seed, i) => ({
+/** Transfers say the same every month too: they go by a rule to the account that gets the money. */
+const transfers: Rule[] = [
+  { words: 'To savings, car', to: 2 },
+  { words: 'Policy of Mia', to: 6 },
+].map(({ words, to }, i) => ({
+  id: 11 + i,
   on: true,
-  ...seed,
-  id: i + 1,
-  category: category(seed.category),
+  conditions: [looksFor([words], { place: 'description' }), { kind: 'account', account: 1 }],
+  transfer: to,
   payments: 0,
 }))
+
+/** The family's own ones, and the ready-made ones after them. Their payments are counted by useFakeRules. */
+export const rules: Rule[] = seeds
+  .map((seed, i): Rule => ({ on: true, ...seed, id: i + 1, category: category(seed.category), payments: 0 }))
+  .toSpliced(7, 0, ...transfers)
 
 const ready = (key: string, name: string, words: string[]): PackRule => ({
   key,

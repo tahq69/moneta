@@ -13,7 +13,7 @@ describe.each(['light', 'dark'] satisfies Theme[])('text on the light, %s', (the
     for (const text of ['foreground', 'muted-foreground']) {
       expect(contrast(color(theme, text).rgb, brightest), text).toBeGreaterThanOrEqual(4.5)
     }
-    for (const text of ['foreground', 'muted-foreground', 'positive', 'negative', 'destructive', 'warning']) {
+    for (const text of ['foreground', 'muted-foreground', 'faint-foreground', 'positive', 'negative', 'destructive', 'warning']) {
       expect(contrast(color(theme, text).rgb, glass), `${text} on glass`).toBeGreaterThanOrEqual(4.5)
     }
   })

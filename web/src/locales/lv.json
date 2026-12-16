@@ -174,7 +174,14 @@
       "investment": "Kopīgs",
       "cash": "Kopīga",
       "loan": "Kopīgs"
-    }
+    },
+    "knownAs": "Moneta to pazīst pēc",
+    "knownAsHint": "Izraksti un pārskaitījumi ar šiem tekstiem nonāk šajā kontā. Ja kāds ir nepareizs, noņemiet to.",
+    "knownFrom": {
+      "statement": "No izraksta",
+      "transfer": "No pārskaitījuma"
+    },
+    "forget": "Noņemt “{{name}}”"
   },
   "people": {
     "title": "Cilvēki jūsu ģimenē",
@@ -369,7 +376,7 @@
     "undone_zero": "Imports atsaukts: izņemti {{count}} maksājumu.",
     "undone_one": "Imports atsaukts: izņemts {{count}} maksājums.",
     "undone_other": "Imports atsaukts: izņemti {{count}} maksājumi.",
-    "unsortedHint": "Izvēlieties to, un Moneta atcerēsies nākamajai reizei."
+    "unsortedHint": "Izvēlieties to katram no tiem."
   },
   "mapper": {
     "separator": "Kolonnas atdala",
@@ -472,7 +479,6 @@
     "account": "Konts",
     "direction": "Ienāk vai iziet",
     "directions": {
-      "all": "Ienāk un iziet",
       "out": "Izdevumi",
       "in": "Ienākumi"
     },
@@ -526,7 +532,14 @@
     "release": "Lai izlemj kārtulas",
     "releasedNone": "{{name}}: neviena kārtula neatbilst, tāpēc kategorijas vairs nav.",
     "addNote": "Pievienot piezīmi",
-    "editNote": "Mainīt piezīmi"
+    "editNote": "Mainīt piezīmi",
+    "kind": "Maksājuma veids",
+    "kinds": {
+      "all": "Visi maksājumi",
+      "out": "Izdevumi",
+      "in": "Ienākumi",
+      "transfer": "Starp saviem kontiem"
+    }
   },
   "categories": {
     "one": "Kategorija",
@@ -636,9 +649,9 @@
   },
   "rules": {
     "one": "Kārtula",
-    "description": "Kā Moneta izvēlas kategorijas jūsu vietā.",
+    "description": "Kā Moneta šķiro maksājumus jūsu vietā.",
     "new": "Jauna kārtula",
-    "newText": "Maksājumi, kas tai atbilst, paši nonāk savā kategorijā.",
+    "newText": "Maksājumi, kas tai atbilst, sašķirojas paši.",
     "changeTitle": "Mainīt kārtulu",
     "changeText": "Kad saglabāsiet, mainīsies arī tās maksājumi.",
     "which": "Maksājumi, kas atbilst visam šim",
@@ -719,7 +732,7 @@
     },
     "lostHint": "Tie zaudēs kategoriju, ja vien tiem neatbilst cita kārtula.",
     "changeManual": "Mainīt arī šos",
-    "changeManualHint": "To kategorijas izvēlējāties jūs, tāpēc Moneta tās neaiztiek.",
+    "changeManualHint": "Tos sašķirojāt jūs, tāpēc Moneta tos neaiztiek.",
     "otherDecides": "“{{rule}}” ir pirmā un izlemj šeit.",
     "putFirst": "Likt šo kārtulu pirmo",
     "was": "Tagad kategorijā {{category}}",
@@ -763,6 +776,7 @@
     "show": "Kuras kārtulas rādīt",
     "filters": {
       "all": "Visas",
+      "transfers": "Pārskaitījumi",
       "unused": "Nelietotās",
       "ready": "Gatavās"
     },
@@ -799,6 +813,124 @@
     "changeCount_other": "Mainīt {{count}} maksājumus",
     "inOrder": "Viss ir kārtībā",
     "inOrderHint": "Katrs maksājums ir tur, kur saka jūsu kārtulas.",
-    "origin": "Nāk no"
+    "origin": "Nāk no",
+    "result": "Ko ar tiem darīt",
+    "results": {
+      "category": "Dot kategoriju",
+      "transfer": "Atzīmēt kā pārskaitījumus"
+    },
+    "other": "Konts otrā pusē",
+    "thenTransfer": "Ir pārskaitījumi, otrs konts",
+    "willMove_zero": "{{count}} maksājumu būs pārskaitījumi: {{account}}",
+    "willMove_one": "{{count}} maksājums būs pārskaitījums: {{account}}",
+    "willMove_other": "{{count}} maksājumi būs pārskaitījumi: {{account}}",
+    "wasTransfer": "Tagad pārskaitījums: {{account}}",
+    "staysTransfer": "Paliek pārskaitījums: {{account}}",
+    "lostTransferHint": "Tie vairs nebūs pārskaitījumi, ja vien tiem neatbilst cita kārtula.",
+    "deleteTransfers_zero": "Pēc šīs kārtulas par pārskaitījumiem atzīmēti {{count}} maksājumu. Tos var tā atstāt vai ne.",
+    "deleteTransfers_one": "Pēc šīs kārtulas par pārskaitījumu atzīmēts {{count}} maksājums. To var tā atstāt vai ne.",
+    "deleteTransfers_other": "Pēc šīs kārtulas par pārskaitījumiem atzīmēti {{count}} maksājumi. Tos var tā atstāt vai ne.",
+    "deleteOnly": "Dzēst, atstāt pārskaitījumus",
+    "deleteUndo": "Dzēst, atcelt pārskaitījumus"
+  },
+  "transfers": {
+    "title": "Pārskaitījums starp saviem kontiem",
+    "change": "Mainīt otru kontu",
+    "remove": "Tas nav pārskaitījums",
+    "from": "No",
+    "to": "Uz",
+    "outside": "Savs konts, kura nav Moneta",
+    "hint": "Nauda paliek jums, tāpēc tas nav ne izdevums, ne ienākums.",
+    "looking": "Meklē otru pusi…",
+    "cameIn": "Kur nauda ienāca?",
+    "left": "No kurienes nauda nāca?",
+    "another": "Cits konts",
+    "accountTo": "Uz kuru kontu?",
+    "accountFrom": "No kura konta?",
+    "choose": "Izvēlieties kontu",
+    "need": "Izvēlieties kontu otrā pusē.",
+    "joins": "Kad ielādēsiet tā konta izrakstu, Moneta abus maksājumus savienos pati.",
+    "adds": "Šim kontam nav izrakstu, tāpēc Moneta naudu tur pievienos pati.",
+    "counts": {
+      "in": "Tas skaitās kā iemaksa uzkrājumos.",
+      "out": "Tas skaitās kā izņemts no uzkrājumiem.",
+      "between": "Uzkrājumi tikai maina vietu, tāpēc nekas neskaitās ne iemaksāts, ne izņemts."
+    },
+    "saved": "{{name}}: pārskaitījums · {{account}}",
+    "removed": "{{name}}: vairs nav pārskaitījums.",
+    "answeredNo": "{{name}}: nav pārskaitījums.",
+    "byMatch": "Moneta redzēja vienu un to pašu summu abos kontos.",
+    "byHand": "Jūs to atzīmējāt kā pārskaitījumu.",
+    "byRule": "Atzīmēts pēc kārtulas “{{rule}}”.",
+    "joined": "Otra puse: {{name}}, {{date}}",
+    "mirror": "Šo rindu Moneta pievienoja pati, jo kontam nav izrakstu. Tā seko maksājumam otrā pusē.",
+    "sides": {
+      "joined": "Maksājums otrā pusē arī ir šeit.",
+      "added": "Naudu otrā pusē Moneta pievienoja pati.",
+      "waiting": "Maksājuma otrā pusē vēl nav.",
+      "outside": "Kontam otrā pusē Moneta neseko."
+    },
+    "found_zero": "Starp saviem kontiem: {{count}} pārskaitījumu",
+    "found_one": "Starp saviem kontiem: {{count}} pārskaitījums",
+    "found_other": "Starp saviem kontiem: {{count}} pārskaitījumi",
+    "foundHint": "Tie nav ne izdevumi, ne ienākumi.",
+    "checks_zero": "Iespējami pārskaitījumi: {{count}}",
+    "checks_one": "Iespējami pārskaitījumi: {{count}}",
+    "checks_other": "Iespējami pārskaitījumi: {{count}}",
+    "checksHint": "Apskatiet: jā vai nē",
+    "checksTitle": "Vai tas ir pārskaitījums?",
+    "checksText": "Viena un tā pati summa aizgāja no viena jūsu konta un ienāca citā. Ja tā ir tā pati nauda, tas nav ne izdevums, ne ienākums.",
+    "yes": "Jā, pārskaitījums",
+    "no": "Nē",
+    "checksDone": "Tie bija visi",
+    "checksDoneHint": "Tagad mēnesis rāda tikai to, ko tiešām iztērējāt un nopelnījāt."
+  },
+  "savings": {
+    "now": "Tagad uzkrājumos",
+    "whose": "Kuru uzkrājumi",
+    "saved": "Uzkrāts {{year}}. gadā",
+    "taken": "Izņemts no uzkrājumiem {{year}}. gadā",
+    "share": "{{percent}}% no ienākumiem",
+    "in": "Iemaksāts",
+    "out": "Izņemts",
+    "movedIn": "Pārcelts no citiem uzkrājumiem",
+    "movedOut": "Pārcelts uz citiem uzkrājumiem",
+    "between": "Pārcelts starp uzkrājumiem",
+    "byMonth": "Uzkrājumi pa mēnešiem",
+    "wholeYear": "Viss gads",
+    "asTable": "Rādīt kā tabulu",
+    "asChart": "Rādīt kā diagrammu",
+    "month": "Mēnesis",
+    "pots": "Kur ir uzkrājumi",
+    "history": "Kas notika",
+    "quietYear": "{{year}}. gadā nekas nav iemaksāts vai izņemts.",
+    "quiet": "{{year}}. gadā šeit nekas nenotika.",
+    "notCounted": "neskaitās",
+    "through": "caur: {{account}}",
+    "move": "Uzkrājumu pārskaitījums",
+    "date": "Datums",
+    "throughLabel": "Caur",
+    "count": "Skaitīt kā iemaksātu vai izņemtu",
+    "countHint": "Izslēdziet, ja tas neko nesaka par to, cik jūs uzkrājat.",
+    "betweenHint": "Uzkrājumi tikai mainīja vietu, tāpēc nekas neskaitās ne iemaksāts, ne izņemts.",
+    "split": "Tie ir divi pārskaitījumi",
+    "openPayment": "Skatīt maksājumu",
+    "counted": "Tagad tas skaitās.",
+    "uncounted": "Tagad tas neskaitās.",
+    "chainTitle": "{{amount}}: vai tas ir viens pārskaitījums?",
+    "chainText": "Ja tā ir tā pati nauda, uzkrājumi tikai mainīja vietu, un nekas neskaitās ne izņemts, ne iemaksāts.",
+    "chainYes": "Jā, viens",
+    "chainNo": "Nē, divi",
+    "joinedNow": "Tagad tas ir viens pārskaitījums.",
+    "splitNow": "Tagad tie ir divi pārskaitījumi.",
+    "keptTwo": "Tie paliek divi pārskaitījumi.",
+    "noPots": "Uzkrājumu kontu vēl nav",
+    "noPotsHint": "Pievienojiet krājkontu vai ieguldījumu kontu, un Moneta rādīs, kā aug jūsu uzkrājumi.",
+    "openAccounts": "Atvērt kontus"
+  },
+  "years": {
+    "label": "Gads",
+    "before": "Gadu iepriekš",
+    "after": "Gadu vēlāk"
   }
 }

@@ -11,6 +11,7 @@ import {
   type Pack,
   pickAll,
   pressWord,
+  resultName,
   ruleName,
   startConditions,
   type TextCondition,
@@ -41,6 +42,13 @@ const on = (who: Transaction, place: 'who' | 'description', conditions: Conditio
 describe('startConditions', () => {
   it('looks for who the payment was with', () => {
     expect(startConditions(payment('Old Town Bistro', 'Card payment'))).toEqual([text('Old Town Bistro')])
+  })
+
+  it('looks first at what a transfer was for: the name is often your own', () => {
+    expect(startConditions(payment('Anna', 'To savings, car 2026'), true)).toEqual([
+      text('To savings, car', { place: 'description' }),
+    ])
+    expect(startConditions({ ...payment('Anna', ''), description: undefined }, true)).toEqual([text('Anna')])
   })
 
   it('leaves numbers out, because they change', () => {
@@ -116,6 +124,14 @@ describe('words about rules', () => {
     expect(ruleName({ conditions: [{ kind: 'account', account: 1 }] }, 'Groceries', wording)).toBe(
       'Family account → Groceries',
     )
+  })
+
+  it('names what the payments get', () => {
+    const nameOf = (id: number) => (id === 1 ? 'Groceries' : undefined)
+    expect(resultName({ category: 1 }, nameOf, wording)).toBe('Groceries')
+    expect(resultName({ transfer: 1 }, nameOf, wording)).toBe('Family account')
+    expect(resultName({ transfer: 'outside' }, nameOf, wording)).toBe('transfers.outside')
+    expect(resultName({}, nameOf, wording)).toBeUndefined()
   })
 
   it('leaves out what is not filled in', () => {

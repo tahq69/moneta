@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRightIcon,
   BanknoteIcon,
   CircleQuestionMarkIcon,
   CreditCardIcon,
@@ -60,6 +61,15 @@ export function CategoryMark({ category }: { category?: Pick<CategoryView, 'icon
   return (
     <Mark color={category?.color}>
       <Icon strokeWidth={1.5} />
+    </Mark>
+  )
+}
+
+/** Money that only moved between own accounts. It has no colour: it is not a part of the spending. */
+export function TransferMark() {
+  return (
+    <Mark>
+      <ArrowLeftRightIcon strokeWidth={1.5} />
     </Mark>
   )
 }

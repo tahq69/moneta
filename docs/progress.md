@@ -13,10 +13,10 @@ Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
-M2 (import, statement formats), M3 (transactions with the month summary, categories) and M4 (rules, the page that
-makes a rule from a payment, ready-made rules). They take their data as props and are not in the app yet: their
+M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
+makes a rule from a payment, ready-made rules) and M5 (transfers between own accounts, savings). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the screens of M5 (transfers and savings), then the later pages.
+the screens of M6 (debts), then the later pages.
 
 ## Milestones
 
@@ -29,7 +29,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M2 | Import engine and profiles | L | ◐ |
 | M3 | Transactions and categories | M | ◐ |
 | M4 | Rules engine and the wizard | L | ◐ |
-| M5 | Transfers and savings | L | ☐ |
+| M5 | Transfers and savings | L | ◐ |
 | M6 | Debts | L | ☐ |
 | M7 | Recurring series | M | ☐ |
 | M8 | Dashboard and forecast | M | ☐ |
@@ -85,7 +85,8 @@ and later install v0.0.2 over it without losing anything.
 - [ ] Reading files on the server (CSV, XLSX, pasted text), formats as data (Swedbank, Revolut), detection
 - [ ] Swedbank Life XLS as a built-in format
 - [ ] Import: accounts by statement key, duplicates, opening balance, comparison with the bank, history, undo
-- [ ] Show the learned statement keys in the account, with "forget" (§4.3): not designed yet
+- [ ] Learn and forget the statement keys of an account (§4.3). Designed with M5: "Moneta knows it by" in
+  Blocks/AccountSheet, for keys and for names learned from transfers
 - [ ] Connect the screens, e2e
 
 ### M3 Transactions and categories (spec §11)
@@ -110,6 +111,21 @@ and later install v0.0.2 over it without losing anything.
   choice. The shapes the screens expect are in `web/src/lib/rules.ts`; `web/.storybook/useFakeRules.ts` shows what
   each action has to do
 - [ ] Rules run on import
+- [ ] Connect the screens, e2e
+
+### M5 Transfers and savings (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Savings (balance, year, months, people, pots, history), transfers in
+  Pages/Transactions (one line for both sides, the filter "Between own accounts", marking and unmarking, "Is it a
+  transfer?"), rules that make transfers in Pages/Rule and Pages/Rules, transfers found by an import, what an account is
+  known by
+- [ ] Migration, queries and service: transfers with one or two sides, `reallocation_group`, "do not count"
+- [ ] The matcher as a pure function, tests first: pairs after an import, the second side that comes later, what is not
+  clear goes to "Is it a transfer?" and is not asked again after "No". `web/.storybook/fakeTransfers.ts` is a simple one
+- [ ] Lines that Moneta adds in accounts without statements, and their replacement by a real statement line
+- [ ] Rules about transfers; a pack with the texts of §10.5
+- [ ] API for a year of savings (`SavingsYear` in `web/src/lib/savings.ts`); two transfers as one move, split, count
+- [ ] Learned names of accounts, with "forget"
 - [ ] Connect the screens, e2e
 
 ## Decisions
@@ -164,7 +180,7 @@ the owner's confirmation.
 | 2026-12-15 | The kind (spending or income) of a category is chosen once, when it is made (assumed, confirm later) | Changing it would turn past months around |
 | 2026-12-15 | A category with others inside cannot be deleted until they are moved or deleted; one that is used asks where its payments and rules go (assumed, confirm later) | Nothing disappears by surprise |
 | 2026-12-15 | Choosing a category saves at once, and the message offers "Undo" | Two presses per payment on a phone |
-| 2026-12-15 | Until M5 and M6 the filter by kind has only money in and money out. Choosing many rows at once stays an idea (§5.2) | There is nothing behind them yet |
+| 2026-12-15 | Until M6 the filter by kind has money out, money in and transfers between own accounts, savings among them. Choosing many rows at once stays an idea (§5.2) | There is nothing behind debts yet; savings have their own page |
 | 2026-12-15 | Words of the payment are buttons: press them to say what the rule looks for. Several words in one condition mean "any of them"; all conditions together must fit (assumed, confirm later) | No separate "or" groups to explain; series (M7) can still have them in the data |
 | 2026-12-15 | A rule is called by what it does ("Corner Shop → Groceries") until somebody types a name (assumed, confirm later) | One field less, and the name follows the language and the words |
 | 2026-12-15 | The check before saving has a group "No longer fit" when a rule is made narrower: its payments go to the other rules or lose their category (assumed, confirm later) | Otherwise payments would change without being shown |
@@ -174,6 +190,16 @@ the owner's confirmation.
 | 2026-12-15 | The "…" menu of a row is only where the list is wide enough; on phones and small windows a press on the payment opens its sheet with the same actions (assumed, confirm later) | No room, and small targets next to each other |
 | 2026-12-15 | Dragging uses dnd-kit (`SortableList`): mouse, touch and keyboard, with spoken messages in three languages | The order of rules decides, so everybody must be able to change it |
 | 2026-12-16 | Choosing a category never opens the page of a rule and does not offer one, also not for a payment that had none. "Make a rule from it" is in the "…" menu of a row, and in the payment itself, where phones have it (spec §12 questions 1 and 2) | Owner decision, after trying it in Storybook |
+| 2026-12-16 | "Transfer between own accounts" opens a small sheet about this one payment, and not the page of a rule. A rule for transfers is made with "Make a rule from it", like any other (assumed, confirm later) | The same as for categories: a rule only when people ask for it |
+| 2026-12-16 | One action "Transfer" covers own accounts and savings: the account that is chosen decides how it counts, and the sheet says so (assumed, confirm later) | Spec §5.4 had two actions that ask the same question |
+| 2026-12-16 | A transfer with both sides is one line in the list of all accounts, without a sign and not in the month summary. In the list of one account it is what came or left there (assumed, confirm later) | Two lines of the same money look like spending and income |
+| 2026-12-16 | Moneta adds the other side itself in every account that never had a statement, cash too, and not only in savings (assumed, confirm later) | Cash in a wallet has the same problem as a pension fund |
+| 2026-12-16 | An own account can also be one "that is not in Moneta" | Then the transfer has one side, and no account has to be made for it |
+| 2026-12-16 | Unclear pairs are asked about at the top of Transactions ("1 payment may be a transfer") until "Needs attention" exists (M8). "No" is remembered (assumed, confirm later) | They change the sums of the month that is shown there |
+| 2026-12-16 | "It is not a transfer" frees both sides. The rule that marked it must leave this payment alone from then on (assumed, confirm later) | Otherwise the next run of the rules would mark it again |
+| 2026-12-16 | A rule made from a transfer looks at what it was for, and only in this account (assumed, confirm later) | The name on it is often your own, and both adults pay to their own savings with the same text (§7.3) |
+| 2026-12-16 | Savings are one page: people and pots filter everything on it, a month of the chart filters the history. The share of income is only for the whole household (assumed, confirm later) | Income belongs to the household, not to one pot |
+| 2026-12-16 | Loans are not offered as the other side of a transfer | Paying them back is a debt payment (M6) |
 
 ## Open questions still waiting for the owner
 
@@ -185,8 +211,8 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Notes for later milestones
 
-- M5–M7: the page of a rule has only the action "category" now. Transfers, debts and series add a choice at its top
-  (`RulePage`) and their entries to `TransactionMenu` and `TransactionSheet`. Suggestions (§7.10) are M8.
+- M6–M7: the page of a rule can give a category or mark transfers. Debts and series add a choice
+  (`RESULTS` in `RulePage`) and their entries to `TransactionMenu` and `TransactionSheet`. Suggestions (§7.10) are M8.
 - M1: the first-run step (`SetupPage`, `service.Auth.Setup`) grows into the wizard of spec §3.1.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are

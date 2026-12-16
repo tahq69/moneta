@@ -34,6 +34,21 @@ export const LongName = meta.story({
   },
 })
 
+/** It does not count. Next to the others it steps back, its picture without a colour. */
+export const Faint = meta.story({
+  args: {
+    mark: (
+      <Mark>
+        <AccountIcon type="savings" />
+      </Mark>
+    ),
+    title: 'Swedbank Savings',
+    detail: '9 May 2026 · not counted',
+    end: '€500.00',
+    faint: true,
+  },
+})
+
 /** Without anything to open. */
 export const OnlyShows = meta.story({
   args: { mark: <PersonMark person={{ id: 1, name: 'Anna' }} />, title: 'Anna (You)', onClick: undefined },

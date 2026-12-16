@@ -6,15 +6,17 @@ import { FormError } from '@/components/FormError'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
 import { ListRow } from '@/components/ListRow'
 import { LongList } from '@/components/LongList'
-import { CategoryMark } from '@/components/Mark'
+import { CategoryMark, TransferMark } from '@/components/Mark'
 import { Message } from '@/components/Message'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { CategoryView } from '@/lib/categories'
 import { formatDate, formatMoney } from '@/lib/format'
 import type { RuleChanges } from '@/lib/rules'
+import type { Transaction } from '@/lib/transactions'
 
 type Props = {
   categories: Map<number, CategoryView>
+  accountOf: (id: number) => string
   /** What would change; nothing is saved. */
   onCheck: () => Promise<RuleChanges[]>
   onApply: () => Promise<unknown>
@@ -30,7 +32,7 @@ export function ApplyRulesSheet({ open, onClose, ...form }: Props & { open: bool
   )
 }
 
-function Changes({ categories, onCheck, onApply }: Props) {
+function Changes({ categories, accountOf, onCheck, onApply }: Props) {
   const { t } = useTranslation()
   const [changes, setChanges] = useState<RuleChanges[]>()
   const [error, setError] = useState<string>()
@@ -75,20 +77,31 @@ function Changes({ categories, onCheck, onApply }: Props) {
       <p className="text-muted-foreground">{t('rules.applyHint')}</p>
       <ul>
         {changes.map((change) => (
-          <RuleLine key={change.id} {...change} categories={categories} />
+          <RuleLine key={change.id} {...change} categories={categories} accountOf={accountOf} />
         ))}
       </ul>
     </SheetForm>
   )
 }
 
-function RuleLine({ name, category, payments, categories }: RuleChanges & Pick<Props, 'categories'>) {
+function RuleLine(props: RuleChanges & Pick<Props, 'categories' | 'accountOf'>) {
+  const { name, category, transfer, payments, categories, accountOf } = props
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
+  const now = ({ category: own, transfer: moved }: Transaction) =>
+    moved
+      ? t('rules.wasTransfer', { account: moved.with === 'outside' ? t('transfers.outside') : accountOf(moved.with) })
+      : own !== undefined && t('rules.was', { category: categories.get(own)?.path })
   return (
     <li>
       <ListRow
-        mark={<CategoryMark category={category === undefined ? undefined : categories.get(category)} />}
+        mark={
+          transfer === undefined ? (
+            <CategoryMark category={category === undefined ? undefined : categories.get(category)} />
+          ) : (
+            <TransferMark />
+          )
+        }
         title={name}
         detail={t('transactions.found', { count: payments.length })}
         end={<ChevronDownIcon aria-hidden className={`size-5 transition-transform ${open ? 'rotate-180' : ''}`} />}
@@ -105,13 +118,7 @@ function RuleLine({ name, category, payments, categories }: RuleChanges & Pick<P
                     {payment.who || payment.description || t('transactions.noName')}
                   </span>
                   <span className="block text-muted-foreground">
-                    {[
-                      formatDate(payment.date, i18n.language),
-                      payment.category !== undefined &&
-                        t('rules.was', { category: categories.get(payment.category)?.path }),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    {[formatDate(payment.date, i18n.language), now(payment)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <span className="shrink-0 tabular-nums">{formatMoney(payment.amount, i18n.language)}</span>

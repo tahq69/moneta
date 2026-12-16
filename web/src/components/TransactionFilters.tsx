@@ -9,7 +9,7 @@ import { SelectField } from '@/components/SelectField'
 import { Button } from '@/components/ui/button'
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import type { Category } from '@/lib/categories'
-import { countFilters, DIRECTIONS, type Filters } from '@/lib/transactions'
+import { countFilters, type Filters, KINDS } from '@/lib/transactions'
 import { usePhone } from '@/lib/usePhone'
 
 type Props = {
@@ -75,13 +75,10 @@ function Choices({ filters, onChange, accounts, people, categories, recent, comp
     <>
       <SelectField
         compact={compact}
-        label={t('transactions.direction')}
-        options={[
-          { value: 'all', label: t('transactions.directions.all') },
-          ...DIRECTIONS.map((value) => ({ value, label: t(`transactions.directions.${value}`) })),
-        ]}
-        value={filters.direction ?? 'all'}
-        onValueChange={(value) => onChange({ direction: DIRECTIONS.find((d) => d === value) })}
+        label={t('transactions.kind')}
+        options={(['all', ...KINDS] as const).map((value) => ({ value, label: t(`transactions.kinds.${value}`) }))}
+        value={filters.kind ?? 'all'}
+        onValueChange={(value) => onChange({ kind: value === 'all' ? undefined : value })}
       />
       <SelectField
         compact={compact}

@@ -31,16 +31,16 @@ const meta = preview.meta({
 })
 
 const onPhone = { viewport: { value: 'phone' } }
-const some: Filters = { search: 'card', direction: 'out', account: accounts[0].id, category: category('Subscriptions') }
+const some: Filters = { search: 'card', kind: 'out', account: accounts[0].id, category: category('Subscriptions') }
 
 export const Default = meta.story()
 export const SomeAreOn = meta.story({ args: { start: some } })
 
 export const Choose = meta.story({
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByLabelText(/^In or out/))
-    await userEvent.click(await screen.findByRole('option', { name: 'Money in' }))
-    await expect(canvas.getByLabelText(/^In or out/)).toHaveTextContent('Money in')
+    await userEvent.click(canvas.getByLabelText(/^Kind of payment/))
+    await userEvent.click(await screen.findByRole('option', { name: 'Between own accounts' }))
+    await expect(canvas.getByLabelText(/^Kind of payment/)).toHaveTextContent('Between own accounts')
   },
 })
 

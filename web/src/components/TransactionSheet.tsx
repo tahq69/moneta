@@ -1,21 +1,24 @@
-import { ChevronDownIcon, ListChecksIcon, SparklesIcon, Undo2Icon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { ArrowLeftRightIcon, ChevronDownIcon, ListChecksIcon, SparklesIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CategoryField } from '@/components/CategoryField'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
+import { TransferMark } from '@/components/Mark'
 import type { TransactionActions } from '@/components/TransactionMenu'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import type { Category } from '@/lib/categories'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
-import type { Transaction, TransactionFields } from '@/lib/transactions'
+import type { OtherSide, Transaction, TransactionFields } from '@/lib/transactions'
 
 type Props = Partial<TransactionActions> & {
   transaction: Transaction
   /** The name of its account. */
   account: string
+  /** For a transfer: the name of the account on the other side, and what became of the payment there. */
+  other?: { name: string; side: OtherSide }
   categories: Category[]
   recent: number[]
   onSave: (fields: TransactionFields) => Promise<unknown>
@@ -31,12 +34,12 @@ export function TransactionSheet({ open, onClose, ...form }: Props & { open: boo
   )
 }
 
-function TransactionForm({ transaction, account, categories, recent, onSave, ...actions }: Props) {
+function TransactionForm({ transaction, account, other, categories, recent, onSave, ...actions }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const [category, setCategory] = useState(transaction.category)
   const [note, setNote] = useState(transaction.note ?? '')
-  const { amount, fee, by } = transaction
+  const { amount, fee, by, mirror } = transaction
   const money = (cents: number) => formatMoney(cents, i18n.language)
   const name = transaction.who || transaction.description || t('transactions.noName')
 
@@ -53,10 +56,26 @@ function TransactionForm({ transaction, account, categories, recent, onSave, ...
   // Who chose it is only true until it is changed here.
   const origin =
     by && category === transaction.category
-      ? by.source === 'rule'
-        ? t('transactions.byRule', { rule: by.rule })
-        : t('transactions.byHand')
+      ? by.source === 'match'
+        ? t('transfers.byMatch')
+        : by.source === 'rule'
+          ? t(other ? 'transfers.byRule' : 'transactions.byRule', { rule: by.rule })
+          : t(other ? 'transfers.byHand' : 'transactions.byHand')
       : undefined
+  const button = (Icon: typeof Undo2Icon, label: string, onClick: () => void) => (
+    <Button type="button" variant="ghost" onClick={onClick}>
+      <Icon aria-hidden />
+      {t(label)}
+    </Button>
+  )
+  const transferButton =
+    actions.onTransfer &&
+    button(ArrowLeftRightIcon, other ? 'transfers.change' : 'transfers.title', () => actions.onTransfer!(transaction))
+  const ruleButton =
+    by?.source === 'rule'
+      ? origin && actions.onOpenRule && button(ListChecksIcon, 'transactions.openRule', () => actions.onOpenRule!(by.id))
+      : actions.onMakeRule &&
+        button(SparklesIcon, 'transactions.makeRule', () => actions.onMakeRule!({ ...transaction, category }))
 
   return (
     <SheetForm
@@ -83,6 +102,22 @@ function TransactionForm({ transaction, account, categories, recent, onSave, ...
           {money(amount)}
         </p>
       </div>
+      {other ? (
+        <Moved
+          from={amount < 0 ? account : other.name}
+          to={amount < 0 ? other.name : account}
+          side={mirror ? t('transfers.mirror') : t(`transfers.sides.${other.side}`)}
+          origin={origin}
+        >
+          {!mirror && (
+            <>
+              {transferButton}
+              {actions.onNotTransfer && button(UnlinkIcon, 'transfers.remove', () => actions.onNotTransfer!(transaction))}
+              {ruleButton}
+            </>
+          )}
+        </Moved>
+      ) : (
       <div>
         <CategoryField
           label={t('transactions.category')}
@@ -96,26 +131,15 @@ function TransactionForm({ transaction, account, categories, recent, onSave, ...
           onValueChange={(value) => typeof value === 'number' && setCategory(value)}
         />
         <div className="mt-1 -ml-4 flex flex-col items-start">
-          {origin && by?.source === 'rule' && actions.onOpenRule && (
-            <Button type="button" variant="ghost" onClick={() => actions.onOpenRule!(by.id)}>
-              <ListChecksIcon aria-hidden />
-              {t('transactions.openRule')}
-            </Button>
-          )}
-          {by?.source !== 'rule' && actions.onMakeRule && (
-            <Button type="button" variant="ghost" onClick={() => actions.onMakeRule!({ ...transaction, category })}>
-              <SparklesIcon aria-hidden />
-              {t('transactions.makeRule')}
-            </Button>
-          )}
-          {origin && by?.source === 'manual' && actions.onRelease && (
-            <Button type="button" variant="ghost" onClick={() => actions.onRelease!(transaction)}>
-              <Undo2Icon aria-hidden />
-              {t('transactions.release')}
-            </Button>
-          )}
+          {ruleButton}
+          {transferButton}
+          {origin &&
+            by?.source === 'manual' &&
+            actions.onRelease &&
+            button(Undo2Icon, 'transactions.release', () => actions.onRelease!(transaction))}
         </div>
       </div>
+      )}
       <Field>
         <FieldLabel htmlFor={id}>{t('transactions.noteOptional')}</FieldLabel>
         <Textarea
@@ -128,6 +152,31 @@ function TransactionForm({ transaction, account, categories, recent, onSave, ...
         />
       </Field>
     </SheetForm>
+  )
+}
+
+type MovedProps = { from: string; to: string; side: string; origin?: string; children: ReactNode }
+
+/** Where the money of a transfer went, in the place of a category. */
+function Moved({ from, to, side, origin, children }: MovedProps) {
+  const { t } = useTranslation()
+  return (
+    <div>
+      <div className="flex gap-4">
+        <TransferMark />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{t('transfers.title')}</p>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 wrap-anywhere">
+            <dt className="text-muted-foreground">{t('transfers.from')}</dt>
+            <dd>{from}</dd>
+            <dt className="text-muted-foreground">{t('transfers.to')}</dt>
+            <dd>{to}</dd>
+          </dl>
+          <p className="mt-3 text-sm text-pretty text-muted-foreground">{[side, origin].filter(Boolean).join(' ')}</p>
+        </div>
+      </div>
+      <div className="mt-2 -ml-4 flex flex-col items-start">{children}</div>
+    </div>
   )
 }
 

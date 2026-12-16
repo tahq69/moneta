@@ -40,7 +40,18 @@ export type AccountFields = {
   openingBalance: number
 }
 
-export type Account = AccountFields & { id: number; balance: number; archived: boolean; hasPayments: boolean }
+export type Account = AccountFields & {
+  id: number
+  balance: number
+  archived: boolean
+  hasPayments: boolean
+  /** True: no statement of it was ever imported. Moneta adds the other side of transfers there itself. */
+  noStatements?: boolean
+  /** What stands for this account in statements, learned from imports and transfers. */
+  knownAs?: KnownName[]
+}
+
+export type KnownName = { id: number; text: string; from: 'statement' | 'transfer' }
 
 export type AccountGroup = 'everyday' | 'savings' | 'debt'
 

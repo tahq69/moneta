@@ -4,6 +4,16 @@
 /** How many payments come at once. */
 export const PAGE_SIZE = 100
 
+/** An own account, or one that Moneta does not know. */
+export type TransferTarget = number | 'outside'
+
+export type Transfer = {
+  /** The account on the other side. */
+  with: TransferTarget
+  /** The payment there. Missing: its statement is not here yet, or never comes. */
+  other?: number
+}
+
 export type Transaction = {
   id: number
   account: number
@@ -18,8 +28,12 @@ export type Transaction = {
   amount: number
   fee?: number
   category?: number
-  /** Who chose the category. */
-  by?: { source: 'manual' } | { source: 'rule'; id: number; rule: string }
+  /** It went to or came from another own account, so it is neither spending nor income and has no category. */
+  transfer?: Transfer
+  /** Moneta added this side of a transfer itself: its account has no statements. */
+  mirror?: boolean
+  /** Who chose the category or the transfer. "match": Moneta saw that two payments belong together. */
+  by?: { source: 'manual' } | { source: 'match' } | { source: 'rule'; id: number; rule: string }
   note?: string
   /** The statement it came with. */
   file?: string
@@ -30,6 +44,8 @@ export type Transaction = {
 export type TransactionFields = Pick<Transaction, 'category' | 'note'>
 
 export const DIRECTIONS = ['out', 'in'] as const
+/** Transfers are neither money in nor money out. */
+export const KINDS = [...DIRECTIONS, 'transfer'] as const
 
 /** What the list shows. It is the search part of the address, so a list can be opened again. */
 export type Filters = {
@@ -37,8 +53,8 @@ export type Filters = {
   month?: string
   account?: number
   category?: number | 'none'
-  direction?: (typeof DIRECTIONS)[number]
-  /** Only payments that have their category from this rule. The page of rules links here. */
+  kind?: (typeof KINDS)[number]
+  /** Only payments that were sorted by this rule. The page of rules links here. */
   rule?: number
   search?: string
 }
@@ -65,11 +81,27 @@ export function readFilters(search: Record<string, unknown>): Filters {
     month: month === 'all' || /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
     account: id(search.account),
     category: search.category === 'none' ? 'none' : id(search.category),
-    direction: DIRECTIONS.find((d) => d === search.direction),
+    kind: KINDS.find((kind) => kind === search.kind),
     rule: id(search.rule),
     search: text || undefined,
   }
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))
+}
+
+/**
+ * Two payments that may be one transfer. Several candidates: it is not clear which one it is. Moneta asks
+ * only then, or when the texts say nothing about a transfer.
+ */
+export type PairCheck = { id: number; payment: Transaction; candidates: Transaction[] }
+
+/** What became of the other side of a transfer. */
+export type OtherSide = 'joined' | 'added' | 'waiting' | 'outside'
+
+/** @param silent no statements of the account on the other side: what is there was added by Moneta. */
+export function otherSide({ with: to, other }: Transfer, silent = false): OtherSide {
+  if (to === 'outside') return 'outside'
+  if (other === undefined) return 'waiting'
+  return silent ? 'added' : 'joined'
 }
 
 /** How many filters are on. The month is always there, so it does not count. */

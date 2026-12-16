@@ -1,12 +1,12 @@
-import { byDay, countFilters, foldParts, moveMonth, readFilters, ringOf } from '@/lib/transactions'
+import { byDay, countFilters, foldParts, moveMonth, readFilters, ringOf, otherSide } from '@/lib/transactions'
 
 describe('readFilters', () => {
   it('reads an address', () => {
-    expect(readFilters({ month: '2026-11', account: 3, category: '12', direction: 'out', search: ' rent ' })).toEqual({
+    expect(readFilters({ month: '2026-11', account: 3, category: '12', kind: 'transfer', search: ' rent ' })).toEqual({
       month: '2026-11',
       account: 3,
       category: 12,
-      direction: 'out',
+      kind: 'transfer',
       search: 'rent',
     })
     expect(readFilters({ month: 'all', category: 'none', search: 2026 })).toEqual({
@@ -17,7 +17,7 @@ describe('readFilters', () => {
   })
 
   it('leaves out what makes no sense', () => {
-    expect(readFilters({ month: '2026-13', account: -1, category: 'x', direction: 'up', search: '  ', more: 1 })).toEqual({})
+    expect(readFilters({ month: '2026-13', account: -1, category: 'x', kind: 'up', search: '  ', more: 1 })).toEqual({})
   })
 })
 
@@ -70,4 +70,11 @@ describe('ringOf', () => {
   it('is empty without payments', () => {
     expect(ringOf([], 0)).toEqual([])
   })
+})
+
+it('otherSide says what became of the payment in the other account', () => {
+  expect(otherSide({ with: 'outside' })).toBe('outside')
+  expect(otherSide({ with: 7 })).toBe('waiting')
+  expect(otherSide({ with: 7, other: 204 })).toBe('joined')
+  expect(otherSide({ with: 6, other: 206 }, true)).toBe('added')
 })

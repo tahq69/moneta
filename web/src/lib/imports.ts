@@ -106,6 +106,8 @@ export type Batch = {
   added: number
   /** How many of them still need a category. */
   unsorted?: number
+  /** How many transfers between own accounts Moneta found with them. */
+  transfers?: number
   known: number
   skipped: number
   /** "2026-03-05T10:00:00Z" */

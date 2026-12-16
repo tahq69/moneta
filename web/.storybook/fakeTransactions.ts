@@ -145,6 +145,47 @@ const october: Row[] = [
   ['10-02', 1, 'Harbour Energy', 'Electricity, September', -51_88, 'Utilities'],
 ]
 
+/** Money between the accounts of the family. They are a list of their own, so the ids above never move. */
+const moved: Transaction[] = (
+  [
+    [201, '11-03', 1, 'Anna', 'To savings, car', -100_00, 2, 202],
+    [202, '11-03', 2, 'Anna', 'To savings, car', 100_00, 1, 201],
+    [203, '11-08', 1, 'Revolut', 'Top-up', -200_00, 7, 204],
+    [204, '11-08', 7, 'Anna', 'Top-up by transfer', 200_00, 1, 203],
+    [205, '11-12', 1, 'Swedbank Life', 'Policy of Mia', -40_00, 6, 206],
+    [206, '11-12', 6, 'Swedbank Life', 'Policy of Mia', 40_00, 1, 205],
+    [207, '11-16', 2, 'Anna', 'From savings, car', -400_00, 1, 208],
+    [208, '11-16', 1, 'Anna', 'From savings, car', 400_00, 2, 207],
+    [209, '11-18', 1, 'Swedbank Life', 'Extra payment', -400_00, 6, 210],
+    [210, '11-18', 6, 'Swedbank Life', 'Extra payment', 400_00, 1, 209],
+    // The same amount left the account of Jānis a day earlier, and no text says that it is a transfer.
+    [211, '11-29', 3, 'Jānis', 'For the holidays', 150_00],
+    [212, '10-03', 1, 'Anna', 'To savings, car', -100_00, 2, 213],
+    [213, '10-03', 2, 'Anna', 'To savings, car', 100_00, 1, 212],
+    [214, '10-12', 1, 'Swedbank Life', 'Policy of Mia', -40_00, 6, 215],
+    [215, '10-12', 6, 'Swedbank Life', 'Policy of Mia', 40_00, 1, 214],
+    [216, '10-14', 2, 'Anna', 'From savings, car', -300_00, 1, 217],
+    [217, '10-14', 1, 'Anna', 'From savings, car', 300_00, 2, 216],
+  ] as [number, string, number, string, string, number, number?, number?][]
+).map(([id, day, account, who, description, amount, to, other]) => {
+  const mirror = account === 6
+  return {
+    id,
+    account,
+    date: `2026-${day}`,
+    who,
+    description,
+    amount,
+    ...(to && { transfer: { with: to, other }, by: movedBy(amount, description) }),
+    ...(mirror ? { mirror, by: undefined } : { file: 'statement-november.csv' }),
+  }
+})
+function movedBy(amount: number, description: string): Transaction['by'] {
+  if (amount < 0 && description === 'To savings, car') return { source: 'rule', id: 11, rule: 'To savings, car → Anna Swedbank Savings ·\u00a0car' }
+  if (description === 'Policy of Mia') return { source: 'rule', id: 12, rule: 'Policy of Mia → Mia Swedbank Life Investment' }
+  return description === 'Extra payment' ? { source: 'manual' } : { source: 'match' }
+}
+
 const build = (rows: Row[], first: number) =>
   rows.map(([day, account, who, description, amount, name, more], i): Transaction => {
     const date = `2026-${day}`
@@ -171,19 +212,29 @@ const build = (rows: Row[], first: number) =>
     }
   })
 
-export const transactions: Transaction[] = [...build(november, 1), ...build(october, 101)]
+/** The newest first; on one day transfers come last. */
+export const transactions: Transaction[] = [...build(november, 1), ...build(october, 101), ...moved].toSorted((a, b) =>
+  b.date.localeCompare(a.date),
+)
+
+/** The payment with this id. */
+export function payment(id: number) {
+  const found = transactions.find((x) => x.id === id)
+  if (!found) throw new Error(`no payment ${id}`)
+  return found
+}
 
 /** Only one salary came: the family spent more than it earned. */
 export const overspent = transactions.filter((x) => x.who !== 'Northwind Ltd' && x.who !== 'Riverside Works')
 
 /** Everything has its category. */
 export const sorted = transactions.map((x) =>
-  x.category ? x : { ...x, category: category(x.amount > 0 ? 'Other income' : 'Other') },
+  x.category || x.transfer ? x : { ...x, category: category(x.amount > 0 ? 'Other income' : 'Other') },
 )
 
 /** More than one page: 240 payments in one month. */
 export const many: Transaction[] = Array.from({ length: 240 }, (_, i) => ({
-  ...transactions[i % november.length],
+  ...payment((i % november.length) + 1),
   id: 1000 + i,
   date: `2026-11-${String(30 - Math.floor(i / 8)).padStart(2, '0')}`,
 }))

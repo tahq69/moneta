@@ -28,9 +28,9 @@ export const ChangeOrder = meta.story({
     const handle = await canvas.findByRole('button', { name: 'Move “Fuel Stop → Fuel”' })
     handle.focus()
     await userEvent.keyboard(' ')
-    await screen.findByText(/is taken. It is number 2 of 10/)
+    await screen.findByText(/is taken. It is number 2 of 12/)
     await userEvent.keyboard('{ArrowUp}')
-    await screen.findByText(/is now number 1 of 10/)
+    await screen.findByText(/is now number 1 of 12/)
     await userEvent.keyboard(' ')
     await waitFor(() => expect(order()[0]).toMatch(/^Fuel Stop/))
   },
@@ -156,3 +156,13 @@ const inLanguage = (language: string) => ({
 })
 export const InLatvian = meta.story(inLanguage('lv'))
 export const InRussian = meta.story(inLanguage('ru'))
+
+/** Rules that make transfers have no category, so they can be shown alone. */
+export const Transfers = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Transfers' }))
+    await expect(canvas.getAllByRole('button', { name: /^(?!Move).*→/ })).toHaveLength(2)
+    await userEvent.click(canvas.getByRole('button', { name: /^To savings, car/ }))
+    await screen.findByText('Are transfers, the other account is')
+  },
+})

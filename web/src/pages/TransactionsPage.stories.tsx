@@ -23,8 +23,8 @@ export const OnPhone = meta.story({ globals: onPhone })
 /** Most days start here: the new payments without a category. */
 export const WithoutCategory = meta.story({
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: /8 payments have no category yet/ }))
-    await expect(await canvas.findByText(/^8 payments ·/)).toBeVisible()
+    await userEvent.click(await canvas.findByRole('button', { name: /9 payments have no category yet/ }))
+    await expect(await canvas.findByText(/^9 payments ·/)).toBeVisible()
     await expect(canvas.queryByRole('button', { name: 'Parkside Flats' })).not.toBeInTheDocument()
   },
 })
@@ -173,9 +173,9 @@ export const FiltersOnPhone = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Filters' }))
     const sheet = within(await screen.findByRole('dialog', { name: 'Filters' }))
-    await userEvent.click(sheet.getByLabelText(/^In or out/))
+    await userEvent.click(sheet.getByLabelText(/^Kind of payment/))
     await userEvent.click(await screen.findByRole('option', { name: 'Money in' }))
-    await userEvent.click(await sheet.findByRole('button', { name: 'Show 4 payments' }))
+    await userEvent.click(await sheet.findByRole('button', { name: 'Show 5 payments' }))
     await canvas.findByRole('button', { name: 'Filters: 1 is on' })
   },
 })
@@ -274,3 +274,72 @@ const inLanguage = (language: string) => ({
 })
 export const InLatvian = meta.story(inLanguage('lv'))
 export const InRussian = meta.story(inLanguage('ru'))
+
+/** Between own accounts: one line for both sides, and no sum, because nothing was spent or earned. */
+export const Transfers = meta.story({
+  args: { path: '/transactions?kind=transfer' },
+  play: async ({ canvas }) => {
+    await canvas.findByText('5 transfers between own accounts')
+    await expect(canvas.queryByText(/ · €/)).not.toBeInTheDocument()
+  },
+})
+export const TransfersOnPhone = meta.story({
+  args: { path: '/transactions?kind=transfer' },
+  globals: onPhone,
+  play: async ({ canvas }) => {
+    await canvas.findByText('5 transfers between own accounts')
+  },
+})
+
+/** In a list of one account each side is what it did there. */
+export const OneAccount = meta.story({
+  args: { path: '/transactions?account=2' },
+  play: async ({ canvas }) => {
+    await canvas.findByText('+€100.00')
+    await canvas.findByText('-€400.00')
+  },
+})
+
+/** A pot without statements: Moneta adds its side of the transfers itself. */
+export const AccountWithoutStatements = meta.story({
+  args: { path: '/transactions?account=6' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole('button', { name: 'Swedbank Life' }))[0])
+    await screen.findByText(/^Moneta added this line itself/)
+  },
+})
+
+/** Moneta asks when it is not sure. Yes: both payments leave the spending and the income. */
+export const IsItATransfer = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^1 payment may be a transfer/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, a transfer' }))
+    await screen.findByText(/^Jānis: transfer · Anna Swedbank Savings/)
+    await screen.findByText('That was all of them')
+    await canvas.findByText('7 payments have no category yet')
+  },
+})
+
+/** The other side is found by its amount, and one press saves it. */
+export const MarkAsTransfer = meta.story({
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole('button', { name: 'More for “Jānis”' }))[1])
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Transfer between own accounts' }))
+    await expect(await screen.findByRole('radio', { name: /^Anna Swedbank Savings/ })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await canvas.findByText('7 payments have no category yet')
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await canvas.findByText('9 payments have no category yet')
+  },
+})
+
+export const NotATransfer = meta.story({
+  args: { path: '/transactions?kind=transfer' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Revolut' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'It is not a transfer' }))
+    await screen.findByText('Revolut: no longer a transfer.')
+    await canvas.findByText('4 transfers between own accounts')
+  },
+})

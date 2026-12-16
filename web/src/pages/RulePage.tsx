@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { AccountField } from '@/components/AccountField'
 import { CategoryField } from '@/components/CategoryField'
 import { Columns } from '@/components/Columns'
 import { ConditionList } from '@/components/ConditionList'
@@ -14,6 +15,7 @@ import { RulePreview } from '@/components/RulePreview'
 import { Slide } from '@/components/Slide'
 import { StepTitle } from '@/components/StepTitle'
 import { TextField } from '@/components/TextField'
+import { TogglePill } from '@/components/TogglePill'
 import { WordPicker } from '@/components/WordPicker'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,15 +30,20 @@ import {
   type Extras,
   isComplete,
   type Preview,
+  type Result,
+  resultName,
   type Rule,
   type RuleDraft,
   ruleName,
   startConditions,
 } from '@/lib/rules'
-import type { Transaction } from '@/lib/transactions'
+import type { Transaction, TransferTarget } from '@/lib/transactions'
 import { usePages } from '@/lib/usePages'
 import { usePhone } from '@/lib/usePhone'
 import { useTint } from '@/lib/useTint'
+
+/** What a rule can do with its payments. Debts and series join in M6 and M7. */
+const RESULTS = ['category', 'transfer'] as const
 
 const PAUSE = 300 // ms without a change before the preview follows
 
@@ -47,6 +54,7 @@ type Data = {
   rule?: Rule
   /** Chosen before the page opened. */
   category?: number
+  transfer?: TransferTarget
   categories: Category[]
   recent: number[]
   accounts: Account[]
@@ -56,8 +64,8 @@ type Actions = {
   /** What the rule would do; nothing is saved. */
   onPreview: (draft: RuleDraft) => Promise<Preview>
   onSave: (draft: RuleDraft, extras: Extras) => Promise<Done>
-  /** Only the payment gets the category, without a rule. */
-  onOnly: (payment: Transaction, category: number) => Promise<Done>
+  /** Only the payment gets it, without a rule. */
+  onOnly: (payment: Transaction, result: Result) => Promise<Done>
   /** Where people came from; also after saving. */
   onBack: () => void
 }
@@ -75,27 +83,33 @@ export function RulePage({ data, error, onRetry, ...actions }: Props) {
   return <RuleWizard {...data} {...actions} />
 }
 
-function RuleWizard({ payment, rule, category: start, categories, recent, accounts, people, ...actions }: Data & Actions) {
-  const { onPreview, onSave, onOnly, onBack } = actions
+function RuleWizard({ payment, rule, categories, recent, accounts, people, ...props }: Data & Actions) {
+  const { onPreview, onSave, onOnly, onBack, ...start } = props
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const { page, move, show } = usePages<'rule' | 'check'>('rule')
   const views = useCategories(categories)
+  const [what, setWhat] = useState<(typeof RESULTS)[number]>(
+    (rule ?? start).transfer === undefined ? 'category' : 'transfer',
+  )
+  const moves = what === 'transfer'
   // Words that were pressed and lines that were filled in are kept apart: a line must not turn into a
   // pressed word while people type in it.
-  const [pressed, setPressed] = useState<Condition[]>(() => (payment ? startConditions(payment) : []))
+  const [pressed, setPressed] = useState<Condition[]>(() => (payment ? startConditions(payment, moves) : []))
   const [lines, setLines] = useState<Condition[]>(
-    () => rule?.conditions ?? (payment ? [] : [{ kind: 'text', place: 'any', fit: 'contains', words: [] }]),
+    () => rule?.conditions ?? (payment ? startLines(payment, moves) : [{ kind: 'text', place: 'any', fit: 'contains', words: [] }]),
   )
-  const [category, setCategory] = useState(rule?.category ?? start)
+  const [category, setCategory] = useState(rule?.category ?? start.category)
+  const [other, setOther] = useState(rule?.transfer ?? start.transfer)
   const [name, setName] = useState(rule?.name ?? '')
   const [extras, setExtras] = useState<Extras>({ except: [], manual: false, before: [] })
   const [pending, setPending] = useState<'save' | 'only'>()
   const [error, setError] = useState<string>()
-  useTint(category === undefined ? undefined : views.get(category)?.color)
+  useTint(moves || category === undefined ? undefined : views.get(category)?.color)
 
   const conditions = [...pressed, ...lines].filter(isComplete)
-  const draft: RuleDraft = { name: name.trim() || undefined, conditions, category }
+  const result: Result = moves ? { transfer: other } : { category }
+  const draft: RuleDraft = { name: name.trim() || undefined, conditions, ...result }
   const { preview, problem, waiting } = usePreview(draft, onPreview)
 
   const accountOf = (id: number) => {
@@ -103,11 +117,29 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
     return account ? accountName(account, people, t) : ''
   }
   const view = category === undefined ? undefined : views.get(category)
+  const wording = { t, language: i18n.language, accountOf }
+  const given = resultName(result, (id) => views.get(id)?.name, wording)
+  const otherOf = ({ transfer }: Transaction) => transfer && resultName({ transfer: transfer.with }, () => undefined, wording)
   const payee = payment && (payment.who || payment.description || t('transactions.noName'))
   const changes = preview ? countChanges(preview, extras) : 0
   const lost = preview?.matches.filter((m) => m.group === 'lost').length ?? 0
   const empty = conditions.length === 0
-  const missing = empty ? t('rules.needCondition') : view ? undefined : t('rules.needCategory')
+  const missing = empty
+    ? t('rules.needCondition')
+    : given === undefined
+      ? t(moves ? 'transfers.need' : 'rules.needCategory')
+      : undefined
+
+  function choose(next: typeof what) {
+    if (next === what) return
+    // Words that nobody touched yet follow: what tells transfers apart is not what tells shops apart.
+    const untouched = payment && same(pressed, startConditions(payment, moves)) && same(lines, startLines(payment, moves))
+    if (untouched) {
+      setPressed(startConditions(payment, !moves))
+      setLines(startLines(payment, !moves))
+    }
+    setWhat(next)
+  }
 
   async function send(what: 'save' | 'only', save: () => Promise<Done>, words: (done: Done) => string) {
     setPending(what)
@@ -148,9 +180,11 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
       ? lost
         ? t('rules.willLose', { count: lost })
         : t('rules.noChanges')
-      : view
-        ? t('rules.willGet', { count: changes, category: view.name })
-        : t('rules.willFit', { count: changes })
+      : given === undefined
+        ? t('rules.willFit', { count: changes })
+        : moves
+          ? t('rules.willMove', { count: changes, account: given })
+          : t('rules.willGet', { count: changes, category: given })
 
   const form = (
     <div className="flex w-full max-w-md flex-col gap-8">
@@ -164,22 +198,44 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
           payment={payment}
         />
       </section>
-      <CategoryField
-        label={t('rules.then')}
-        placeholder={t('transactions.chooseCategory')}
-        categories={categories}
-        recent={recent}
-        first={payment && payment.amount > 0 ? 'income' : 'spending'}
-        value={category}
-        onValueChange={(value) => typeof value === 'number' && setCategory(value)}
-      />
+      <section aria-label={t('rules.result')} className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="w-full font-medium">{t('rules.result')}</h3>
+          {RESULTS.map((value) => (
+            <TogglePill key={value} pressed={what === value} onClick={() => choose(value)}>
+              {t(`rules.results.${value}`)}
+            </TogglePill>
+          ))}
+        </div>
+        {moves ? (
+          <AccountField
+            label={t('rules.other')}
+            hint={t('transfers.hint')}
+            accounts={accounts.filter((a) => a.id !== payment?.account)}
+            people={people}
+            outside
+            value={other}
+            onValueChange={setOther}
+          />
+        ) : (
+          <CategoryField
+            label={t('transactions.category')}
+            placeholder={t('transactions.chooseCategory')}
+            categories={categories}
+            recent={recent}
+            first={payment && payment.amount > 0 ? 'income' : 'spending'}
+            value={category}
+            onValueChange={(value) => typeof value === 'number' && setCategory(value)}
+          />
+        )}
+      </section>
       {rule && (
         <TextField
           label={t('rules.name')}
           hint={t('rules.nameHint')}
           required={false}
           autoComplete="off"
-          placeholder={ruleName({ conditions }, view?.name, { t, language: i18n.language, accountOf })}
+          placeholder={ruleName({ conditions }, given, wording)}
           value={name}
           onValueChange={setName}
         />
@@ -199,8 +255,8 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
           {pending === 'save' && <Spinner aria-hidden />}
           {t(rule ? 'common.save' : 'rules.create')}
         </Button>
-        {/* Nothing to do when it has this category already. */}
-        {payment && category !== undefined && category !== payment.category && (
+        {/* Nothing to do when it has this already. */}
+        {payment && given !== undefined && (moves ? other !== payment.transfer?.with : category !== payment.category) && (
           <Button
             type="button"
             variant="secondary"
@@ -208,8 +264,11 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
             onClick={() =>
               void send(
                 'only',
-                () => onOnly(payment, category),
-                () => t('transactions.chosen', { name: payee, category: view?.path }),
+                () => onOnly(payment, result),
+                () =>
+                  moves
+                    ? t('transfers.saved', { name: payee, account: given })
+                    : t('transactions.chosen', { name: payee, category: view?.path }),
               )
             }
           >
@@ -221,14 +280,21 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
       <FormError message={error} />
     </div>
   )
-  const result = (
+  const found = (
     <div aria-busy={waiting}>
       {problem ? (
         <FormError message={problem} />
       ) : empty ? (
         <p className="text-muted-foreground">{t(payment ? 'rules.lookForWords' : 'rules.lookForHint')}</p>
       ) : preview ? (
-        <RulePreview preview={preview} categories={views} extras={extras} onExtras={setExtras} />
+        <RulePreview
+          preview={preview}
+          categories={views}
+          transfer={moves}
+          otherOf={otherOf}
+          extras={extras}
+          onExtras={setExtras}
+        />
       ) : (
         <Rows label={t('rules.checking')} />
       )}
@@ -256,7 +322,7 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
             {check ? (
               <>
                 {buttons}
-                {result}
+                {found}
               </>
             ) : (
               <>
@@ -299,16 +365,22 @@ function RuleWizard({ payment, rule, category: start, categories, recent, accoun
           </p>
           {buttons}
         </div>
-        {result}
+        {found}
       </Panel>
     </Columns>
   )
 }
 
+/** Transfers with the same text go from each person to their own savings: so a rule is for one account. */
+const startLines = (payment: Transaction, moves: boolean): Condition[] =>
+  moves ? [{ kind: 'account', account: payment.account }] : []
+
+const same = (a: Condition[], b: Condition[]) => JSON.stringify(a) === JSON.stringify(b)
+
 /** Asks again a moment after the last change; an answer that comes too late is dropped. */
 function usePreview(draft: RuleDraft, onPreview: Actions['onPreview']) {
   const [answer, setAnswer] = useState<{ question: string; preview?: Preview; problem?: string }>({ question: '' })
-  const question = JSON.stringify([draft.conditions, draft.category])
+  const question = JSON.stringify([draft.conditions, draft.category, draft.transfer])
   const empty = draft.conditions.length === 0
   const ask = useRef(() => onPreview(draft))
   const first = useRef(true)

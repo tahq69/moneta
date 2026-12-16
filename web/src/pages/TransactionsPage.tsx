@@ -7,14 +7,16 @@ import { CategoryPicker } from '@/components/CategoryPicker'
 import { Columns } from '@/components/Columns'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
-import { CategoryMark } from '@/components/Mark'
+import { CategoryMark, TransferMark } from '@/components/Mark'
 import { MonthPicker } from '@/components/MonthPicker'
 import { MonthSummary } from '@/components/MonthSummary'
+import { PairChecksSheet } from '@/components/PairChecksSheet'
 import { Panel } from '@/components/Panel'
 import { TransactionFilters } from '@/components/TransactionFilters'
 import { type TransactionActions, TransactionMenu } from '@/components/TransactionMenu'
 import { TransactionRow } from '@/components/TransactionRow'
 import { TransactionSheet } from '@/components/TransactionSheet'
+import { TransferSheet } from '@/components/TransferSheet'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -29,22 +31,31 @@ import { Spinner } from '@/components/ui/spinner'
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import { type Category, useCategories } from '@/lib/categories'
 import { formatDay, formatMoney } from '@/lib/format'
+import type { Done, Result } from '@/lib/rules'
 import {
   byDay,
   countFilters,
   type Filters,
   type MonthSummary as Summary,
+  otherSide,
   PAGE_SIZE,
+  type PairCheck,
   type Transaction,
   type TransactionFields,
+  type TransferTarget,
 } from '@/lib/transactions'
 import { usePhone } from '@/lib/usePhone'
 import { useTint } from '@/lib/useTint'
 
+type Undoable = Pick<Done, 'undo'>
+
 type Data = {
-  /** The pages that are loaded so far, the newest first. */
+  /**
+   * The pages that are loaded so far, the newest first. Without an account in the filters a transfer with both
+   * sides is one line, its outgoing one; a line that Moneta added shows only in its account.
+   */
   transactions: Transaction[]
-  /** How many payments fit the filters, also those that are not loaded yet, and their sum. */
+  /** How many payments fit the filters, also those that are not loaded yet, and their sum without transfers. */
   count: number
   sum: number
   /** The month that is shown: "2026-11", or "all". */
@@ -56,6 +67,8 @@ type Data = {
   categories: Category[]
   /** Ids of the last used categories, the newest first. */
   recent: number[]
+  /** Payments of the month that may be transfers: Moneta is not sure. */
+  checks: PairCheck[]
   /** The name of the rule in the filters. */
   rule?: string
   accounts: Account[]
@@ -71,8 +84,14 @@ type Actions = {
   /** Opens the page that makes a rule from this payment. Only when people ask for it: choosing a category never does. */
   onMakeRule: (transaction: Transaction) => void
   onOpenRule: TransactionActions['onOpenRule']
-  /** Rules may sort the payment again. Answers with the category it has now. */
-  onRelease: (transaction: Transaction) => Promise<number | undefined>
+  /** Rules may sort the payment again. Answers with what it has now. */
+  onRelease: (transaction: Transaction) => Promise<Result>
+  /** Payments in other accounts that can be the other side of this one. */
+  onFindSides: (transaction: Transaction) => Promise<Transaction[]>
+  onTransfer: (transaction: Transaction, to: TransferTarget, other?: number) => Promise<Undoable>
+  /** Both sides are payments like any other again. */
+  onNotTransfer: (transaction: Transaction) => Promise<Undoable>
+  onAnswer: (check: PairCheck, other?: Transaction) => Promise<Undoable>
 }
 type Props = Actions & {
   /** They are the search part of the address (see readFilters). */
@@ -92,7 +111,8 @@ export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
 }
 
 function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
-  const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...data } = props
+  const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
+  const { onFindSides, onTransfer, onNotTransfer, onAnswer, checks, ...data } = rest
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const { transactions, count, sum, month, summary, categories, recent, accounts, people } = data
@@ -106,6 +126,11 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     open: false,
     button: null,
   })
+  const [transfer, setTransfer] = useState<{ open: boolean; transaction?: Transaction; time: number }>({
+    open: false,
+    time: 0,
+  })
+  const [checking, setChecking] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const chosen = filters.category
   useTint(typeof chosen === 'number' ? views.get(chosen)?.color : undefined)
@@ -116,6 +141,11 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     const account = accounts.find((a) => a.id === id)
     return account ? accountName(account, people, t) : ''
   }
+  const otherOf = ({ transfer: moved }: Transaction) =>
+    moved && {
+      name: moved.with === 'outside' ? t('transfers.outside') : accountOf(moved.with),
+      side: otherSide(moved, accounts.find((a) => a.id === moved.with)?.noStatements),
+    }
   const all = month === 'all'
   const clear = () => onFilters({ month: filters.month })
 
@@ -138,14 +168,39 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     }
   }
 
+  /** Says what happened to a payment, with the way back. One message at a time. */
+  function tell(text: string, undo: () => Promise<unknown>) {
+    const back = () => void undo().catch((problem: Error) => toast.error(problem.message))
+    toast.success(text, { id: 'category', action: { label: t('common.undo'), onClick: back } })
+  }
+
+  const closeSheet = () => setSheet((s) => ({ ...s, open: false }))
   const actions: TransactionActions = {
+    onTransfer: (transaction) => {
+      closeSheet()
+      setTransfer(({ time }) => ({ open: true, transaction, time: time + 1 }))
+    },
+    onNotTransfer: async (transaction) => {
+      closeSheet()
+      try {
+        const { undo } = await onNotTransfer(transaction)
+        tell(t('transfers.removed', { name: nameOf(transaction) }), undo)
+      } catch (problem) {
+        toast.error((problem as Error).message)
+      }
+    },
     onMakeRule,
     onOpenRule,
     onRelease: async (transaction) => {
       const name = nameOf(transaction)
-      setSheet((s) => ({ ...s, open: false }))
+      closeSheet()
       try {
-        const category = await onRelease(transaction)
+        const { category, transfer: to } = await onRelease(transaction)
+        if (to !== undefined) {
+          const account = to === 'outside' ? t('transfers.outside') : accountOf(to)
+          tell(t('transfers.saved', { name, account }), () => onChoose(transaction, transaction.category))
+          return
+        }
         toast.success(
           category === undefined
             ? t('transactions.releasedNone', { name })
@@ -209,11 +264,22 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             onClick={() => onFilters({ month: filters.month, category: 'none' })}
           />
         )}
+        {checks.length > 0 && (
+          <ListRow
+            mark={<TransferMark />}
+            title={t('transfers.checks', { count: checks.length })}
+            detail={t('transfers.checksHint')}
+            end={<ChevronRightIcon aria-hidden className="size-5" />}
+            onClick={() => setChecking(true)}
+          />
+        )}
         {countFilters(filters) > 0 && count > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 md:flex-nowrap">
             <p aria-live="polite" className="tabular-nums">
               {data.rule && <span className="block">{t('transactions.byRule', { rule: data.rule })}</span>}
-              {t('transactions.found', { count })} · {money(sum)}
+              {filters.kind === 'transfer' && !filters.account
+                ? t('transfers.found', { count })
+                : `${t('transactions.found', { count })} · ${money(sum)}`}
             </p>
             <Button variant="ghost" className="max-md:-ml-4.5 md:-mr-4" onClick={clear}>
               {t('transactions.showAll')}
@@ -234,16 +300,20 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
               {day.map((transaction) => {
                 const choosing = picker.open && picker.transaction?.id === transaction.id
                 const open = () => setSheet((s) => ({ open: true, transaction, time: s.time + 1 }))
+                const other = otherOf(transaction)
                 return (
                   <TransactionRow
                     key={transaction.id}
                     transaction={transaction}
                     category={transaction.category === undefined ? undefined : views.get(transaction.category)}
+                    other={other?.name}
+                    whole={other && !filters.account}
                     account={filters.account || accounts.length < 2 ? undefined : accountOf(transaction.account)}
                     choosing={choosing}
                     onOpen={open}
                     menu={
-                      !phone && (
+                      !phone &&
+                      !transaction.mirror && (
                         <TransactionMenu transaction={transaction} name={nameOf(transaction)} onOpen={open} {...actions} />
                       )
                     }
@@ -276,19 +346,55 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
         <TransactionSheet
           key={sheet.time}
           open={sheet.open}
-          onClose={() => setSheet((s) => ({ ...s, open: false }))}
+          onClose={closeSheet}
           transaction={sheet.transaction}
           account={accountOf(sheet.transaction.account)}
+          other={otherOf(sheet.transaction)}
           categories={categories}
           recent={recent}
           {...actions}
           onSave={async (fields) => {
             await onSave(sheet.transaction!, fields)
-            setSheet((s) => ({ ...s, open: false }))
+            closeSheet()
             toast.success(t('transactions.saved', { name: nameOf(sheet.transaction!) }))
           }}
         />
       )}
+      {transfer.transaction && (
+        <TransferSheet
+          key={`transfer-${transfer.time}`}
+          open={transfer.open}
+          onClose={() => setTransfer((old) => ({ ...old, open: false }))}
+          transaction={transfer.transaction}
+          accounts={accounts}
+          people={people}
+          onFind={onFindSides}
+          onSave={async (to, other) => {
+            const { undo } = await onTransfer(transfer.transaction!, to, other)
+            setTransfer((old) => ({ ...old, open: false }))
+            const account = to === 'outside' ? t('transfers.outside') : accountOf(to)
+            tell(t('transfers.saved', { name: nameOf(transfer.transaction!), account }), undo)
+          }}
+        />
+      )}
+      <PairChecksSheet
+        open={checking}
+        onClose={() => setChecking(false)}
+        checks={checks}
+        accountOf={accountOf}
+        onAnswer={async (check, other) => {
+          try {
+            const { undo } = await onAnswer(check, other)
+            const name = nameOf(check.payment)
+            tell(
+              other ? t('transfers.saved', { name, account: accountOf(other.account) }) : t('transfers.answeredNo', { name }),
+              undo,
+            )
+          } catch (problem) {
+            toast.error((problem as Error).message)
+          }
+        }}
+      />
     </Columns>
   )
 }

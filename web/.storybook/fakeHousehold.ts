@@ -1,4 +1,4 @@
-import type { Account, AccountFields, Person, PersonFields } from '@/lib/accounts'
+import type { Account, AccountFields, KnownName, Person, PersonFields } from '@/lib/accounts'
 
 // An invented family for the pages whose API does not exist yet.
 
@@ -30,12 +30,18 @@ const account = (
 
 export const accounts: Account[] = [
   account(1, 1, 'Swedbank', 'checking', 1240_55, { openingBalance: 310_00 }),
-  account(2, 1, 'Swedbank', 'savings', 2600_00, { label: 'car' }),
+  account(2, 1, 'Swedbank', 'savings', 2600_00, {
+    label: 'car',
+    knownAs: [
+      { id: 1, text: 'LV00 HABA 0000 0000 0000 2', from: 'statement' },
+      { id: 2, text: 'To savings, car', from: 'transfer' },
+    ],
+  }),
   account(3, 1, 'Swedbank', 'savings', 450_00, { label: 'holidays' }),
   account(4, 2, 'SEB', 'checking', -35_20),
-  account(5, 2, '', 'cash', 80_00, { hasPayments: false }),
-  account(6, 3, 'Swedbank Life', 'investment', 1875_40),
-  account(7, 'shared', 'Revolut', 'card', 318_90),
+  account(5, 2, '', 'cash', 80_00, { hasPayments: false, noStatements: true }),
+  account(6, 3, 'Swedbank Life', 'investment', 1875_40, { noStatements: true }),
+  account(7, 'shared', 'Revolut', 'card', 318_90, { knownAs: [{ id: 3, text: 'Revolut', from: 'transfer' }] }),
   account(8, 'shared', 'Luminor', 'loan', -6200_00, { openingBalance: -9000_00 }),
   account(9, 2, 'Citadele', 'checking', 0, { archived: true }),
 ]
@@ -63,6 +69,13 @@ export function fakeActions(
     async deleteAccount({ id }: Account) {
       await soon()
       setAccounts((list) => list.filter((a) => a.id !== id))
+    },
+    /** Moneta no longer takes this text for the account. */
+    async forgetName({ id }: Account, name: KnownName) {
+      await soon()
+      setAccounts((list) =>
+        list.map((a) => (a.id === id ? { ...a, knownAs: a.knownAs?.filter((n) => n.id !== name.id) } : a)),
+      )
     },
     async savePerson({ name, login, username }: PersonFields, old?: Person) {
       await soon()

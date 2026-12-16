@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { type Account, accountName, type Person } from '@/lib/accounts'
 import { categoryName, plain } from '@/lib/categories'
 import {
   type Condition,
@@ -13,6 +14,8 @@ import {
   pickKey,
   type Picks,
   type Preview,
+  type Result,
+  resultName,
   type Rule,
   type RuleChanges,
   type RuleDraft,
@@ -21,12 +24,15 @@ import {
 import type { Transaction } from '@/lib/transactions'
 
 import { packs as somePacks, rules as someRules } from './fakeRules'
+import { link, sideFor, unlink } from './fakeTransfers'
 import type { useFakeTransactions } from './useFakeTransactions'
 
 type Options = {
   rules?: Rule[]
   packs?: Pack[]
   payments: ReturnType<typeof useFakeTransactions>
+  accounts: Account[]
+  people: Person[]
   /** Saving is refused with this message. */
   refuse?: string
 }
@@ -35,7 +41,8 @@ const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 const tidy = (text = '') => plain(text).replace(/\s+/g, ' ').trim()
 
 function fits(x: Transaction, conditions: Condition[]) {
-  return conditions.every((c) => {
+  // A line that Moneta added follows the payment on the other side.
+  return !x.mirror && conditions.every((c) => {
     if (c.kind === 'direction') return (c.direction === 'in') === x.amount > 0
     if (c.kind === 'account') return x.account === c.account
     if (c.kind === 'amount') {
@@ -51,29 +58,47 @@ function fits(x: Transaction, conditions: Condition[]) {
   })
 }
 
+/** It has this already. */
+const has = (x: Transaction, { category, transfer }: Result) =>
+  transfer === undefined ? category !== undefined && x.category === category : x.transfer?.with === transfer
 const decide = (x: Transaction, rules: Rule[]) => rules.find((r) => r.on && fits(x, r.conditions))
 
 /** Rules and their actions, on a list that lives as long as the story. Stands in for the server. */
-export function useFakeRules({ rules: some = someRules, packs: ready = somePacks, payments, refuse }: Options) {
+export function useFakeRules({ rules: some = someRules, packs: ready = somePacks, payments, accounts, people, refuse }: Options) {
   const { t, i18n } = useTranslation()
   const { transactions, setTransactions } = payments
   const [saved, setRules] = useState(some)
   const [packs, setPacks] = useState(ready)
 
   const nameOf = (rule: RuleDraft) => {
-    const to = payments.categories.find((c) => c.id === rule.category)
-    return ruleName(rule, to && categoryName(to, i18n.language), { t, language: i18n.language, accountOf: () => '' })
+    const categoryOf = (id: number) => {
+      const to = payments.categories.find((c) => c.id === id)
+      return to && categoryName(to, i18n.language)
+    }
+    const accountOf = (id: number) => {
+      const account = accounts.find((a) => a.id === id)
+      return account ? accountName(account, people, t) : ''
+    }
+    const wording = { t, language: i18n.language, accountOf }
+    return ruleName(rule, resultName(rule, categoryOf, wording), wording)
   }
   const isBy = (x: Transaction, id: number) => x.by?.source === 'rule' && x.by.id === id
   const rules = saved.map((rule) => {
     const days = transactions.filter((x) => isBy(x, rule.id)).map((x) => x.date)
     return { ...rule, payments: days.length, last: days.sort().at(-1) }
   })
-  const give = (x: Transaction, rule?: Rule): Transaction => ({
-    ...x,
-    category: rule?.category,
-    by: rule && { source: 'rule', id: rule.id, rule: nameOf(rule) },
-  })
+  /** The payments after each of these got what its rule gives, or nothing. */
+  function give(list: Transaction[], changes: Map<number, Rule | undefined>) {
+    let next = list
+    for (const [id, rule] of changes) {
+      const by = rule && { source: 'rule' as const, id: rule.id, rule: nameOf(rule) }
+      next =
+        rule?.transfer === undefined
+          ? unlink(next, id).map((x) => (x.id === id ? { ...x, category: rule?.category, by } : x))
+          : link(next, id, rule.transfer, by)
+    }
+    return next
+  }
 
   /** The rules that go before a new one: the family's own. A changed one stays at its place. */
   function before(old?: Rule) {
@@ -83,15 +108,16 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
   function matches(draft: RuleDraft, old?: Rule): Match[] {
     const earlier = before(old)
     return transactions.flatMap((transaction): Match[] => {
-      const { category, by } = transaction
+      const { by } = transaction
+      const side = draft.transfer === undefined ? undefined : sideFor(transactions, transaction, draft.transfer)
       if (!fits(transaction, draft.conditions)) {
         return old && isBy(transaction, old.id) ? [{ transaction, group: 'lost' }] : []
       }
-      if (category !== undefined && category === draft.category) return [{ transaction, group: 'same' }]
-      if (by?.source === 'manual') return [{ transaction, group: 'manual' }]
+      if (has(transaction, draft)) return [{ transaction, group: 'same', side }]
+      if (by?.source === 'manual') return [{ transaction, group: 'manual', side }]
       const winner = decide(transaction, earlier)
-      if (winner) return [{ transaction, group: 'other', rule: { id: winner.id, name: nameOf(winner) } }]
-      return [{ transaction, group: 'change' }]
+      if (winner) return [{ transaction, group: 'other', rule: { id: winner.id, name: nameOf(winner) }, side }]
+      return [{ transaction, group: 'change', side }]
     })
   }
 
@@ -100,11 +126,11 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     if (refuse) throw new Error(refuse)
   }
   /** Puts everything in place, with a way back. */
-  function put(nextRules: Rule[], next: Transaction[]): Done {
+  function put(nextRules: Rule[], changes = new Map<number, Rule | undefined>()): Done {
     setRules(nextRules)
-    setTransactions(next)
+    setTransactions(give(transactions, changes))
     return {
-      changed: next.filter((x, i) => x.category !== transactions[i].category).length,
+      changed: changes.size,
       undo: async () => {
         await soon()
         setRules(saved)
@@ -115,8 +141,8 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
   /** What running all rules again gives to which payment. */
   const changesOfAll = () =>
     transactions.flatMap((x) => {
-      const rule = x.by?.source === 'manual' ? undefined : decide(x, saved)
-      return rule && rule.category !== x.category ? [{ x, rule }] : []
+      const rule = x.by?.source === 'manual' || x.by?.source === 'match' ? undefined : decide(x, saved)
+      return rule && !has(x, rule) ? [{ x, rule }] : []
     })
 
   return {
@@ -138,35 +164,38 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         pack: old?.pack,
         payments: 0,
         ...draft,
-        category: draft.category!,
       }
       const others = saved.filter((r) => r.id !== rule.id)
       const place = Math.min(before(old).length, ...extras.before.map((id) => others.findIndex((r) => r.id === id)))
-      const found = new Map(matches(draft, old).map((m) => [m.transaction.id, m]))
-      return put(
-        [...others.slice(0, place), rule, ...others.slice(place)],
-        transactions.map((x) => {
-          const match = found.get(x.id)
-          if (match?.group === 'lost') return give(x, decide(x, others))
-          const changes = match && groupOf(match, extras) === 'change' && !extras.except.includes(x.id)
-          return changes ? give(x, rule) : x
-        }),
-      )
+      const changes = matches(draft, old).flatMap((match): [number, Rule | undefined][] => {
+        const { id } = match.transaction
+        if (match.group === 'lost') return [[id, decide(match.transaction, others)]]
+        return groupOf(match, extras) === 'change' && !extras.except.includes(id) ? [[id, rule]] : []
+      })
+      return put([...others.slice(0, place), rule, ...others.slice(place)], new Map(changes))
     },
-    async onOnly({ id }: Transaction, category: number) {
+    async onOnly({ id }: Transaction, { category, transfer }: Result) {
       await answer()
-      return put(
-        saved,
-        transactions.map((x) => (x.id === id ? { ...x, category, by: { source: 'manual' } } : x)),
+      const by = { source: 'manual' as const }
+      setTransactions(
+        transfer === undefined
+          ? unlink(transactions, id).map((x) => (x.id === id ? { ...x, category, by } : x))
+          : link(transactions, id, transfer, by),
       )
+      return {
+        changed: 1,
+        undo: async () => {
+          await soon()
+          setTransactions(transactions)
+        },
+      }
     },
     /** A payment is sorted again as if nobody had chosen. */
     async onRelease({ id }: Transaction) {
       await answer()
-      const payment = transactions.find((x) => x.id === id)!
-      const next = give(payment, decide(payment, saved))
-      setTransactions(transactions.map((x) => (x.id === id ? next : x)))
-      return next.category
+      const rule = decide(transactions.find((x) => x.id === id)!, saved)
+      setTransactions(give(transactions, new Map([[id, rule]])))
+      return { category: rule?.category, transfer: rule?.transfer }
     },
     listActions: {
       async onToggle({ id }: Rule, on: boolean) {
@@ -181,13 +210,11 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
       async onDelete({ id }: Rule, clear: boolean) {
         await answer()
         const others = saved.filter((r) => r.id !== id)
-        return put(
-          others,
-          transactions.map((x) => {
-            if (!isBy(x, id)) return x
-            return clear ? give(x, decide(x, others)) : { ...x, by: { source: 'manual' } }
-          }),
-        )
+        const own = transactions.filter((x) => isBy(x, id))
+        if (clear) return put(others, new Map(own.map((x) => [x.id, decide(x, others)])))
+        const done = put(others)
+        setTransactions(transactions.map((x) => (isBy(x, id) ? { ...x, by: { source: 'manual' } } : x)))
+        return done
       },
       async onAddPacks(picks: Picks) {
         await answer()
@@ -212,16 +239,13 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         const changes = changesOfAll()
         return saved.flatMap((rule) => {
           const own = changes.filter((c) => c.rule.id === rule.id).map((c) => c.x)
-          return own.length ? [{ id: rule.id, name: nameOf(rule), category: rule.category, payments: own }] : []
+          const { category, transfer } = rule
+          return own.length ? [{ id: rule.id, name: nameOf(rule), category, transfer, payments: own }] : []
         })
       },
       async onApplyAll() {
         await answer()
-        const changes = new Map(changesOfAll().map(({ x, rule }) => [x.id, rule]))
-        return put(
-          saved,
-          transactions.map((x) => (changes.has(x.id) ? give(x, changes.get(x.id)) : x)),
-        )
+        return put(saved, new Map(changesOfAll().map(({ x, rule }) => [x.id, rule])))
       },
     },
   }

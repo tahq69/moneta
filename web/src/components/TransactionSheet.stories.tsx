@@ -1,6 +1,6 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
-import { categories, category, transactions } from '#.storybook/fakeTransactions'
+import { categories, category, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionSheet } from '@/components/TransactionSheet'
 
@@ -20,6 +20,8 @@ const meta = preview.meta({
     onMakeRule: fn(),
     onOpenRule: fn(),
     onRelease: fn(),
+    onTransfer: fn(),
+    onNotTransfer: fn(),
     onSave: fn(() => Promise.resolve()),
   },
 })
@@ -62,6 +64,33 @@ export const ChooseCategoryOnPhone = meta.story({
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByLabelText(/^Category/))
     await screen.findByRole('dialog', { name: 'Choose a category' })
+  },
+})
+
+/** Money between own accounts: where it went stands in the place of the category. */
+export const Transfer = meta.story({
+  args: { transaction: payment(203), other: { name: 'Shared Revolut Card', side: 'joined' } },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText(/^The payment on the other side is here too\. Moneta saw the same amount/)
+    await userEvent.click(screen.getByRole('button', { name: 'It is not a transfer' }))
+    await expect(args.onNotTransfer).toHaveBeenCalledOnce()
+  },
+})
+export const TransferOnPhone = meta.story({
+  args: { transaction: payment(205), other: { name: 'Mia Swedbank Life Investment', side: 'added' } },
+  globals: onPhone,
+})
+
+/** The line in an account without statements: nothing to change here. */
+export const AddedByMoneta = meta.story({
+  args: {
+    transaction: payment(206),
+    account: 'Mia Swedbank Life Investment',
+    other: { name: 'Anna Swedbank Checking', side: 'joined' },
+  },
+  play: async () => {
+    await screen.findByText(/^Moneta added this line itself/)
+    await expect(screen.queryByRole('button', { name: 'It is not a transfer' })).not.toBeInTheDocument()
   },
 })
 

@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormSheet } from '@/components/FormSheet'
-import { CategoryMark } from '@/components/Mark'
+import { CategoryMark, TransferMark } from '@/components/Mark'
 import { SwitchField } from '@/components/SwitchField'
 import { Button } from '@/components/ui/button'
 import type { CategoryView } from '@/lib/categories'
 import { formatDate } from '@/lib/format'
-import { describeCondition, type Rule, ruleName, type Wording } from '@/lib/rules'
+import { describeCondition, resultName, type Rule, ruleName, type Wording } from '@/lib/rules'
 
 type Props = {
   rule: Rule
@@ -29,8 +29,10 @@ export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; 
   const { rule, category, accountOf, first, onToggle, onChange, onFirst, onOpenPayments, onDelete } = props
   const { t, i18n } = useTranslation()
   const wording = { t, language: i18n.language, accountOf }
-  const name = ruleName(rule, category?.name, wording)
+  const given = resultName(rule, () => category?.name, wording)
+  const name = ruleName(rule, given, wording)
   const used = rule.payments > 0
+  const moves = rule.transfer !== undefined
 
   return (
     <FormSheet open={open} onClose={onClose} title={t('rules.one')}>
@@ -45,10 +47,10 @@ export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; 
               </li>
             ))}
           </ul>
-          <p className="mt-5 mb-2 text-sm text-muted-foreground">{t('rules.then')}</p>
+          <p className="mt-5 mb-2 text-sm text-muted-foreground">{t(moves ? 'rules.thenTransfer' : 'rules.then')}</p>
           <div className="flex items-center gap-3">
-            <CategoryMark category={category} />
-            <span className="min-w-0 wrap-break-word">{category?.path}</span>
+            {moves ? <TransferMark /> : <CategoryMark category={category} />}
+            <span className="min-w-0 wrap-break-word">{moves ? given : category?.path}</span>
           </div>
         </div>
         <SwitchField label={t('rules.use')} hint={t('rules.useHint')} checked={rule.on} onCheckedChange={onToggle} />
@@ -88,8 +90,8 @@ export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; 
         </div>
         <ConfirmDialog
           title={t('rules.deleteTitle', { name })}
-          text={used ? t('rules.deleteText', { count: rule.payments }) : t('rules.deleteUnused')}
-          action={t(used ? 'rules.deleteClear' : 'rules.delete')}
+          text={used ? t(moves ? 'rules.deleteTransfers' : 'rules.deleteText', { count: rule.payments }) : t('rules.deleteUnused')}
+          action={t(!used ? 'rules.delete' : moves ? 'rules.deleteUndo' : 'rules.deleteClear')}
           onConfirm={() => onDelete(used)}
           other={used ? { action: t('rules.deleteKeep'), onConfirm: () => onDelete(false) } : undefined}
         >

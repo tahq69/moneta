@@ -79,3 +79,14 @@ export const NotLoaded = meta.story({
     await canvas.findByRole('alert')
   },
 })
+
+/** A text that stands for the wrong account can be taken away, and the sheet stays open. */
+export const ForgetName = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Swedbank Savings ·\scar/ }))
+    const name = 'Remove “To savings, car”'
+    await userEvent.click(await screen.findByRole('button', { name }))
+    await waitFor(() => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument())
+    await screen.findByText('Moneta knows it by')
+  },
+})

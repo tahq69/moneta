@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import { formatMoney } from '@/lib/format'
-import type { Transaction } from '@/lib/transactions'
+import type { Transaction, TransferTarget } from '@/lib/transactions'
 
 // What the pages of rules show (docs/spec.md §5.3, §5.4, §6.6, §7.1). The pages get these as props; when the
 // API of M4 exists, its generated types replace the ones here. The server finds the payments that fit.
@@ -25,20 +25,21 @@ export type Condition =
   /** Cents without a sign. "about" is up to 10% more or less; only "between" has a second one. */
   | { kind: 'amount'; fit: (typeof AMOUNTS)[number]; amount: number; to?: number }
 
+/** What happens with the payments that fit: they get a category, or they are transfers. Never both. */
+export type Result = { category?: number; transfer?: TransferTarget }
+
 /** What people decide about a rule. All conditions must fit. */
-export type RuleDraft = {
+export type RuleDraft = Result & {
   /** Only a name that was typed. Without it a rule is called by what it does, in the language of the page. */
   name?: string
   conditions: Condition[]
-  category?: number
 }
 
 /** The order of the list is the order of the rules: the first one that fits decides. */
 export type Rule = RuleDraft & {
   id: number
-  category: number
   on: boolean
-  /** How many payments have their category from it, and the day of the newest: "2026-03-05". */
+  /** How many payments it sorted, and the day of the newest: "2026-03-05". */
   payments: number
   last?: string
   /** The name of the ready-made rules it came with. */
@@ -55,6 +56,8 @@ export type Match = {
   group: 'change' | 'same' | 'manual' | 'other' | 'lost'
   /** The rule that decides now, for "other". */
   rule?: { id: number; name: string }
+  /** For a rule about transfers: the payment on the other side. "added": Moneta adds it, "waiting": it may come. */
+  side?: Transaction | 'added' | 'waiting'
 }
 
 export type Preview = {
@@ -85,7 +88,7 @@ export const countChanges = ({ matches }: Preview, extras: Extras) =>
   matches.filter((m) => groupOf(m, extras) === 'change' && !extras.except.includes(m.transaction.id)).length
 
 /** What running all rules again would change: the payments that a rule gets, as they are now. */
-export type RuleChanges = { id: number; name: string; category?: number; payments: Transaction[] }
+export type RuleChanges = Result & { id: number; name: string; payments: Transaction[] }
 
 /** What saving did, and the way back. */
 export type Done = { changed: number; undo: () => Promise<unknown> }
@@ -197,9 +200,13 @@ function steady(words: string[]): [number, number] {
   return best[1] ? best : [0, words.length]
 }
 
-/** What a rule looks for when it is made from a payment: who it was with, or else what it was for. */
-export function startConditions(payment: Transaction): Condition[] {
-  const place = payment.who ? 'who' : 'description'
+/**
+ * What a rule looks for when it is made from a payment: who it was with, or else what it was for. The name
+ * on a transfer is often your own, so there it is the other way around.
+ */
+export function startConditions(payment: Transaction, transfer = false): Condition[] {
+  const [first, second]: WordPlace[] = transfer ? ['description', 'who'] : ['who', 'description']
+  const place = payment[first] ? first : second
   const words = split(payment[place])
   const [from, to] = steady(words)
   return phrases(
@@ -241,14 +248,25 @@ export const describeRule = ({ conditions }: Pick<RuleDraft, 'conditions'>, word
     .map((c) => describeCondition(c, wording, count))
     .join(' · ')
 
+/** What the payments of a rule get, in words: the name of the category, or of the other account. */
+export function resultName(
+  { category, transfer }: Result,
+  nameOf: (category: number) => string | undefined,
+  { t, accountOf }: Pick<Wording, 't' | 'accountOf'>,
+): string | undefined {
+  if (transfer === 'outside') return t('transfers.outside')
+  if (transfer !== undefined) return accountOf(transfer)
+  return category === undefined ? undefined : nameOf(category)
+}
+
 /** Its own name, or what it looks for and what it gives: "Corner Shop → Groceries". */
-export function ruleName(rule: RuleDraft, category: string | undefined, wording: Wording): string {
+export function ruleName(rule: RuleDraft, result: string | undefined, wording: Wording): string {
   if (rule.name) return rule.name
   const complete = rule.conditions.filter(isComplete)
   const text = complete.find((c) => c.kind === 'text')
   const words = text?.words.map((w) => w.trim()).filter(Boolean)
   const what = words ? short(words, 2) : describeRule({ conditions: complete.slice(0, 1) }, wording)
-  return [what, category].filter(Boolean).join(' → ')
+  return [what, result].filter(Boolean).join(' → ')
 }
 
 /** Moves an item to the place of another one. */

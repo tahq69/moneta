@@ -16,6 +16,7 @@ const JOBS = [
   { token: 'popover', use: 'Menus, dialogs, plain messages' },
   { token: 'foreground', use: 'Text' },
   { token: 'muted-foreground', use: 'Text that matters less' },
+  { token: 'faint-foreground', use: 'A line of a list that does not count' },
   { token: 'primary', use: 'Main button, current page in the menu' },
   { token: 'input', use: 'Outline of fields, scrollbar' },
   { token: 'ring', use: 'Focus' },

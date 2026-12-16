@@ -1,12 +1,13 @@
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
-import { type ComponentProps, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ComponentProps, type CSSProperties, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FadingText } from '@/components/FadingText'
 import type { CategoryView } from '@/lib/categories'
 import { formatMoney } from '@/lib/format'
-import { reducedMotion } from '@/lib/motion'
 import { foldParts, type MonthSummary as Summary, type Part, ringOf } from '@/lib/transactions'
+import { useCounted } from '@/lib/useCounted'
 
 const ROOM = 6 // parts with a place of their own; the list still fits beside the ring on a laptop
 const GAP = 0.6 // of a ring of 100
@@ -214,78 +215,6 @@ function Arc({ at, size, turns, wait, className, ...circle }: ArcProps) {
       style={{ rotate: `${(at / 100 + turns) * 360}deg`, '--wait': `${wait}ms` } as CSSProperties}
       {...circle}
     />
-  )
-}
-
-const TURN = 900 // ms, as long as the ring turns
-const FADE = 250 // ms
-
-/** The amount runs to its new value from what is shown now: slowly with another month, else quickly. */
-function useCounted(amount: number, month: string) {
-  const [counted, setCounted] = useState<number>()
-  const shown = useRef(amount)
-  const before = useRef(month)
-  useLayoutEffect(() => {
-    const from = shown.current
-    const time = before.current === month ? FADE : TURN
-    before.current = month
-    const show = (value: number) => {
-      shown.current = value
-      setCounted(value === amount ? undefined : value)
-    }
-    if (from === amount || reducedMotion()) return show(amount)
-    show(from)
-    const start = performance.now()
-    let frame = requestAnimationFrame(function step(now) {
-      const left = (1 - Math.min(1, Math.max(0, now - start) / time)) ** 3
-      show(Math.round(amount + (from - amount) * left))
-      if (left) frame = requestAnimationFrame(step)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [amount, month])
-  return counted ?? amount
-}
-
-type FadingTextProps = {
-  text: string
-  className: string
-  /** It stands on the lower edge of its place, and not under the upper one. */
-  end?: boolean
-}
-
-/** A text that changes softly: the old one fades out while the new one fades in at the same place. */
-function FadingText({ text, className, end }: FadingTextProps) {
-  const [layers, setLayers] = useState([{ id: 0, text, className }])
-  const top = layers.at(-1)!
-  if (top.text !== text) {
-    // Two old ones at most: people move over the ring faster than texts fade.
-    setLayers([...(reducedMotion() ? [] : layers.slice(-2)), { id: top.id + 1, text, className }])
-  }
-  useEffect(() => {
-    if (layers.length === 1) return
-    const timer = setTimeout(() => setLayers((all) => all.slice(-1)), FADE)
-    return () => clearTimeout(timer)
-  }, [layers])
-
-  return (
-    <div className="relative">
-      {layers.map((layer) => (
-        <p
-          key={layer.id}
-          aria-hidden={layer !== top || undefined}
-          // The old one is mostly gone when the new one comes: two texts on each other cannot be read.
-          style={layer === top ? { transitionDuration: `${FADE}ms`, transitionDelay: '60ms' } : { transitionDuration: '120ms' }}
-          className={cn(
-            'absolute inset-x-0 text-balance wrap-break-word transition-opacity ease-out motion-reduce:transition-none',
-            end ? 'bottom-0' : 'top-0',
-            layer === top ? ['opacity-100', layer.id > 0 && 'starting:opacity-0'] : 'opacity-0',
-            layer === top ? className : layer.className,
-          )}
-        >
-          {layer.text}
-        </p>
-      ))}
-    </div>
   )
 }
 

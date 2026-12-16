@@ -18,6 +18,7 @@ import {
   type AccountFields,
   accountName,
   groupOf,
+  type KnownName,
   type Person,
   personColor,
   shortAccountName,
@@ -31,6 +32,7 @@ type Actions = {
   onSave: (fields: AccountFields, account?: Account) => Promise<unknown>
   onArchive: (account: Account, archived: boolean) => Promise<unknown>
   onDelete: (account: Account) => Promise<unknown>
+  onForget: (account: Account, name: KnownName) => Promise<unknown>
 }
 type Props = Actions & {
   /** Undefined while it is being loaded. */
@@ -46,7 +48,7 @@ export function AccountsPage({ data, error, onRetry, ...actions }: Props) {
   return <Accounts {...data} {...actions} />
 }
 
-function Accounts({ accounts, people, onSave, onArchive, onDelete }: Data & Actions) {
+function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget }: Data & Actions) {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<Account['owner']>()
   // The account stays while the sheet slides out.
@@ -96,7 +98,8 @@ function Accounts({ accounts, people, onSave, onArchive, onDelete }: Data & Acti
       onClose={close}
       people={people}
       accounts={accounts}
-      account={sheet.account}
+      // As it is now: a name can be removed while the sheet is open.
+      account={accounts.find((a) => a.id === sheet.account?.id) ?? sheet.account}
       onSave={async (fields) => {
         await onSave(fields, sheet.account)
         close()
@@ -110,6 +113,7 @@ function Accounts({ accounts, people, onSave, onArchive, onDelete }: Data & Acti
         close()
         void remove(account)
       }}
+      onForget={(account, name) => void onForget(account, name).catch((problem: Error) => toast.error(problem.message))}
     />
   )
 

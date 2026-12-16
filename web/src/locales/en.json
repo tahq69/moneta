@@ -173,7 +173,14 @@
       "investment": "Shared",
       "cash": "Shared",
       "loan": "Shared"
-    }
+    },
+    "knownAs": "Moneta knows it by",
+    "knownAsHint": "Statements and transfers with these texts go to this account. Remove one that is wrong.",
+    "knownFrom": {
+      "statement": "From a statement",
+      "transfer": "From a transfer"
+    },
+    "forget": "Remove “{{name}}”"
   },
   "people": {
     "title": "People in your household",
@@ -361,7 +368,7 @@
     "undoText_other": "{{count}} payments will be removed from Moneta. You can import the file again.",
     "undone_one": "The import is undone: {{count}} payment removed.",
     "undone_other": "The import is undone: {{count}} payments removed.",
-    "unsortedHint": "Choose one, and Moneta remembers it for the next time."
+    "unsortedHint": "Choose one for each of them."
   },
   "mapper": {
     "separator": "Columns are split by",
@@ -464,7 +471,6 @@
     "account": "Account",
     "direction": "In or out",
     "directions": {
-      "all": "In and out",
       "out": "Money out",
       "in": "Money in"
     },
@@ -514,7 +520,14 @@
     "release": "Let the rules decide",
     "releasedNone": "{{name}}: no rule fits, so it has no category now.",
     "addNote": "Add a note",
-    "editNote": "Change the note"
+    "editNote": "Change the note",
+    "kind": "Kind of payment",
+    "kinds": {
+      "all": "All payments",
+      "out": "Money out",
+      "in": "Money in",
+      "transfer": "Between own accounts"
+    }
   },
   "categories": {
     "one": "Category",
@@ -622,9 +635,9 @@
   },
   "rules": {
     "one": "Rule",
-    "description": "How Moneta chooses categories for you.",
+    "description": "How Moneta sorts payments for you.",
     "new": "New rule",
-    "newText": "Payments that fit it get their category by themselves.",
+    "newText": "Payments that fit it are sorted by themselves.",
     "changeTitle": "Change the rule",
     "changeText": "Its payments follow when you save.",
     "which": "Payments that fit all of this",
@@ -702,7 +715,7 @@
     },
     "lostHint": "They lose the category, unless another rule fits them.",
     "changeManual": "Change these too",
-    "changeManualHint": "You chose their categories yourself, so Moneta leaves them as they are.",
+    "changeManualHint": "You sorted them yourself, so Moneta leaves them as they are.",
     "otherDecides": "“{{rule}}” comes first and decides here.",
     "putFirst": "Put this rule first",
     "was": "Now in {{category}}",
@@ -731,7 +744,7 @@
     "moveFirst": "Put it first",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
-    "deleteUnused": "No payment has its category from it, so nothing else changes.",
+    "deleteUnused": "No payment was sorted by it, so nothing else changes.",
     "deleteText_one": "{{count}} payment has its category from this rule. It can keep the category or lose it.",
     "deleteText_other": "{{count}} payments have their category from this rule. They can keep the category or lose it.",
     "deleteKeep": "Delete, keep categories",
@@ -741,6 +754,7 @@
     "show": "Which rules to show",
     "filters": {
       "all": "All",
+      "transfers": "Transfers",
       "unused": "Not used",
       "ready": "Ready-made"
     },
@@ -774,6 +788,120 @@
     "changeCount_other": "Change {{count}} payments",
     "inOrder": "Everything is in order",
     "inOrderHint": "Every payment has what your rules say.",
-    "origin": "Comes from"
+    "origin": "Comes from",
+    "result": "What to do with them",
+    "results": {
+      "category": "Give a category",
+      "transfer": "Mark as transfers"
+    },
+    "other": "The account on the other side",
+    "thenTransfer": "Are transfers, the other account is",
+    "willMove_one": "{{count}} payment will be a transfer: {{account}}",
+    "willMove_other": "{{count}} payments will be transfers: {{account}}",
+    "wasTransfer": "Now a transfer: {{account}}",
+    "staysTransfer": "Stays a transfer: {{account}}",
+    "lostTransferHint": "They will no longer be transfers, unless another rule fits them.",
+    "deleteTransfers_one": "{{count}} payment is a transfer because of this rule. It can stay a transfer or not.",
+    "deleteTransfers_other": "{{count}} payments are transfers because of this rule. They can stay transfers or not.",
+    "deleteOnly": "Delete, keep transfers",
+    "deleteUndo": "Delete, undo transfers"
+  },
+  "transfers": {
+    "title": "Transfer between own accounts",
+    "change": "Change the other account",
+    "remove": "It is not a transfer",
+    "from": "From",
+    "to": "To",
+    "outside": "Own account that is not in Moneta",
+    "hint": "The money stays yours, so it is neither spending nor income.",
+    "looking": "Looking for the other side…",
+    "cameIn": "Where did it come in?",
+    "left": "Where did it come from?",
+    "another": "Another account",
+    "accountTo": "Which account did it go to?",
+    "accountFrom": "Which account did it come from?",
+    "choose": "Choose an account",
+    "need": "Choose the account on the other side.",
+    "joins": "When the statement of that account comes, Moneta joins both payments by itself.",
+    "adds": "That account has no statements, so Moneta adds the money there itself.",
+    "counts": {
+      "in": "It counts as paid in to savings.",
+      "out": "It counts as taken out of savings.",
+      "between": "Savings only change places, so nothing counts as paid in or taken out."
+    },
+    "saved": "{{name}}: transfer · {{account}}",
+    "removed": "{{name}}: no longer a transfer.",
+    "answeredNo": "{{name}}: not a transfer.",
+    "byMatch": "Moneta saw the same amount in both accounts.",
+    "byHand": "You marked it as a transfer.",
+    "byRule": "Marked by the rule “{{rule}}”.",
+    "joined": "Other side: {{name}}, {{date}}",
+    "mirror": "Moneta added this line itself, because the account has no statements. It follows the payment on the other side.",
+    "sides": {
+      "joined": "The payment on the other side is here too.",
+      "added": "Moneta added the money on the other side itself.",
+      "waiting": "The payment on the other side is not here yet.",
+      "outside": "Moneta does not follow the account on the other side."
+    },
+    "found_one": "{{count}} transfer between own accounts",
+    "found_other": "{{count}} transfers between own accounts",
+    "foundHint": "They are neither spending nor income.",
+    "checks_one": "{{count}} payment may be a transfer",
+    "checks_other": "{{count}} payments may be transfers",
+    "checksHint": "Have a look: yes or no",
+    "checksTitle": "Is it a transfer?",
+    "checksText": "The same amount left one of your accounts and came to another. If it is the same money, it is neither spending nor income.",
+    "yes": "Yes, a transfer",
+    "no": "No",
+    "checksDone": "That was all of them",
+    "checksDoneHint": "Now the month shows only what you really spent and earned."
+  },
+  "savings": {
+    "now": "In savings now",
+    "whose": "Whose savings",
+    "saved": "Saved in {{year}}",
+    "taken": "Taken from savings in {{year}}",
+    "share": "{{percent}}% of the income",
+    "in": "Paid in",
+    "out": "Taken out",
+    "movedIn": "Moved from other savings",
+    "movedOut": "Moved to other savings",
+    "between": "Moved between savings",
+    "byMonth": "Savings by month",
+    "wholeYear": "The whole year",
+    "asTable": "Show as a table",
+    "asChart": "Show as a chart",
+    "month": "Month",
+    "pots": "Where the savings are",
+    "history": "What happened",
+    "quietYear": "Nothing was paid in or taken out in {{year}}.",
+    "quiet": "Nothing happened here in {{year}}.",
+    "notCounted": "not counted",
+    "through": "through {{account}}",
+    "move": "Transfer of savings",
+    "date": "Date",
+    "throughLabel": "Through",
+    "count": "Count as paid in or taken out",
+    "countHint": "Turn it off when it says nothing about how much you save.",
+    "betweenHint": "Savings only changed places, so nothing counts as paid in or taken out.",
+    "split": "These are two transfers",
+    "openPayment": "See the payment",
+    "counted": "Now it counts.",
+    "uncounted": "Now it does not count.",
+    "chainTitle": "{{amount}}: is it one move?",
+    "chainText": "If it is the same money, your savings only changed places, and nothing counts as taken out or paid in.",
+    "chainYes": "Yes, one move",
+    "chainNo": "No, two",
+    "joinedNow": "Now it is one move.",
+    "splitNow": "Now these are two transfers.",
+    "keptTwo": "They stay two transfers.",
+    "noPots": "No savings accounts yet",
+    "noPotsHint": "Add a savings or an investment account, and Moneta will show how your savings grow.",
+    "openAccounts": "Open accounts"
+  },
+  "years": {
+    "label": "Year",
+    "before": "Year before",
+    "after": "Year after"
   }
 }

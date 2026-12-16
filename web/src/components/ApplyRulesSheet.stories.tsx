@@ -1,6 +1,6 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
-import { categories, category, transactions } from '#.storybook/fakeTransactions'
+import { categories, category, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
 import { viewCategories } from '@/lib/categories'
@@ -25,6 +25,7 @@ const meta = preview.meta({
     open: true,
     onClose: fn(),
     categories: viewCategories(categories, 'en'),
+    accountOf: () => 'Anna Swedbank Savings · car',
     onCheck: () => Promise.resolve(changes),
     onApply: fn(() => Promise.resolve()),
   },
@@ -37,6 +38,17 @@ export const Default = meta.story({
     await screen.findByText(/Now in Entertainment/)
     await userEvent.click(screen.getByRole('button', { name: 'Change 10 payments' }))
     await waitFor(() => expect(args.onApply).toHaveBeenCalledOnce())
+  },
+})
+/** A rule may also make transfers of them. */
+export const Transfers = meta.story({
+  args: {
+    onCheck: () =>
+      Promise.resolve([{ id: 11, name: 'To savings, car → Anna Swedbank Savings · car', transfer: 2, payments: [payment(9), payment(203)] }]),
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: /^To savings, car/ }))
+    await screen.findByText(/Now a transfer: Anna Swedbank Savings · car/)
   },
 })
 export const OnPhone = meta.story({ globals: { viewport: { value: 'phone' } } })

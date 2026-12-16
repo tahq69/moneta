@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { XIcon } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -14,6 +15,7 @@ import {
   type AccountFields,
   accountName,
   BANKS,
+  type KnownName,
   type Person,
   personColor,
 } from '@/lib/accounts'
@@ -31,6 +33,8 @@ type Props = {
   onSave: (fields: AccountFields) => Promise<unknown>
   onArchive?: (account: Account) => void
   onDelete?: (account: Account) => void
+  /** Moneta no longer takes this text for the account. */
+  onForget?: (account: Account, name: KnownName) => void
 }
 
 /** Makes or changes an account. Its name is put together from the choices and shown while they change. */
@@ -43,7 +47,41 @@ export function AccountSheet({ open, onClose, ...form }: Props & { open: boolean
   )
 }
 
-function AccountForm({ people, accounts, account, bank: suggested, onSave, onArchive, onDelete }: Props) {
+/** What Moneta learned to recognize the account by. A wrong one sends statements and transfers to the wrong place. */
+function KnownNames({ names, onForget }: { names: KnownName[]; onForget: (name: KnownName) => void }) {
+  const { t } = useTranslation()
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="mb-8">
+      <h3 id={id} className="font-medium">
+        {t('accounts.knownAs')}
+      </h3>
+      <p className="mt-1 text-sm text-pretty text-muted-foreground">{t('accounts.knownAsHint')}</p>
+      <ul className="mt-2">
+        {names.map((name) => (
+          <li key={name.id} className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 py-1.5 wrap-anywhere">
+              {name.text}
+              <span className="block text-sm text-muted-foreground">{t(`accounts.knownFrom.${name.from}`)}</span>
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="-mr-2"
+              aria-label={t('accounts.forget', { name: name.text })}
+              onClick={() => onForget(name)}
+            >
+              <XIcon aria-hidden />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function AccountForm({ people, accounts, account, bank: suggested, onSave, onArchive, onDelete, onForget }: Props) {
   const { t } = useTranslation()
   const [owner, setOwner] = useState(account?.owner ?? people.find((p) => p.you)?.id ?? 'shared')
   const [type, setType] = useState(account?.type ?? 'checking')
@@ -79,6 +117,9 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
         account &&
         onArchive && (
           <div className="mt-8">
+            {onForget && !!account.knownAs?.length && (
+              <KnownNames names={account.knownAs} onForget={(name) => onForget(account, name)} />
+            )}
             <p className="text-sm text-muted-foreground">{t('accounts.archiveHint')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button type="button" variant="secondary" onClick={() => onArchive(account)}>
