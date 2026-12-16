@@ -19,6 +19,7 @@ settings.json
 *.xlsx
 *.csv
 !testdata/**
+/private/
 
 # Dependencies and caches
 node_modules/
@@ -36,3 +37,5 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+*.pem
