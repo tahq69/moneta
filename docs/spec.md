@@ -67,7 +67,7 @@ Context:
   savings, Swedbank Life investment policy) and **Revolut**. Other banks come as import profiles
   and optional rule packs; the user picks their banks on first run (§3.1).
 - Data comes from **statement files** that the user downloads from the bank and uploads (CSV,
-  XLS, pasted text). There is no bank API sync.
+  XLS, pasted text). Later, people who want it can connect a bank instead (optional, §8.5, M13).
 - It is a **Windows app**: an installer from GitHub Releases, a tray icon, the UI in the browser
   (§9.3). Updates install over the old version and keep all data. The developer can also run it
   from a terminal.
@@ -427,8 +427,8 @@ theme: light/dark/system). Switching the language takes effect at once and is sa
   payments of the month.
 - A press on a part shows only its payments in "Coming up", and the page takes its colour.
 - **Needs your attention**, the most important first: accounts that are or will be below zero, payments that did not
-  come, imports whose closing balance did not reconcile,
-  no new payment for 14 days, uncategorized rows, possible transfers
+  come, imports whose closing balance did not reconcile, banks that need a new confirmation or could not be read (§8.5,
+  M13), no new payment for 14 days, uncategorized rows, possible transfers
   waiting for confirmation, unknown loan references, price changes ("2 recurring payments have a new price") and ended
   series (§7.6), reallocation suggestions (§7.4), recurring-series suggestions, rule suggestions (§7.10). One line each,
   four at once; a press leads to where people can act. When there is nothing, it says so.
@@ -585,6 +585,8 @@ button beside the list of lines (new, not readable, already here, left out, each
 Settings → Statement formats lists, renames, resets and deletes them. Their columns are changed only
 with a file at hand: import one and press "Check the columns".
 
+Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
+
 ### 6.11 Settings → Members, Profile, Backups
 
 **Keep**:
@@ -597,6 +599,7 @@ with a file at hand: import one and press "Check the columns".
   OneDrive folder), "Open data folder", and the app version with "Check for updates" (§9.4).
 - **New**: Settings → General: language default, phone access on the home network (§9.3),
   start with Windows.
+- **New** (M13): Settings → Bank connections (§8.5).
 
 ### 6.12 Forecast view
 
@@ -1014,6 +1017,64 @@ Shared behaviour:
 Undoing a batch deletes its rows, unlinks transfers (the other legs become one-sided), brings
 back mirrors that its rows had replaced, and deletes transfers that lost all legs.
 
+### 8.5 Bank connection (optional, M13)
+
+**New.** A person connects their own bank accounts, and new payments arrive by themselves. It is off until somebody sets
+it up, and files keep working for everybody. Why this way and not another, and the results of a trial with Swedbank and
+Revolut: [open-banking.md](open-banking.md).
+
+**How it works.** Banks let only licensed companies in. **Enable Banking** (Finland) is one, and private people may use it
+free of charge for their own accounts. Each adult registers there, links their accounts and gives Moneta their application
+id and key. One key for all families is not allowed, so the access belongs to a **person**, not to the household. Data goes
+from the bank through Enable Banking to this PC; Moneta has no server in between. Moneta asks only to read, never to pay.
+
+**Settings → Bank connections** lists each person's banks: their accounts, the last update, until when the bank agreed,
+"Update now", "Connect again" and "Disconnect" (the payments stay).
+
+**Setting it up**, a wizard with pictures in three languages:
+
+1. What it does, and that the data passes through a company in Finland. Nothing is sent before the person agrees.
+2. Register at Enable Banking, link the accounts there, add the application id and the key file.
+3. Choose the bank: all that Enable Banking has for Latvia. Those nobody has tried with Moneta say so.
+4. Log in at the bank and agree.
+5. Match each account of the bank with one in Moneta, or make a new one. The IBAN is the statement key (§4.3), so a known
+   account is preselected.
+6. Preview of the first reading (§8.2), then import.
+
+**Coming back from the bank.** Enable Banking sends the browser only to `https://` addresses, and Moneta has none. So it
+goes to a small static page on GitHub Pages that sends it on to Moneta with the one-time code. The page stores nothing and
+sends only to this PC (`127.0.0.1` or `localhost`; the port comes in `state` and must be a number). Moneta accepts the code
+only with the `state` it made for this login, once. If the page does not work, people copy its address into Moneta.
+Connecting works only on the PC, not on a phone.
+
+**The first reading** starts a few days before the last imported payment of the account and leaves out what is already
+there, compared by day, amount and text (the ids of files and of the bank differ). An account without payments gets as much
+as the bank gives, usually 90 days; its opening balance is the bank's balance minus these payments, and can be corrected.
+
+**Updates.** Once a day while Moneta runs (on after connecting, can be switched off), and with "Update now". Only the first
+reading has a preview; later ones go through the pipeline of §8.4 at once. Each is a batch with undo. **Undoing one pauses
+the automatic updates of that account** until somebody starts them again, otherwise the payments would be back tomorrow.
+
+**One source for each account**: files or the bank. A file for a connected account is not imported; Moneta explains why and
+how to change to files.
+
+**What the data needs** (from the trial):
+
+- Only booked payments, and none of 0.00 (Revolut sends card checks as payments).
+- `external_id` is Enable Banking's `entry_reference`. A payment with a new id that looks exactly like a known one is asked
+  about, not added.
+- Swedbank often leaves the name of the other side empty: take it from the description, as it stands in the file.
+- Revolut's day is the day of paying, like in its file (§10.2).
+- The currency of an account can be `XXX` ("no single currency"): use the one of the payment.
+- The balance is compared only with a *booked* balance. Revolut sends only the available one, which can differ.
+
+**When the bank's consent ends** (after 180 days at most), Moneta says it 14 days before: "Swedbank needs your confirmation
+again", with a button. It also says when updates fail, when the bank's limit for the day is reached (about four readings
+without the person), and what to do.
+
+**The key** opens somebody's bank history. It is encrypted for this Windows user (DPAPI) in a file of its own, never in
+the database, backups or logs. On a new PC, or after restoring a backup there, people add it again.
+
 ---
 
 ## 9. Platform
@@ -1049,6 +1110,7 @@ internal/
   store/               sqlc queries and generated code
   migrations/          goose SQL files (embedded)
   packs/               rule packs and import profiles as JSON (embedded)
+  bankdata/            client of Enable Banking (M13)
   update/              update check and installer download
   backup/              snapshots, rotation, restore
 web/                   React app; `vite build` writes web/dist
@@ -1134,6 +1196,7 @@ backups\moneta-YYYYMMDD-HHMMSS-<reason>.db   snapshots (auto, manual, pre-update
 logs\moneta.log                              rotating log, no personal data
 secret.key                                   session secret, created on first start
 settings.json                                port, phone access, backup folder, last update check and its result
+bank-keys\                                   keys of the bank connections, encrypted for this Windows user (M13)
 ```
 
 - Not in the program folder, so updates and reinstalls never touch it.
@@ -1275,6 +1338,8 @@ Keep this knowledge even if the code is new.
 
 - `,`-separated, dot decimals.
 - Only rows with `State = COMPLETED` count.
+- The day of a payment is its **Started Date**, the day of paying. A bank connection (§8.5) gives the same day; "Completed
+  Date" is usually one day later. The order of the balances follows "Completed Date".
 - `Fee` is a separate column; balance = previous balance + Amount − Fee.
 - No row id: `external_id` = hash of the row (+ occurrence counter).
 
@@ -1614,6 +1679,30 @@ Tests: pay-ins to a pension pot count for the pot's owner; a category without a 
 left out; refunds reduce the total; limits apply per person and per year; the CSV totals match
 the screen.
 
+### M13 (optional) Bank connection (L)
+
+Needs the import (M2), "Needs attention" (M8) and the daily job and backups (M9). **Before any code**, Enable Banking has
+to confirm that an app like Moneta may work this way (§12 question 19). If they say no, this milestone is dropped.
+
+- Screens in Storybook first: Settings → Bank connections, the setup guide with pictures, matching accounts, the states
+  (never connected, ends soon, ended, failed, paused).
+- Client of Enable Banking as a package of its own, tested against a fake server.
+- Keys encrypted on this PC; the page on GitHub Pages, with copying the address as a backup.
+- First reading with a preview and the check against what was imported from files.
+- Updates: daily and by hand, batches with undo, pause after an undo, one source for each account.
+- Messages in "Needs attention": the bank's consent ends, updates fail.
+
+Not in it: payments, loans and Swedbank Life (files stay for them), other countries, a contract or a server of our own.
+
+**Done when** a person who follows the guide connects Swedbank and Revolut, and after a month the payments are the same as in
+the bank's statements, with nothing doubled or missing.
+
+Tests: amounts become cents with the right sign and without floats; payments that are not booked or are 0.00 are left out;
+a name is found in the description; a payment that came from a file is not added again from the bank; a known payment with
+a new id is asked about; undo pauses the updates; a file for a connected account is refused with a reason; a wrong, old or
+used `state` is refused; ended and withdrawn consents and the bank's limit give the right message; the key is in no
+database, backup or log; a connection of another household gives 404.
+
 ---
 
 ## 12. Open questions
@@ -1641,7 +1730,7 @@ the screen.
 13. **Tags vs categories**: should "Children" stay a category, or become a tag across
     categories (clothes, doctors, school)?
 14. **Public repository**: the update check and free signing (SignPath) need a public repo with
-    an open-source license. OK?
+    an open-source license. OK? The page that brings people back from their bank (§8.5) needs it too.
 15. **Code signing**: start unsigned with instructions, or set up signing before the first
     public release?
 16. **Login on the PC**: always ask for a password, or skip it while phone access is off?
@@ -1649,6 +1738,9 @@ the screen.
     main one (§1, §2).
 18. **Store name**: if Moneta is published to the Microsoft Store or winget, keep "Moneta" or use
     a longer name such as "Moneta Budget" to stand apart from banks with the same name?
+19. **Enable Banking's permission** (M13): may an app like Moneta rely on the free access that each person registers for
+    their own accounts, and how many accounts can one person link? Ask them in writing; the text is in
+    [open-banking.md](open-banking.md) §9.
 
 ---
 
@@ -1656,7 +1748,8 @@ the screen.
 
 - Monthly category budgets (owner decision).
 - Remote access, port exposure, auto sign-in.
-- Bank API sync (PSD2 / Open Banking).
+- Bank data through a contract, a licence or a server of our own, and paying bills from Moneta. The optional bank
+  connection (§8.5, M13) does without them; the reasons are in [open-banking.md](open-banking.md).
 - A hosted service for other families. Each household installs its own copy; one install =
   one household.
 - Docker images and the Home Assistant app (v1 had both; not needed for v2).

@@ -7,7 +7,7 @@ the money goes, plan savings.
 
 ## Sources of truth
 
-- **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M12. Read the sections
+- **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M13. Read the sections
   a task touches before writing code (each milestone in §11 lists them). It is a living
   document: when the build changes the plan, update the spec in the same change.
 - **[docs/progress.md](docs/progress.md)**: where the build is now (milestone checklist), the
@@ -70,7 +70,7 @@ web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the st
 testdata/            fake statements and fake old-version databases                    [to come]
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
-docs/                spec.md, progress.md
+docs/                spec.md, progress.md, open-banking.md (research behind M13)
 ```
 
 Follow spec §9.1 for new packages. Packages marked "to come" are created by the milestone that

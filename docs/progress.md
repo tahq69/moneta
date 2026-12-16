@@ -39,6 +39,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M10 | (optional) Move data from v1 | M | ☐ |
 | M11 | Tags | M | ☐ |
 | M12 | Tax refund report | M | ☐ |
+| M13 | (optional) Bank connection | L | ☐ |
 
 ### M0 Foundation (spec §11)
 
@@ -270,10 +271,17 @@ the owner's confirmation.
 | 2026-12-16 | Without a payday the largest income is it; without any income the end of the month is the line (assumed, confirm later) | Same as §7.7 |
 | 2026-12-16 | What people pay on top of their debts by the plan is not in the forecast (assumed, confirm later) | It is a wish, not a bill: it is paid from what is free |
 | 2026-12-16 | Suggestions of rules stand above the list of rules, three at a time. "Make the rule" opens the page of a new rule with everything filled in; "No" has an undo (assumed, confirm later) | Nothing changes before people see what would |
+| 2026-12-16 | A bank connection is planned as the last, optional milestone (M13, spec §8.5): each person uses their own free access to Enable Banking. It starts only after they confirm in writing that this is allowed (spec §12 question 19) | Owner decision, after a trial in which Swedbank and Revolut matched their statements ([open-banking.md](open-banking.md) §9) |
+| 2026-12-16 | Bank connection: the browser comes back through a small page on GitHub Pages; copying the address is the backup | Owner decision. Enable Banking accepts only `https://` addresses, and a certificate of our own would show a security warning |
+| 2026-12-16 | Bank connection: one automatic update a day, which can be switched off; only the first reading has a preview; undoing an update pauses the automatic ones of that account | Owner decision. Without the pause the payments would be back the next day |
+| 2026-12-16 | Bank connection: an account gets its payments from files or from the bank, not from both | Owner decision. The ids differ, so payments could be doubled |
+| 2026-12-16 | Bank connection: the key is encrypted on the PC and never in backups; on a new PC people add it again | Owner decision. Backups may be in OneDrive |
+| 2026-12-16 | Bank connection: all banks that Enable Banking has for Latvia are offered; those that were not tried say so | Owner decision |
+| 2026-12-16 | The day of a payment in a Revolut file is "Started Date", the day of paying (spec §10.2, M2) | Owner decision. The bank connection gives the same day; "Completed Date" is usually one day later |
 
 ## Open questions still waiting for the owner
 
-Spec §12 questions 3, 4, 6–16 and 18 are still open. When the owner answers one, move it to Decisions.
+Spec §12 questions 3, 4, 6–16, 18 and 19 are still open. When the owner answers one, move it to Decisions.
 
 The Latvian and Russian texts (UI, server messages, installer questions, release notes) were written
 by the agent and need a native reader's check. The standard Latvian texts of the installer are the
@@ -281,6 +289,8 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Notes for later milestones
 
+- M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the
+  day. The real one uses "Started Date" (see Decisions).
 - M1: the first-run step (`SetupPage`, `service.Auth.Setup`) grows into the wizard of spec §3.1.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are
