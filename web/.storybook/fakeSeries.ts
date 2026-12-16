@@ -107,7 +107,17 @@ const lines: Line[] = [
   { who: 'Cloud Attic', what: 'Storage 100 GB', account: 7, day: 9, from: '2026-07', cents: same(-2_99, 5), category: 'Subscriptions' },
 ]
 
-/** Only the pages of recurring payments look this far back. */
+/** The family chose the category of these by hand each time: a rule could do it. They come on no regular day. */
+const byHand: [date: string, who: string, cents: number][] = [
+  ['2026-08-02', 'Garden Café', -11_80],
+  ['2026-08-12', 'Bakery on the Square', -6_20],
+  ['2026-08-29', 'Garden Café', -17_40],
+  ['2026-09-01', 'Bakery on the Square', -3_90],
+  ['2026-09-19', 'Garden Café', -9_50],
+  ['2026-09-24', 'Bakery on the Square', -5_10],
+]
+
+/** Only the pages of recurring payments and the suggestions of rules look this far back. */
 export const olderPayments: Transaction[] = lines
   .flatMap(({ who, what, account = 1, day, from, cents, category: name, to, rule, transfer }) =>
     cents.flatMap((amount, i): Omit<Transaction, 'id'>[] => {
@@ -126,5 +136,17 @@ export const olderPayments: Transaction[] = lines
         } as Omit<Transaction, 'id'>,
       ]
     }),
+  )
+  .concat(
+    byHand.map(([date, who, amount]) => ({
+      account: 7,
+      date,
+      who,
+      description: 'Card payment',
+      amount,
+      file: 'statement-older.csv',
+      category: category('Cafes and restaurants'),
+      by: { source: 'manual' },
+    })),
   )
   .map((payment, i) => ({ id: 5001 + i, ...payment }))

@@ -1,3 +1,7 @@
+import type { TFunction } from 'i18next'
+
+import { formatMoney } from '@/lib/format'
+
 // What the page of transactions shows (docs/spec.md §5, §7.8). The page gets these as props; when the
 // API of M3 exists, its generated types replace the ones here. The server filters and adds up.
 
@@ -71,8 +75,11 @@ export type Filters = {
   search?: string
 }
 
-/** A part of the month's spending. Without `category` it has none yet; "debts" is what paid back debts. */
-export type Part = { category?: number | 'debts'; amount: number; inside?: Part[] }
+/**
+ * A part of the money that was spent, or will be. Without `category` it has none yet; "debts" is what pays back debts.
+ * "savings" is only in what is still to come: what went to savings already is not spent.
+ */
+export type Part = { category?: number | 'debts' | 'savings'; amount: number; inside?: Part[] }
 
 export type MonthSummary = {
   income: number
@@ -82,6 +89,25 @@ export type MonthSummary = {
   unsorted: number
   /** Top categories only, the largest first. Amounts are positive. */
   parts: Part[]
+}
+
+/** What the ring of a month says: what was spent, and how much of the income is left. */
+export function monthInWords({ income, spent }: MonthSummary, t: TFunction, language: string) {
+  const left = income - spent
+  const money = (cents: number) => formatMoney(cents, language)
+  return {
+    whole: income,
+    title: t('summary.spent'),
+    amount: spent,
+    note:
+      income === 0
+        ? t('summary.nothingIn')
+        : left < 0
+          ? t('summary.over', { amount: money(-left) })
+          : t('summary.left', { left: money(left), income: money(income) }),
+    bad: income > 0 && left < 0,
+    share: (percent: number) => t('summary.share', { percent }),
+  }
 }
 
 /** Reads the search part of an address; what makes no sense is left out. */

@@ -172,12 +172,16 @@ needs them; don't make empty ones.
   place: `usePages` with `StepTitle`, `GrowingPanel` and `Slide` (see `ImportPage`, `WizardFrame`).
 - What a table in a file means: `ColumnMapper` (shared), `StatementMapper` on top of it for statements. Debts over time:
   `BalanceChart` with `DebtYears` as its table. Recurring payments: `DueCalendar` (a month), `PeriodDots` (how regular),
-  `AmountChart` (how much each time; the list beside it is its table). The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
+  `AmountChart` (how much each time; the list beside it is its table). `MoneyRing` is the ring of the dashboard and, as
+  `MonthSummary`, of a month. The days ahead: `ForecastChart` with the `ForecastRow`s beside it as its table
+  (`@/lib/forecast` works out balances by day). Something new that needs people is a kind of `Attention`
+  (`@/lib/dashboard`), shown by `AttentionList`. "in 3 days" is `formatInDays`. The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
   the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
   `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts`, the savings of `fakeSavings.ts`, the debts of `fakeDebts.ts` (with a simple payoff plan) and the recurring payments of
   `fakeSeries.ts` (with older payments, ids from 5001). `today` of `PrototypeStory` is the last day that has happened.
-  `fakeTransfers.ts` joins and frees the two sides of a transfer.
+  `fakeTransfers.ts` joins and frees the two sides of a transfer. `useFakeDashboard.ts` works out the days ahead and what
+  needs people from all of them.
   Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,
   error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.

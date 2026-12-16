@@ -4,15 +4,19 @@ import { createContext, useContext, useState } from 'react'
 import { AppLayout } from '@/components/AppLayout'
 import type { Account, Person } from '@/lib/accounts'
 import type { Category } from '@/lib/categories'
+import type { Attention } from '@/lib/dashboard'
 import { type InstalmentFields, partOf, type Plan, usualPart } from '@/lib/debts'
 import type { Batch, Format } from '@/lib/imports'
+import type { ForecastEvent } from '@/lib/forecast'
 import { type DebtResult, kindOf, type Pack, type Rule, type RuleDraft } from '@/lib/rules'
 import type { SavingsYear } from '@/lib/savings'
 import { readFilters, type Transaction, type TransferTarget } from '@/lib/transactions'
 import { AccountsPage } from '@/pages/AccountsPage'
+import { DashboardPage } from '@/pages/DashboardPage'
 import { DebtPage } from '@/pages/DebtPage'
 import { DebtsPage } from '@/pages/DebtsPage'
 import { EmptyPage } from '@/pages/EmptyPage'
+import { ForecastPage } from '@/pages/ForecastPage'
 import { ImportPage } from '@/pages/ImportPage'
 import { RecurringPage } from '@/pages/RecurringPage'
 import { RulePage } from '@/pages/RulePage'
@@ -30,6 +34,7 @@ import { type FakeDebt, TODAY } from './fakeDebts'
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
 import { type FakeSeries, olderPayments, series as someSeries } from './fakeSeries'
 import { transactions as someTransactions } from './fakeTransactions'
+import { useFakeDashboard } from './useFakeDashboard'
 import { useFakeDebts } from './useFakeDebts'
 import { useFakeImports } from './useFakeImports'
 import { useFakeRules } from './useFakeRules'
@@ -39,10 +44,12 @@ import { useFakeTransactions } from './useFakeTransactions'
 
 type Props = {
   path:
+    | '/'
     | '/accounts'
     | '/debts'
     | `/debts/${number}`
     | `/debts/${number}/schedule`
+    | '/forecast'
     | '/import'
     | '/recurring'
     | `/recurring?${string}`
@@ -100,6 +107,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
   const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, debts: debts.debts, accounts, people, refuse })
   const series = useFakeSeries({ series: known, today, payments, debts: debts.debts, accounts, people, refuse })
   const savings = useFakeSavings({ years: lists.savings, refuse })
+  const dashboard = useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, refuse })
   const refused = () => Promise.reject(new Error(refuse))
   return {
     accounts,
@@ -110,6 +118,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     rules,
     series,
     savings,
+    dashboard,
     loading,
     error: failed ? error : undefined,
     retry: () => setFailed(false),
@@ -125,6 +134,64 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
         }
       : actions,
   }
+}
+
+type To = { to: string; search?: object }
+const PLACES: Record<Attention['kind'], To> = {
+  below: { to: '/forecast' },
+  late: { to: '/recurring' },
+  balance: { to: '/import' },
+  old: { to: '/import' },
+  unsorted: { to: '/transactions', search: { month: 'all', category: 'none' } },
+  transfers: { to: '/transactions', search: { month: 'all' } },
+  loan: { to: '/debts' },
+  price: { to: '/recurring' },
+  stopped: { to: '/recurring' },
+  savings: { to: '/savings' },
+  recurring: { to: '/recurring' },
+  rules: { to: '/settings/rules' },
+}
+const placeToOpen = ({ series, debt }: Pick<ForecastEvent, 'series' | 'debt'>): To => ({ to: debt ? `/debts/${debt}` : `/recurring/${series}` })
+
+function Dashboard() {
+  const { accounts, people, payments, dashboard, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  const open = ({ to, search }: To) => void navigate({ to: to as never, search: search as never })
+  const { data } = dashboard
+  return (
+    <DashboardPage
+      data={loading ? undefined : { ...data, categories: payments.categories, accounts, people }}
+      error={error}
+      onRetry={retry}
+      onOpenAttention={(item) => open(item.kind === 'late' ? placeToOpen(item) : PLACES[item.kind])}
+      onOpenForecast={() => open({ to: '/forecast' })}
+      onOpenEvent={(event) => open(placeToOpen(event))}
+      onOpenPayments={(part) =>
+        open({ to: '/transactions', search: { month: data.month, ...(part === 'debts' ? { kind: 'debt' } : { category: part }) } })
+      }
+      onOpenRecurring={() => open({ to: '/recurring' })}
+      onOpenDebts={() => open({ to: '/debts' })}
+      onOpenSavings={() => open({ to: '/savings' })}
+      onOpenAccounts={() => open({ to: '/accounts' })}
+      onOpenImport={() => open({ to: '/import' })}
+    />
+  )
+}
+
+function LookAhead() {
+  const { accounts, people, payments, debts, dashboard, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <ForecastPage
+      data={loading ? undefined : { forecast: dashboard.data.forecast, categories: payments.categories, debts: debts.debts, accounts, people }}
+      error={error}
+      onRetry={retry}
+      onBack={() => void navigate({ to: '/' })}
+      onOpenEvent={(event) => void navigate({ to: placeToOpen(event).to as never })}
+      onOpenRecurring={() => void navigate({ to: '/recurring' })}
+      onCount={dashboard.onCount}
+    />
+  )
 }
 
 function Accounts() {
@@ -374,10 +441,11 @@ function Rules() {
   const navigate = useNavigate()
   return (
     <RulesPage
-      data={loading ? undefined : { rules: rules.rules, packs: rules.packs, categories: payments.categories, debts: debts.debts, accounts, people }}
+      data={loading ? undefined : { rules: rules.rules, packs: rules.packs, suggestions: rules.suggestions, categories: payments.categories, debts: debts.debts, accounts, people }}
       error={error}
       onRetry={retry}
       onNew={() => void navigate({ to: '/rules/new' as never })}
+      onMake={({ payment, category }) => void navigate({ to: '/rules/new' as never, search: { payment, category } as never })}
       onChange={({ id }) => void navigate({ to: `/rules/${id}` as never })}
       onOpenPayments={({ id }) => void navigate({ to: '/transactions', search: { month: 'all', rule: id } as never })}
       {...rules.listActions}
@@ -407,6 +475,8 @@ function createPrototypeRouter(path: string) {
   })
   return createRouter({
     routeTree: root.addChildren([
+      createRoute({ getParentRoute: () => root, path: '/', component: Dashboard, staticData: { title: 'nav.dashboard' } }),
+      createRoute({ getParentRoute: () => root, path: '/forecast', component: LookAhead, staticData: { title: 'forecast.title' } }),
       createRoute({
         getParentRoute: () => root,
         path: '/accounts',

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { expect, screen } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 
 import { scheduleText } from '#.storybook/fakeDebts'
 import preview from '#.storybook/preview'
@@ -54,6 +54,8 @@ export const SeveralFees = meta.story({
     for (const column of ['Payment', 'Interest']) {
       await userEvent.click(canvas.getByLabelText(column))
       await userEvent.click(await screen.findByRole('option', { name: 'Fee' }))
+      // The list that closes must be gone before the next one opens.
+      await waitFor(() => expect(screen.queryByRole('option')).not.toBeInTheDocument())
     }
     await expect(canvas.getByLabelText('Payment')).toHaveTextContent('Fee')
     await expect(canvas.getByLabelText('Interest')).toHaveTextContent('Fee')

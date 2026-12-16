@@ -22,6 +22,7 @@ import {
   type RuleChanges,
   type RuleDraft,
   ruleName,
+  type RuleSuggestion,
 } from '@/lib/rules'
 import type { DebtLink, Transaction } from '@/lib/transactions'
 
@@ -74,6 +75,7 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
   const { transactions, setTransactions } = payments
   const [saved, setRules] = useState(some)
   const [packs, setPacks] = useState(ready)
+  const [dismissed, setDismissed] = useState<string[]>([])
 
   const nameOf = (rule: RuleDraft) => {
     const categoryOf = (id: number) => {
@@ -140,6 +142,23 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     })
   }
 
+  /** Names that got the same category by hand at least three times, when no rule gives it. */
+  function suggestions(): RuleSuggestion[] {
+    // Recurring ones are left out only here: the invented family chose all of them by hand, and the list would be long.
+    const all = [...transactions, ...payments.older].filter((x) => x.who && !x.series && !x.transfer && !x.debt)
+    return [...new Set(all.map((x) => x.who!))].flatMap((who): RuleSuggestion[] => {
+      const own = all.filter((x) => x.who === who)
+      const chosen = own.filter((x) => x.by?.source === 'manual')
+      const counts = chosen.map(({ category }) => ({ category, count: chosen.filter((x) => x.category === category).length }))
+      const best = counts.toSorted((a, b) => b.count - a.count)[0]
+      if (!best || best.count < 3 || best.count < chosen.length * 0.75 || dismissed.includes(who)) return []
+      const payment = own.find((x) => transactions.includes(x))
+      if (!payment || saved.some((r) => r.on && r.category === best.category && fits(payment, r.conditions))) return []
+      const changes = transactions.filter((x) => own.includes(x) && x.category === undefined).length
+      return [{ key: who, words: `“${who}”`, category: best.category, payment: payment.id, byHand: best.count, changes }]
+    })
+  }
+
   async function answer() {
     await soon()
     if (refuse) throw new Error(refuse)
@@ -167,6 +186,7 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
   return {
     rules,
     packs,
+    suggestions: suggestions(),
     nameOf: (id?: number) => {
       const rule = saved.find((r) => r.id === id)
       return rule && nameOf(rule)
@@ -229,6 +249,16 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         const done = put(others)
         setTransactions(transactions.map((x) => (isBy(x, id) ? { ...x, by: { source: 'manual' } } : x)))
         return done
+      },
+      async onDismiss({ key }: RuleSuggestion) {
+        await answer()
+        setDismissed([...dismissed, key])
+        return {
+          undo: async () => {
+            await soon()
+            setDismissed(dismissed)
+          },
+        }
       },
       async onAddPacks(picks: Picks) {
         await answer()

@@ -108,6 +108,19 @@ export const countChanges = ({ matches }: Preview, extras: Extras) =>
 /** What running all rules again would change: the payments that a rule gets, as they are now. */
 export type RuleChanges = Result & { id: number; name: string; payments: Transaction[] }
 
+/** What people chose by hand for the same payments again and again: a rule could do it. */
+export type RuleSuggestion = Result & {
+  key: string
+  /** What the rule would look for: "“Garden Café”". */
+  words: string
+  /** The newest of the payments: the rule is made from it. */
+  payment: number
+  /** How many were chosen by hand. */
+  byHand: number
+  /** How many others would get the same now. */
+  changes: number
+}
+
 /** What saving did, and the way back. */
 export type Done = { changed: number; undo: () => Promise<unknown> }
 

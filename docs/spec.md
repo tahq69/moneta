@@ -418,26 +418,26 @@ theme: light/dark/system). Switching the language takes effect at once and is sa
 
 ### 6.2 Dashboard
 
-**Keep**:
+**Changed**: no cards. One ring on the light, and one panel beside it.
 
-- Top stats: total debt, monthly minimum payments, debt-free month under the chosen plan, money in
-  everyday accounts.
-- Month summary: income, spending (payments of debts are a part of it), net to savings, what is left;
-  spending by category; "N uncategorized" link.
-- Cash-flow forecast card: "≈ €X free until payday (date)", the next expected payments, accounts
-  that would go below zero.
-- Cards for debts, savings (paid in this year, per pot), recurring ("€X still due this month"),
-  accounts with balances.
-
-**New**:
-
-- **Needs attention** list: uncategorized rows, unknown loan references, recurring-series
-  suggestions, rule suggestions (§7.10), possible transfers waiting for confirmation, imports
-  whose closing balance did not reconcile, reallocation suggestions (§7.4).
-- **Debt progress** (§7.5): debt-free countdown, "3 weeks ahead of plan" / "€240 behind plan",
-  and milestones reached (each debt closed; 25 / 50 / 75% of the starting total paid).
-- **Price changes**: one line "2 subscriptions got more expensive" linking to Recurring (§7.6).
-- A link from the forecast card to the full forecast view (§6.12).
+- **The ring** answers "how much is free until payday (date)": it is the money of the everyday accounts with what comes
+  before payday, its parts are what is still to pay (by category, debts, savings), and the open end is free. When there is
+  not enough, it is closed and says so in red. A second button shows the newest month in the same ring (income, spending
+  by category with debts as a part of it, what is left). A button under it leads to the forecast view (§6.12), or to the
+  payments of the month.
+- A press on a part shows only its payments in "Coming up", and the page takes its colour.
+- **Needs your attention**, the most important first: accounts that are or will be below zero, payments that did not
+  come, imports whose closing balance did not reconcile,
+  no new payment for 14 days, uncategorized rows, possible transfers
+  waiting for confirmation, unknown loan references, price changes ("2 recurring payments have a new price") and ended
+  series (§7.6), reallocation suggestions (§7.4), recurring-series suggestions, rule suggestions (§7.10). One line each,
+  four at once; a press leads to where people can act. When there is nothing, it says so.
+- **Coming up**: the next five expected payments and income.
+- **Debts**: what is left, the debt-free month, the payments of a month, "You owe €65 less than planned" or more
+  (§7.5), and the milestones reached (25 / 50 / 75%).
+- **Savings**: what is there, what was saved this year, and every pot.
+- **Accounts** for every day with their balances.
+- Before the first import: a welcome that leads to it. Without recurring payments: only the month, and a way to choose them.
 
 ### 6.3 Accounts
 
@@ -495,8 +495,8 @@ one is missing the app shows the name that was entered.
   first (counts per rule), then applies.
 - Deleting a rule asks what happens to the rows it classified: keep them (they become "manual,
   from deleted rule") or clear them (back to uncategorized and to other rules).
-- A **Suggestions** list at the top (§7.10): pattern, category, how many rows it would change
-  now; "Create" opens the wizard prefilled, "Dismiss" hides it for good.
+- **Suggestions** at the top ("Moneta can do this for you", §7.10), three at a time: pattern, category, how often it was
+  chosen by hand, how many rows it would change now. "Make the rule" opens the wizard prefilled, "No" hides it for good (with an undo).
 
 ### 6.7 Debts
 
@@ -600,16 +600,18 @@ with a file at hand: import one and press "Check the columns".
 
 ### 6.12 Forecast view
 
-**New** (planned in v1 but only the Dashboard card was built). A Dashboard section or its own
-page (§7.7):
+**New** (planned in v1 but only the Dashboard card was built). A page of its own, "Look ahead", opened from the dashboard
+(§7.7). It is not in the menu:
 
+- What is free until payday, and when payday is.
 - Period switch: 30 / 60 / 90 days.
-- A balance-per-day line chart (household total; per account or per person as an option), with
-  a table view.
-- The list of expected events: date, name, amount, account, source (recurring series, loan
-  schedule, income, transfer), and `late` for past dates not yet paid.
-- Days where an account would go below zero are marked with the `warning` token, with each
-  account's lowest point.
+- A balance-per-day line chart (household total, or the account that people press), with the paydays and its lowest
+  point. Below zero it is red.
+- The list of expected events by month: date, name, amount, account, `late` for past dates not yet paid, and what is left
+  after each. It is the table view of the chart.
+- Accounts that would go below zero are named at the top, with when and by how much. Every account shows its lowest point.
+- "Choose which accounts count": the switch of §7.7, saved at once.
+- A line says that only recurring payments and debts are in it.
 
 ### 6.13 Settings → Tags and the tag report
 
@@ -840,8 +842,8 @@ RecurringSeries
 
 **Keep** (as in v1, using series instead of detected groups):
 
-- Balances of the everyday accounts (not archived). (proposal) A per-account switch "include in
-  forecast", defaulting to on for the everyday group, so a rarely used card can be left out.
+- Balances of the everyday accounts (not archived). A per-account switch on the forecast view (§6.12),
+  on by default, so a rarely used card can be left out.
   This answers v1's open question "which accounts are spendable".
 - Plus expected events after each account's last imported row: active series stepped from their
   last payment (a loan with a schedule uses its instalments), income series, and recurring
@@ -853,7 +855,7 @@ RecurringSeries
   + events up to the day before payday (or to the month's end when there is no income).
 - Expected amount of a series: its expected amount; for `amount_varies` series, the median of
   the last 3 payments.
-- Hidden or ended series are left out.
+- Hidden or ended series are left out, and so is what the plan of the debts pays on top (§7.5).
 - Irregular spending is not forecast. (idea) Subtract the average daily discretionary spending
   of the last 3 months (spending categories only, without series payments), shown as a separate
   "with typical spending" line so the plain forecast stays exact.
@@ -1633,7 +1635,7 @@ the screen.
 8. **Rule order vs priority numbers**: is a drag-ordered list fine, or is "specific rules beat
    general ones" wanted automatically?
 9. **Move data from v1** (M10): re-import, or a migration script?
-10. **Forecast scope**: the household total only, or also per person?
+10. **Forecast scope**: *assumed 2026-12-16, confirm later.* The household total, or one account; not per person.
 11. **Price-change threshold**: is "at least €0.50 and 3%" right?
 12. **Tax report**: which parent do payments for a child count for? Are donations in scope?
 13. **Tags vs categories**: should "Children" stay a category, or become a tag across

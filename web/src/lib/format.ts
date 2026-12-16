@@ -29,6 +29,11 @@ export function formatShortDay(isoDate: string, language: string): string {
   return day.format(new Date(`${isoDate}T00:00:00Z`))
 }
 
+/** "in 3 days", "tomorrow", "today". */
+export function formatInDays(days: number, language: string): string {
+  return new Intl.RelativeTimeFormat(localeFor(language), { numeric: 'auto' }).format(days, 'day')
+}
+
 /** The days from one to another, without repeating what they share: "1–31 Oct 2026". */
 export function formatPeriod(from: string, to: string, language: string): string {
   const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`)

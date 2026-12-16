@@ -1,4 +1,26 @@
-import { byDay, countFilters, foldParts, moveMonth, readFilters, ringOf, otherSide } from '@/lib/transactions'
+import { changeLanguage, t } from 'i18next'
+
+import '@/lib/i18n'
+import { byDay, countFilters, foldParts, monthInWords, moveMonth, readFilters, ringOf, otherSide } from '@/lib/transactions'
+
+describe('monthInWords', () => {
+  const month = (income: number, spent: number) => ({ income, spent, unsorted: 0, parts: [] })
+  beforeAll(() => changeLanguage('en'))
+
+  it('says what is left of the income', () => {
+    expect(monthInWords(month(2930_00, 1708_00), t, 'en')).toMatchObject({
+      whole: 2930_00,
+      amount: 1708_00,
+      note: '€1,222.00 left of €2,930.00',
+      bad: false,
+    })
+  })
+
+  it('warns only when more was spent than came in', () => {
+    expect(monthInWords(month(100_00, 130_00), t, 'en')).toMatchObject({ bad: true, note: '€30.00 more than came in' })
+    expect(monthInWords(month(0, 130_00), t, 'en').bad).toBe(false)
+  })
+})
 
 describe('readFilters', () => {
   it('reads an address', () => {

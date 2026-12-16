@@ -15,9 +15,10 @@ then build the functions behind them. Done: Storybook with everything that exist
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
 makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
-plan, the page of one debt, the schedule of a lender) and M7 (recurring payments by month, the page of one). They take their data as props and are not in the app yet: their
+plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one) and M8 (dashboard,
+the days ahead, suggestions of rules). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the screens of M8 (dashboard and forecast), then the later pages.
+the screens of M9 (backups, phone access), then the later pages.
 
 ## Milestones
 
@@ -33,7 +34,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M5 | Transfers and savings | L | ◐ |
 | M6 | Debts | L | ◐ |
 | M7 | Recurring series | M | ◐ |
-| M8 | Dashboard and forecast | M | ☐ |
+| M8 | Dashboard and forecast | M | ◐ |
 | M9 | Backups, phone access, polish | M | ☐ |
 | M10 | (optional) Move data from v1 | M | ☐ |
 | M11 | Tags | M | ☐ |
@@ -155,6 +156,18 @@ and later install v0.0.2 over it without losing anything.
 - [ ] API: the shapes the screens expect are in `web/src/lib/recurring.ts`
 - [ ] Connect the screens, e2e
 
+### M8 Dashboard and forecast (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Dashboard (what is free until payday, the month, "Needs your attention",
+  what comes next, debts, savings, accounts), Pages/Look ahead (30, 60 and 90 days), suggestions in Pages/Rules
+- [ ] The forecast as a pure function, tests first (§7.7). `web/.storybook/useFakeDashboard.ts` is a simple version of it;
+  `web/src/lib/forecast.ts` has what the screens work out themselves (balances by day, the lowest point, accounts below zero)
+- [ ] Migration and service: accounts that do not count in the forecast, dismissed suggestions of rules
+- [ ] "Needs attention": one query for each kind, in the order of `byWeight` (`web/src/lib/dashboard.ts`)
+- [ ] Suggestions of rules (§7.10). `web/.storybook/useFakeRules.ts` is a simple version
+- [ ] API: the shapes the screens expect are in `web/src/lib/dashboard.ts`, `forecast.ts` and `rules.ts`
+- [ ] Connect the screens (`DashboardPage` replaces the first page of the app, `/forecast` is new), e2e
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -186,7 +199,7 @@ the owner's confirmation.
 | 2026-12-15 | The UI is prototyped in Storybook before the functions are built | Owner decision |
 | 2026-12-15 | Stories use a small typed fake of the API (`web/.storybook/fakeApi.ts`), not MSW | The Storybook addon for MSW does not support its current version; our client needs only `fetch` replaced |
 | 2026-12-15 | Stories run as tests in Edge, in light and dark, with an accessibility check that fails the build | Keeps the stories working. It found that the red text was too pale, so `--destructive` is a bit darker in light and lighter in dark than shadcn's |
-| 2026-12-15 | Look of the app: the "Aura" direction (soft light that takes the colour of the chosen category, one glass panel, a floating icon menu, Geologica). On phones the menu shows icons without labels | Owner decision, after comparing candidates in Storybook (`web/src/stories/directions/`). The sketch there stays until the real dashboard replaces it |
+| 2026-12-15 | Look of the app: the "Aura" direction (soft light that takes the colour of the chosen category, one glass panel, a floating icon menu, Geologica). On phones the menu shows icons without labels | Owner decision, after comparing candidates in Storybook (`web/src/stories/directions/`). The sketch was removed when the real dashboard was designed (M8) |
 | 2026-12-15 | No native selects: every picker is the shadcn Combobox, also on phones | Owner decision; the native list ignores our look |
 | 2026-12-15 | One palette for all colours (`web/src/palette.css`, Storybook: Directions/Palette); messages use soft surfaces, not solid fills | Owner decision; solid green and red did not fit the rest |
 | 2026-12-15 | Persons without a login own accounts (assumed, confirm later: spec §12 question 3) | The spec's own proposal; children need it |
@@ -222,7 +235,7 @@ the owner's confirmation.
 | 2026-12-16 | A transfer with both sides is one line in the list of all accounts, without a sign and not in the month summary. In the list of one account it is what came or left there (assumed, confirm later) | Two lines of the same money look like spending and income |
 | 2026-12-16 | Moneta adds the other side itself in every account that never had a statement, cash too, and not only in savings (assumed, confirm later) | Cash in a wallet has the same problem as a pension fund |
 | 2026-12-16 | An own account can also be one "that is not in Moneta" | Then the transfer has one side, and no account has to be made for it |
-| 2026-12-16 | Unclear pairs are asked about at the top of Transactions ("1 payment may be a transfer") until "Needs attention" exists (M8). "No" is remembered (assumed, confirm later) | They change the sums of the month that is shown there |
+| 2026-12-16 | Unclear pairs are asked about at the top of Transactions ("1 payment may be a transfer"). "No" is remembered (assumed, confirm later) | They change the sums of the month that is shown there |
 | 2026-12-16 | "It is not a transfer" frees both sides. The rule that marked it must leave this payment alone from then on (assumed, confirm later) | Otherwise the next run of the rules would mark it again |
 | 2026-12-16 | A rule made from a transfer looks at what it was for, and only in this account (assumed, confirm later) | The name on it is often your own, and both adults pay to their own savings with the same text (§7.3) |
 | 2026-12-16 | Savings are one page: people and pots filter everything on it, a month of the chart filters the history. The share of income is only for the whole household (assumed, confirm later) | Income belongs to the household, not to one pot |
@@ -234,7 +247,7 @@ the owner's confirmation.
 | 2026-12-16 | The ways to pay are called "The most expensive first", "The smallest first" and "One that you choose". Each shows its month and its interest (assumed, confirm later) | Nobody has to know "avalanche" and "snowball" |
 | 2026-12-16 | Another plan is shown at once on the whole page and saved only with the button. A new plan starts the comparison afresh. One more payment is only a "what if" (assumed, confirm later) | Trying out must not change anything |
 | 2026-12-16 | Progress is said in words ("You owe €248.02 less than planned"), with a table by month. No second chart (assumed, confirm later) | Two lines that lie on each other show nothing |
-| 2026-12-16 | Contract numbers in payments that no debt has are offered at the top of the list of debts until "Needs attention" exists (M8) | The lender and the number are known already |
+| 2026-12-16 | Contract numbers in payments that no debt has are offered at the top of the list of debts | The lender and the number are known already |
 | 2026-12-16 | The first lines of the page of a debt are its overview, so there are three parts beside it: payments, schedule, rules | The chart and the numbers stay in view |
 | 2026-12-16 | A schedule shows what it changes in the debt (what is left, payment, rate, day) before it is saved | It overwrites what people typed |
 | 2026-12-16 | A rule that is made from a payment of a debt looks for the contract number. When the bank takes the interest as a payment of its own, it also looks for the words beside it (assumed, confirm later) | Both payments have the same number |
@@ -248,6 +261,15 @@ the owner's confirmation.
 | 2026-12-16 | A price change is answered with "Expect the new amount" or "Only this time"; a late one with "Not this time"; one that stopped with "Yes, it has ended" or "No, it goes on". Moneta never changes it by itself (assumed, confirm later) | What is still to pay must not change without a word |
 | 2026-12-16 | Going to another month in Recurring moves like in Transactions: the weeks push the old ones aside in the direction people go, the dots and the lines follow, the sums count | Owner's wish |
 | 2026-12-16 | The payday is a switch on one income (assumed, confirm later) | The forecast (M8) needs one day to count to |
+| 2026-12-16 | The dashboard begins with one ring: the money for every day (what is there now and what comes before payday), what is still to pay by category, and the open end is what is free until payday. A second button shows the newest month in the same ring (assumed, confirm later) | One picture answers the first question of the app; the month looks the same as in Transactions |
+| 2026-12-16 | A part of the ring filters "Coming up" to what is in it, and the page takes its colour | Same behaviour as in Transactions |
+| 2026-12-16 | "Needs your attention" shows four lines, missing money first, the rest behind one press. Every line leads to the page where people can do something. The notes on those pages (transfers, contract numbers, recurring payments) stay (assumed, confirm later) | A long list looks like work; people also come to the pages directly |
+| 2026-12-16 | A line says that the newest payment is old after 14 days without one (assumed, confirm later) | The numbers are only as good as the last import |
+| 2026-12-16 | The forecast is for the whole household, and a press on an account shows only that one (spec §12 question 10; assumed, confirm later) | Two parents share the money; an account below zero is named in any case |
+| 2026-12-16 | Which accounts count is chosen on the page that looks ahead, not in the form of the account (assumed, confirm later) | That is where people see what it changes |
+| 2026-12-16 | Without a payday the largest income is it; without any income the end of the month is the line (assumed, confirm later) | Same as §7.7 |
+| 2026-12-16 | What people pay on top of their debts by the plan is not in the forecast (assumed, confirm later) | It is a wish, not a bill: it is paid from what is free |
+| 2026-12-16 | Suggestions of rules stand above the list of rules, three at a time. "Make the rule" opens the page of a new rule with everything filled in; "No" has an undo (assumed, confirm later) | Nothing changes before people see what would |
 
 ## Open questions still waiting for the owner
 
@@ -259,8 +281,6 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Notes for later milestones
 
-- M8: rule suggestions (§7.10); "Needs attention" takes over the notes about changed and late recurring payments, the
-  unclear pairs and the unknown contract numbers. "Still to pay" and the payday come from M7.
 - M1: the first-run step (`SetupPage`, `service.Auth.Setup`) grows into the wizard of spec §3.1.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are

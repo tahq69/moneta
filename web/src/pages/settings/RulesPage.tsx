@@ -11,6 +11,7 @@ import { Message } from '@/components/Message'
 import { PacksSheet } from '@/components/PacksSheet'
 import { PanelSection } from '@/components/PanelSection'
 import { RuleSheet } from '@/components/RuleSheet'
+import { RuleSuggestions } from '@/components/RuleSuggestions'
 import { SearchField } from '@/components/SearchField'
 import { SortableList } from '@/components/SortableList'
 import { TogglePill } from '@/components/TogglePill'
@@ -33,6 +34,7 @@ import {
   type Rule,
   type RuleChanges,
   ruleName,
+  type RuleSuggestion,
 } from '@/lib/rules'
 import { usePhone } from '@/lib/usePhone'
 
@@ -40,6 +42,8 @@ type Data = {
   /** In their order: the first one that fits decides. */
   rules: Rule[]
   packs: Pack[]
+  /** What Moneta could do instead of people. */
+  suggestions: RuleSuggestion[]
   categories: Category[]
   debts: Debt[]
   accounts: Account[]
@@ -56,6 +60,10 @@ type Actions = {
   onCheckAll: () => Promise<RuleChanges[]>
   onApplyAll: () => Promise<Done>
   onNew: () => void
+  /** Opens the page of a new rule that is filled in already. */
+  onMake: (suggestion: RuleSuggestion) => void
+  /** Never asked again. */
+  onDismiss: (suggestion: RuleSuggestion) => Promise<Pick<Done, 'undo'>>
   onChange: (rule: Rule) => void
   onOpenPayments: (rule: Rule) => void
 }
@@ -91,7 +99,7 @@ export function RulesPage({ data, error, onRetry, ...actions }: Props) {
 
 const FILTERS = ['all', 'transfers', 'debts', 'unused', 'ready'] as const
 
-function Rules({ rules: saved, packs, categories, debts, accounts, people, ...actions }: Data & Actions) {
+function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, people, ...actions }: Data & Actions) {
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const views = useCategories(categories)
@@ -153,7 +161,7 @@ function Rules({ rules: saved, packs, categories, debts, accounts, people, ...ac
   const place = (from: number, to: number) =>
     void change(moveItem(rules, from, to), () => actions.onMove(rules[from], to))
 
-  const undoable = (done: Done) => ({
+  const undoable = (done: Pick<Done, 'undo'>) => ({
     action: {
       label: t('common.undo'),
       onClick: () => void done.undo().catch((problem: Error) => toast.error(problem.message)),
@@ -170,6 +178,30 @@ function Rules({ rules: saved, packs, categories, debts, accounts, people, ...ac
     }
   }
 
+  async function dismiss(suggestion: RuleSuggestion) {
+    try {
+      const done = await actions.onDismiss(suggestion)
+      toast.success(t('recurring.dismissed', { name: suggestion.words }), undoable(done))
+    } catch (problem) {
+      toast.error((problem as Error).message)
+    }
+  }
+
+  const found = suggestions.length > 0 && (
+    <section aria-labelledby="suggested" className="my-3">
+      <h3 id="suggested" className="mb-5 text-lg font-medium">
+        {t('rules.suggestions')}
+      </h3>
+      <RuleSuggestions
+        suggestions={suggestions}
+        categories={views}
+        debts={debts}
+        resultOf={(suggestion) => resultName(suggestion, (id) => views.get(id)?.name, wording) ?? ''}
+        onMake={actions.onMake}
+        onDismiss={dismiss}
+      />
+    </section>
+  )
   const sheets = (
     <>
       {current && (
@@ -245,6 +277,7 @@ function Rules({ rules: saved, packs, categories, debts, accounts, people, ...ac
         <p className="text-lg">{t('rules.empty')}</p>
         <p className="mt-1 mb-6 text-pretty text-muted-foreground">{t('rules.emptyHint')}</p>
         {buttons}
+        {found && <div className="mt-8">{found}</div>}
         {sheets}
       </div>
     )
@@ -259,6 +292,7 @@ function Rules({ rules: saved, packs, categories, debts, accounts, people, ...ac
           </Button>
         </Message>
       )}
+      {found}
       <div className="flex flex-col gap-3">
         <SearchField label={t('rules.search')} value={search} onValueChange={setSearch} />
         <div role="group" aria-label={t('rules.show')} className="flex flex-wrap gap-2">

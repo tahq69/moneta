@@ -104,6 +104,7 @@
     --input: var(--ink-500);
     --ring: var(--lagoon-700);
     --series-debts: var(--foreground);
+    --series-savings: var(--lagoon-700);
     --series-none: var(--ink-500);
     --series-rest: var(--ink-300);
     --radius: 1rem;
@@ -134,6 +135,7 @@
     --warning-soft: var(--amber-900);
     --border: color-mix(in srgb, var(--ink-100) 14%, transparent);
     --ring: var(--lagoon-300);
+    --series-savings: var(--lagoon-300);
     --series-rest: var(--ink-700);
 }
 

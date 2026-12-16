@@ -21,6 +21,26 @@ const onPhone = { viewport: { value: 'phone' } }
 export const Default = meta.story()
 export const OnPhone = meta.story({ globals: onPhone })
 
+/** What people chose by hand several times. The new rule has it all, and shows what would change before it is saved. */
+export const MakeSuggestedRule = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole('heading', { name: 'Moneta can do this for you' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Make the rule : “Garden Café”' }))
+    await canvas.findByRole('heading', { name: 'New rule' })
+    await expect(canvas.getAllByText('Garden Café', { exact: false })[0]).toBeVisible()
+  },
+})
+
+/** No means no: it is not asked again, unless it was a slip. */
+export const DismissSuggestion = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'No : “Garden Café”' }))
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'No : “Garden Café”' })).not.toBeInTheDocument())
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await canvas.findByRole('button', { name: 'No : “Garden Café”' })
+  },
+})
+
 /** The order decides, so it can be changed: with the handle, or with the arrow keys while it has the focus. */
 export const ChangeOrder = meta.story({
   play: async ({ canvas, userEvent }) => {

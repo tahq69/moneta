@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatShortDay,
   formatDay,
+  formatInDays,
   formatMoney,
   formatMonth,
   formatPeriod,
@@ -53,6 +54,14 @@ it('leaves out the year in a list about one month', () => {
   expect(formatShortDay('2026-03-05', 'en')).toBe('5 Mar')
   expect(formatShortDay('2026-11-05', 'lv')).toBe('5. nov.')
   expect(formatShortDay('2026-11-05', 'ru')).toBe('5 нояб.')
+})
+
+it('says in words how far away a day is', () => {
+  expect(formatInDays(0, 'en')).toBe('today')
+  expect(formatInDays(1, 'en')).toBe('tomorrow')
+  expect(formatInDays(15, 'en')).toBe('in 15 days')
+  expect(formatInDays(6, 'lv')).toBe('pēc 6 dienām')
+  expect(formatInDays(21, 'ru')).toBe('через 21 день')
 })
 
 describe('formatDateTime', () => {
