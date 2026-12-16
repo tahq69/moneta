@@ -57,6 +57,8 @@ export const WithMenu = meta.story({
         onNotTransfer={fn()}
         onDebt={fn()}
         onNotDebt={fn()}
+        onSeries={fn()}
+        onNotSeries={fn()}
       />
     ),
   },
@@ -72,6 +74,10 @@ export const TransferOnPhone = meta.story({
 /** The debt stands in the place of the category. */
 export const Debt = meta.story({ args: { ...of('Harbour Leasing'), debt: debtViews[0] } })
 export const DebtOnPhone = meta.story({ args: { ...of('Harbour Leasing'), debt: debtViews[0] }, globals: onPhone })
+
+/** It comes again and again: a small sign beside what it was for. */
+export const Recurring = meta.story({ args: of('Quick Net') })
+export const RecurringOnPhone = meta.story({ args: of('Quick Net'), globals: onPhone })
 
 /** In a list of one account it is what came there, or what left. */
 export const TransferOfOneAccount = meta.story({

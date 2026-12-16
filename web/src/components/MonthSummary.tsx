@@ -8,6 +8,7 @@ import type { CategoryView } from '@/lib/categories'
 import { formatMoney } from '@/lib/format'
 import { foldParts, type MonthSummary as Summary, type Part, ringOf } from '@/lib/transactions'
 import { useCounted } from '@/lib/useCounted'
+import { useTurn } from '@/lib/useTurn'
 
 const ROOM = 6 // parts with a place of their own; the list still fits beside the ring on a laptop
 const GAP = 0.6 // of a ring of 100
@@ -48,8 +49,7 @@ export function MonthSummary({ month, summary, categories, chosen, onChoose }: P
   const [unfolded, setUnfolded] = useState(false)
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => showChosen(list.current), [chosen, month])
-  const [{ turns, last, back }, setTurn] = useState({ turns: 0, last: month, back: false })
-  if (last !== month) setTurn({ turns: turns + (month < last ? -1 : 1), last: month, back: month < last })
+  const { turns, back } = useTurn(month)
   const money = (cents: number) => formatMoney(cents, i18n.language)
 
   const all = summary.parts.flatMap((part) => [part, ...(part.inside ?? [])])

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { expect, fn } from 'storybook/test'
 
 import { debtViews } from '#.storybook/fakeDebts'
+import { olderPayments } from '#.storybook/fakeSeries'
 import { categories, category, many, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { RulePreview } from '@/components/RulePreview'
@@ -80,6 +81,32 @@ export const Transfers = meta.story({
     await canvas.findByText('Other side: Jānis, 29 Nov 2026')
     await userEvent.click(canvas.getByRole('button', { name: /^Chosen by hand/ }))
     await canvas.findByText('Stays a transfer: Shared Revolut Card')
+  },
+})
+
+/** A rule that finds a recurring payment: how often it seems to come. */
+export const Recurring = meta.story({
+  args: {
+    kind: 'series',
+    seriesOf: () => 'Internet',
+    preview: {
+      checked: 190,
+      pattern: { every: 'month', next: '2026-12-24', amount: 19_99, varies: false },
+      matches: [
+        ...of('Quick Net', 'change'),
+        ...olderPayments.filter((x) => x.who === 'Quick Net').map((transaction): Match => ({ transaction, group: 'change' })),
+      ].map((match) => ({ ...match, transaction: { ...match.transaction, series: undefined } })),
+    },
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByText(/Every month/)
+  },
+})
+/** Too few of them to tell. */
+export const RecurringUnsure = meta.story({
+  args: { kind: 'series', seriesOf: () => 'Books', preview: { checked: 190, matches: of('Second Page Books', 'change') } },
+  play: async ({ canvas }) => {
+    await canvas.findByText(/^Moneta cannot tell yet how often it comes/)
   },
 })
 

@@ -1,10 +1,10 @@
-import { ArrowLeftRightIcon, ChevronDownIcon, HandCoinsIcon, ListChecksIcon, SparklesIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, ChevronDownIcon, HandCoinsIcon, ListChecksIcon, RepeatIcon, SparklesIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CategoryField } from '@/components/CategoryField'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
-import { DebtMark, TransferMark } from '@/components/Mark'
+import { DebtMark, SeriesMark, TransferMark } from '@/components/Mark'
 import type { TransactionActions } from '@/components/TransactionMenu'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { Category } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
+import type { Series } from '@/lib/recurring'
 import type { OtherSide, Transaction, TransactionFields } from '@/lib/transactions'
 
 type Props = Partial<TransactionActions> & {
@@ -23,6 +24,9 @@ type Props = Partial<TransactionActions> & {
   /** For a payment of a debt. */
   debt?: Pick<Debt, 'id' | 'kind' | 'name'>
   onOpenDebt?: (debt: number) => void
+  /** The recurring payment it is one of. It has a category too. */
+  series?: Pick<Series, 'id' | 'name' | 'every'>
+  onOpenSeries?: (series: number) => void
   categories: Category[]
   recent: number[]
   onSave: (fields: TransactionFields) => Promise<unknown>
@@ -38,7 +42,7 @@ export function TransactionSheet({ open, onClose, ...form }: Props & { open: boo
   )
 }
 
-function TransactionForm({ transaction, account, other, debt, onOpenDebt, categories, recent, onSave, ...actions }: Props) {
+function TransactionForm({ transaction, account, other, debt, onOpenDebt, series, onOpenSeries, categories, recent, onSave, ...actions }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const [category, setCategory] = useState(transaction.category)
@@ -80,6 +84,12 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, catego
     amount < 0 &&
     actions.onDebt &&
     button(HandCoinsIcon, debt ? 'debts.changePayment' : 'debts.paymentOf', () => actions.onDebt!(transaction))
+  const seriesButton =
+    !debt &&
+    !mirror &&
+    actions.onSeries &&
+    button(RepeatIcon, series ? 'recurring.changeWhich' : 'recurring.one', () => actions.onSeries!(transaction))
+  const { seriesBy } = transaction
   const ruleButton =
     by?.source === 'rule'
       ? origin && actions.onOpenRule && button(ListChecksIcon, 'transactions.openRule', () => actions.onOpenRule!(by.id))
@@ -142,6 +152,7 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, catego
               {transferButton}
               {actions.onNotTransfer && button(UnlinkIcon, 'transfers.remove', () => actions.onNotTransfer!(transaction))}
               {ruleButton}
+              {!series && seriesButton}
             </>
           )}
         </Instead>
@@ -162,12 +173,28 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, catego
           {ruleButton}
           {transferButton}
           {debtButton}
+          {!series && seriesButton}
           {origin &&
             by?.source === 'manual' &&
             actions.onRelease &&
             button(Undo2Icon, 'transactions.release', () => actions.onRelease!(transaction))}
         </div>
       </div>
+      )}
+      {series && (
+        <Instead
+          mark={<SeriesMark />}
+          title={t('recurring.one')}
+          lines={[
+            [t('recurring.name'), series.name],
+            [t('recurring.howOften'), t(`recurring.every.${series.every}`)],
+          ]}
+          text={seriesBy?.source === 'rule' ? t('recurring.byRule', { rule: seriesBy.rule }) : t('transactions.byHand')}
+        >
+          {onOpenSeries && button(ListChecksIcon, 'recurring.openOne', () => onOpenSeries(series.id))}
+          {seriesButton}
+          {actions.onNotSeries && button(UnlinkIcon, 'recurring.remove', () => actions.onNotSeries!(transaction))}
+        </Instead>
       )}
       <Field>
         <FieldLabel htmlFor={id}>{t('transactions.noteOptional')}</FieldLabel>
@@ -192,7 +219,7 @@ type InsteadProps = {
   children: ReactNode
 }
 
-/** What stands in the place of a category: where the money of a transfer went, or which debt was paid. */
+/** What stands in the place of a category, or beside it: where the money went, which debt was paid, what it is one of. */
 function Instead({ mark, title, lines, text, children }: InsteadProps) {
   return (
     <div>

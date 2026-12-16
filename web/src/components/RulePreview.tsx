@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LongList } from '@/components/LongList'
 import { Message } from '@/components/Message'
+import { PeriodDots } from '@/components/PeriodDots'
 import { SwitchField } from '@/components/SwitchField'
 import { TogglePill } from '@/components/TogglePill'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -23,18 +24,19 @@ type Props = {
   /** The name of the account on the other side of a payment that is a transfer now. */
   otherOf: (transaction: Transaction) => string | undefined
   debtOf: Wording['debtOf']
+  seriesOf?: Wording['seriesOf']
   extras: Extras
   onExtras: (extras: Extras) => void
 }
 
-const LOST = { category: 'rules.lostHint', transfer: 'rules.lostTransferHint', debt: 'rules.lostDebtHint' } as const
+const LOST = { category: 'rules.lostHint', transfer: 'rules.lostTransferHint', debt: 'rules.lostDebtHint', series: 'rules.lostSeriesHint' } as const
 
 const toggle = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
 
 /** The payments that fit a rule, before it is saved: which ones change, which do not, and why. */
 export function RulePreview({ preview, kind = 'category', extras, onExtras, ...names }: Props) {
-  const { checked, matches } = preview
-  const { t } = useTranslation()
+  const { checked, matches, pattern } = preview
+  const { t, i18n } = useTranslation()
   const [chosen, setChosen] = useState<Match['group']>()
   const groups = GROUPS.map((group) => ({ group, list: matches.filter((m) => m.group === group) })).filter(
     ({ list }) => list.length > 0,
@@ -56,6 +58,7 @@ export function RulePreview({ preview, kind = 'category', extras, onExtras, ...n
       key={match.transaction.id}
       match={match}
       {...names}
+      kind={kind}
       changes={groupOf(match, extras) === 'change'}
       ticked={!extras.except.includes(match.transaction.id)}
       onTick={() => onExtras({ ...extras, except: toggle(extras.except, match.transaction.id) })}
@@ -65,6 +68,26 @@ export function RulePreview({ preview, kind = 'category', extras, onExtras, ...n
 
   return (
     <div className="flex flex-col gap-4">
+      {kind === 'series' && (
+        <div className="flex flex-col gap-3">
+          <p className="text-pretty">
+            {pattern
+              ? [
+                  t(`recurring.every.${pattern.every}`),
+                  pattern.varies
+                    ? t('recurring.about', { amount: formatMoney(pattern.amount, i18n.language) })
+                    : formatMoney(pattern.amount, i18n.language),
+                ].join(' · ')
+              : t('recurring.noPattern')}
+          </p>
+          {pattern && (
+            <PeriodDots
+              dates={matches.filter((m) => m.group !== 'lost').map((m) => m.transaction.date)}
+              every={pattern.every}
+            />
+          )}
+        </div>
+      )}
       {/* When all of them change, the title of the page says it already. */}
       {(groups.length > 1 || shown.group !== 'change') && (
         <div role="group" aria-label={t('rules.matches')} className="flex flex-wrap gap-2">
@@ -113,7 +136,8 @@ export function RulePreview({ preview, kind = 'category', extras, onExtras, ...n
   )
 }
 
-type LineProps = Pick<Props, 'categories' | 'otherOf' | 'debtOf'> & {
+type LineProps = Pick<Props, 'categories' | 'otherOf' | 'debtOf' | 'seriesOf'> & {
+  kind: ResultKind
   match: Match
   /** Saving changes it, unless it is unticked. */
   changes: boolean
@@ -121,12 +145,14 @@ type LineProps = Pick<Props, 'categories' | 'otherOf' | 'debtOf'> & {
   onTick: () => void
 }
 
-function Line({ match, categories, otherOf, debtOf, changes, ticked, onTick }: LineProps) {
+function Line({ match, kind, categories, otherOf, debtOf, seriesOf, changes, ticked, onTick }: LineProps) {
   const { transaction, group, side, debt } = match
   const { t, i18n } = useTranslation()
   const id = useId()
-  const { who, description, date, amount, category } = transaction
-  const there = group !== 'same' && group !== 'lost'
+  const { who, description, date, amount, category, series } = transaction
+  const moves = group !== 'same' && group !== 'lost'
+  // A recurring payment has its category beside it: that does not change.
+  const there = moves && kind !== 'series'
   const account = there ? otherOf(transaction) : undefined
   const now = there && category !== undefined ? categories.get(category)?.path : undefined
   const money = (cents: number) => formatMoney(cents, i18n.language)
@@ -157,6 +183,11 @@ function Line({ match, categories, otherOf, debtOf, changes, ticked, onTick }: L
         {there && transaction.debt && (
           <span className="block text-sm">
             {t(changes ? 'rules.wasDebt' : 'rules.staysDebt', { debt: debtOf(transaction.debt.id) })}
+          </span>
+        )}
+        {moves && kind === 'series' && series !== undefined && (
+          <span className="block text-sm">
+            {t(changes ? 'rules.wasSeries' : 'rules.staysSeries', { name: seriesOf?.(series) })}
           </span>
         )}
         {account && (

@@ -160,20 +160,23 @@ needs them; don't make empty ones.
 - Pages in `src/pages/`, shared parts in `src/components/`, sections of the menus in `src/lib/nav.ts`.
 - Forms: `TextField`, `MoneyField` (cents), `PercentField` (rates), `DateField` (never `<input type="date">`), `SelectField` (short
   lists), `SwitchField`, `FileField`, `SourceField` (a file or pasted text), `AccountField` (the other side of a
-  transfer), `DebtField`, `RadioGrid` (pictures, colours), `RadioList` (choices that need more than a name),
+  transfer), `DebtField`, `SeriesField` (a recurring payment), `RadioGrid` (pictures, colours), `RadioList` (choices that need more than a name),
   `SearchField`, `FormError`, `SubmitButton`. Creating and changing a thing happens in a `FormSheet` with a `SheetForm`; `ConfirmDialog` asks before deleting. Lists are made of `ListRow` (a long one in a
   `LongList`). Names of accounts come only from `@/lib/accounts`, names and colours of categories from `useCategories`
   (`@/lib/categories`). Something to know about what is shown is a `Message`; a problem with a form is a `FormError`.
 - A list people put in order is a `SortableList` (dnd-kit: mouse, touch, keyboard). Rules are described and named only by
   `describeRule` and `ruleName` (`@/lib/rules`). Scripts that move things ask
-  `reducedMotion()` (`@/lib/motion`).
+  `reducedMotion()` (`@/lib/motion`). Going to another month moves everything the same way: `useTurn` says the
+  direction and keeps the old month while it leaves, `useCounted` runs amounts to their new value.
 - Pages with the numbers on the light and one `Panel` beside them use `Columns`. Steps that follow each other in one
   place: `usePages` with `StepTitle`, `GrowingPanel` and `Slide` (see `ImportPage`, `WizardFrame`).
 - What a table in a file means: `ColumnMapper` (shared), `StatementMapper` on top of it for statements. Debts over time:
-  `BalanceChart` with `DebtYears` as its table. An answer that is asked again while people type: `useAnswer`.
+  `BalanceChart` with `DebtYears` as its table. Recurring payments: `DueCalendar` (a month), `PeriodDots` (how regular),
+  `AmountChart` (how much each time; the list beside it is its table). The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
   the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
-  `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts`, the savings of `fakeSavings.ts` and the debts of `fakeDebts.ts` (with a simple payoff plan).
+  `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts`, the savings of `fakeSavings.ts`, the debts of `fakeDebts.ts` (with a simple payoff plan) and the recurring payments of
+  `fakeSeries.ts` (with older payments, ids from 5001). `today` of `PrototypeStory` is the last day that has happened.
   `fakeTransfers.ts` joins and frees the two sides of a transfer.
   Their milestone connects them and deletes that part.
 - **Storybook**: every component, block and page has stories, for each state people can meet (empty,

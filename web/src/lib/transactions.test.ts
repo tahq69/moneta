@@ -10,6 +10,7 @@ describe('readFilters', () => {
       search: 'rent',
     })
     expect(readFilters({ kind: 'debt', debt: '2' })).toEqual({ kind: 'debt', debt: 2 })
+    expect(readFilters({ month: 'all', series: 4 })).toEqual({ month: 'all', series: 4 })
     expect(readFilters({ month: 'all', category: 'none', search: 2026 })).toEqual({
       month: 'all',
       category: 'none',

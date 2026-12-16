@@ -11,7 +11,7 @@ const meta = preview.meta({
   title: 'Components/TransactionMenu',
   component: TransactionMenu,
   parameters: { a11y: openMenu, docs: { story: { inline: false, height: '260px' } } },
-  args: { ...of('Cinema Riverside'), onOpen: fn(), onMakeRule: fn(), onOpenRule: fn(), onRelease: fn(), onTransfer: fn(), onNotTransfer: fn(), onDebt: fn(), onNotDebt: fn() },
+  args: { ...of('Cinema Riverside'), onOpen: fn(), onMakeRule: fn(), onOpenRule: fn(), onRelease: fn(), onTransfer: fn(), onNotTransfer: fn(), onDebt: fn(), onNotDebt: fn(), onSeries: fn(), onNotSeries: fn() },
 })
 
 export const ChosenByHand = meta.story({
@@ -34,7 +34,7 @@ export const WithoutCategory = meta.story({
   args: of('Old Town Bistro'),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'More for “Old Town Bistro”' }))
-    await expect(await screen.findAllByRole('menuitem')).toHaveLength(4)
+    await expect(await screen.findAllByRole('menuitem')).toHaveLength(5)
   },
 })
 
@@ -45,6 +45,17 @@ export const Debt = meta.story({
     await screen.findByRole('menuitem', { name: 'Change the debt' })
     await userEvent.click(screen.getByRole('menuitem', { name: 'It does not pay a debt' }))
     await waitFor(() => expect(args.onNotDebt).toHaveBeenCalledOnce())
+  },
+})
+
+/** One of a recurring payment. */
+export const Recurring = meta.story({
+  args: of('Quick Net'),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'More for “Quick Net”' }))
+    await screen.findByRole('menuitem', { name: 'Change which one it is' })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'It is not recurring' }))
+    await waitFor(() => expect(args.onNotSeries).toHaveBeenCalledOnce())
   },
 })
 

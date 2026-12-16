@@ -263,3 +263,40 @@ export const FromADebt = meta.story({
     await expect(canvas.getByLabelText('Debt')).toHaveTextContent('Car leasing')
   },
 })
+
+/** A payment that comes every month: how often it seems to come is said beside the payments. */
+export const Recurring = meta.story({
+  args: { path: `/rules/new?payment=${idOf('Northern Mobile')}` },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Mark as recurring' }))
+    await expect(canvas.getByLabelText('Which one is it?')).toHaveTextContent('A new one')
+    await expect(canvas.getByRole('textbox', { name: 'Name' })).toHaveValue('Northern Mobile')
+    await canvas.findByText(/Every month/)
+  },
+})
+export const RecurringOnPhone = meta.story({
+  args: Recurring.input.args,
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Mark as recurring' }))
+  },
+})
+
+/** Another name for one that is known. */
+export const FromARecurringPayment = meta.story({
+  args: { path: '/rules/new?series=4' },
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByLabelText('Which one is it?')).toHaveTextContent('Internet')
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Words' }), 'Cloud Attic')
+    await canvas.findByText('5 payments will belong to “Internet”')
+  },
+})
+
+/** Such a rule decides about nothing else. */
+export const ChangeARecurringOne = meta.story({
+  args: { path: '/rules/24' },
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Mark as recurring' })
+    await expect(canvas.queryByRole('button', { name: 'Give a category' })).not.toBeInTheDocument()
+  },
+})

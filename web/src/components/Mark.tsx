@@ -11,6 +11,7 @@ import {
   type LucideIcon,
   PiggyBankIcon,
   ReceiptTextIcon,
+  RepeatIcon,
   TrendingUpIcon,
   UsersIcon,
 } from 'lucide-react'
@@ -20,6 +21,7 @@ import { type AccountType, type Person, personColor } from '@/lib/accounts'
 import type { CategoryView } from '@/lib/categories'
 import { CATEGORY_ICONS, type CategoryIconName } from '@/lib/categoryIcons'
 import { type Debt, debtColor, type DebtKind } from '@/lib/debts'
+import type { SeriesKind } from '@/lib/recurring'
 import type { Result } from '@/lib/rules'
 
 /** The round picture at the start of a line. It repeats what the line says, so screen readers skip it. */
@@ -97,7 +99,8 @@ export function DebtMark({ debt }: { debt?: Pick<Debt, 'id' | 'kind'> }) {
 type ResultProps = { result: Result; category?: Pick<CategoryView, 'icon' | 'color'>; debts: Debt[] }
 
 /** What a rule gives its payments. */
-export function ResultMark({ result: { transfer, debt }, category, debts }: ResultProps) {
+export function ResultMark({ result: { transfer, debt, series }, category, debts }: ResultProps) {
+  if (series !== undefined) return <SeriesMark />
   if (debt) return <DebtMark debt={debts.find((d) => d.id === debt.to)} />
   return transfer === undefined ? <CategoryMark category={category} /> : <TransferMark />
 }
@@ -107,6 +110,17 @@ export function TransferMark() {
   return (
     <Mark>
       <ArrowLeftRightIcon strokeWidth={1.5} />
+    </Mark>
+  )
+}
+
+/** A recurring payment has the picture of its category, if it has one. */
+export function SeriesMark({ kind, category }: { kind?: SeriesKind; category?: Pick<CategoryView, 'icon' | 'color'> }) {
+  if (kind === 'move') return <TransferMark />
+  if (category) return <CategoryMark category={category} />
+  return (
+    <Mark>
+      <RepeatIcon strokeWidth={1.5} />
     </Mark>
   )
 }

@@ -1,7 +1,7 @@
 import { debtViews } from '#.storybook/fakeDebts'
 import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
-import { AccountIcon, CategoryMark, DebtMark, Mark, PersonMark } from '@/components/Mark'
+import { AccountIcon, CategoryMark, DebtMark, Mark, PersonMark, SeriesMark } from '@/components/Mark'
 import { ACCOUNT_TYPES } from '@/lib/accounts'
 import { viewCategories } from '@/lib/categories'
 
@@ -41,6 +41,17 @@ export const Debts = meta.story({
         <DebtMark key={debt.id} debt={debt} />
       ))}
       <DebtMark />
+    </div>
+  ),
+})
+
+/** A recurring payment looks like its category; the sign of repeating stands for those without one. */
+export const Recurring = meta.story({
+  render: () => (
+    <div className="flex flex-wrap gap-3">
+      <SeriesMark category={viewCategories(categories, 'en').get(1)} />
+      <SeriesMark kind="move" />
+      <SeriesMark />
     </div>
   ),
 })

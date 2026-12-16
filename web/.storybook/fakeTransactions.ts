@@ -90,6 +90,29 @@ const SORTED: Record<string, [id: number, rule: string]> = {
   'Northwind Ltd': [7, 'salary → Salary'],
   'Riverside Works': [7, 'salary → Salary'],
 }
+/** Which of them are recurring payments of fakeSeries.ts, by who gets the money or, for savings, by the text. */
+export const SERIES_OF: Record<string, number> = {
+  'Parkside Flats': 1,
+  'Harbour Energy': 2,
+  'Blue Water': 3,
+  'Quick Net': 4,
+  Streamly: 5,
+  'City Transport': 6,
+  'Sunny Days Kindergarten': 7,
+  'Steady Insurance': 8,
+  'Safe Roof Insurance': 9,
+  'Fit Club': 10,
+  'Garages Riverside': 11,
+  'Music School No 3': 12,
+  'Northwind Ltd': 13,
+  'Riverside Works': 14,
+  'State Social Agency': 15,
+  'To savings, car': 16,
+  'Dolphin Pool': 17,
+}
+const seriesOf = (text: string): Partial<Transaction> =>
+  SERIES_OF[text] ? { series: SERIES_OF[text], seriesBy: { source: 'rule', id: 20 + SERIES_OF[text], rule: text } } : {}
+
 function chosenBy(who: string): Transaction['by'] {
   const found = SORTED[who]
   return found ? { source: 'rule', id: found[0], rule: found[1] } : { source: 'manual' }
@@ -179,6 +202,7 @@ const moved: Transaction[] = (
     description,
     amount,
     ...(to && { transfer: { with: to, other }, by: movedBy(amount, description) }),
+    ...(amount < 0 && seriesOf(description)),
     ...(mirror ? { mirror, by: undefined } : { file: 'statement-november.csv' }),
   }
 })
@@ -201,6 +225,7 @@ const build = (rows: Row[], first: number) =>
       time: account === 7 ? `${date}T09:24:00Z` : undefined,
       file: account === 7 ? 'account-statement_2026-11.csv' : 'statement-november.csv',
       ...(name ? { category: category(name), by: chosenBy(who) } : {}),
+      ...seriesOf(who),
       raw: [
         ['Row type', '20'],
         ['Date', date.split('-').reverse().join('.')],

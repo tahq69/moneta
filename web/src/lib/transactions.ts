@@ -35,6 +35,9 @@ export type Transaction = {
   transfer?: Transfer
   /** It is a payment of a debt, so it has no category either. It does count as spent: the money is gone. */
   debt?: DebtLink
+  /** It is one of a recurring payment. That says nothing about its category: it has both. */
+  series?: number
+  seriesBy?: { source: 'manual' } | { source: 'rule'; id: number; rule: string }
   /** Moneta added this side of a transfer itself: its account has no statements. */
   mirror?: boolean
   /** Who chose the category or the transfer. "match": Moneta saw that two payments belong together. */
@@ -63,6 +66,8 @@ export type Filters = {
   rule?: number
   /** Only payments of this debt. The pages of debts link here. */
   debt?: number
+  /** Only those of this recurring payment. Its page links here. */
+  series?: number
   search?: string
 }
 
@@ -91,6 +96,7 @@ export function readFilters(search: Record<string, unknown>): Filters {
     kind: KINDS.find((kind) => kind === search.kind),
     rule: id(search.rule),
     debt: id(search.debt),
+    series: id(search.series),
     search: text || undefined,
   }
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))

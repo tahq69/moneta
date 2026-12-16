@@ -23,6 +23,12 @@ export function formatDate(isoDate: string, language: string): string {
   return new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium', timeZone: 'UTC' }).format(d)
 }
 
+/** "5 Mar", where everything around it is about the same month. */
+export function formatShortDay(isoDate: string, language: string): string {
+  const day = new Intl.DateTimeFormat(localeFor(language), { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return day.format(new Date(`${isoDate}T00:00:00Z`))
+}
+
 /** The days from one to another, without repeating what they share: "1–31 Oct 2026". */
 export function formatPeriod(from: string, to: string, language: string): string {
   const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`)

@@ -17,6 +17,8 @@ import { checksOf, link, otherSides, unlink } from './fakeTransfers'
 
 type Options = {
   transactions?: Transaction[]
+  /** Payments from before: only those of one recurring payment are ever listed. */
+  older?: Transaction[]
   categories?: Category[]
   /** Saving is refused with this message. */
   refuse?: string
@@ -52,8 +54,9 @@ export function summarize(all: Transaction[], categories: Category[]): MonthSumm
 }
 
 /** Payments, categories and their actions, on lists that live as long as the story. Stands in for the server. */
-export function useFakeTransactions({ transactions: some = someTransactions, categories: cats = someCategories, refuse }: Options) {
+export function useFakeTransactions({ transactions: some = someTransactions, older: before = [], categories: cats = someCategories, refuse }: Options) {
   const [transactions, setTransactions] = useState(some)
+  const [older, setOlder] = useState(before)
   const [plain, setCategories] = useState(cats)
   const [recent, setRecent] = useState(() => ['Groceries', 'Fuel', 'Cafes and restaurants'].map(category))
   const [loaded, setLoaded] = useState({ list: '', pages: 1 })
@@ -69,9 +72,10 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
   }
 
   function read(filters: Filters) {
-    const months = [...new Set(transactions.map((x) => x.date.slice(0, 7)))].sort()
+    const all = filters.series ? [...transactions, ...older].toSorted((a, b) => b.date.localeCompare(a.date)) : transactions
+    const months = [...new Set(all.map((x) => x.date.slice(0, 7)))].sort()
     const month = filters.month ?? months.at(-1) ?? 'all'
-    const inMonth = transactions.filter((x) => month === 'all' || x.date.startsWith(month))
+    const inMonth = all.filter((x) => month === 'all' || x.date.startsWith(month))
     const words = filters.search?.toLowerCase()
     const hasCategory = ({ category: own, transfer, debt }: Transaction) =>
       filters.category === 'none'
@@ -86,6 +90,7 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
         (filters.account ? x.account === filters.account : !isDouble(x)) &&
         (!filters.kind || isKind(x)) &&
         (!filters.debt || x.debt?.id === filters.debt) &&
+        (!filters.series || x.series === filters.series) &&
         (!filters.rule || (x.by?.source === 'rule' && x.by.id === filters.rule)) &&
         (filters.category === undefined || hasCategory(x)) &&
         (!words || [x.who, x.description, x.note, x.reference].some((text) => text?.toLowerCase().includes(words))),
@@ -145,6 +150,8 @@ export function useFakeTransactions({ transactions: some = someTransactions, cat
     recent,
     transactions,
     setTransactions,
+    older,
+    setOlder,
     put,
     actions: {
       onChoose: (transaction: Transaction, to?: number) => save(transaction, { category: to }),

@@ -1,6 +1,7 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
 import { debtViews } from '#.storybook/fakeDebts'
+import { series } from '#.storybook/fakeSeries'
 import { categories, category, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionSheet } from '@/components/TransactionSheet'
@@ -25,6 +26,9 @@ const meta = preview.meta({
     onNotTransfer: fn(),
     onDebt: fn(),
     onNotDebt: fn(),
+    onSeries: fn(),
+    onNotSeries: fn(),
+    onOpenSeries: fn(),
     onOpenDebt: fn(),
     onSave: fn(() => Promise.resolve()),
   },
@@ -44,6 +48,16 @@ export const ChosenByRule = meta.story({
     await expect(args.onOpenRule).toHaveBeenCalledWith(1)
   },
 })
+
+/** It is one of a recurring payment, and has its own category as well. */
+export const Recurring = meta.story({
+  args: { transaction: of('Quick Net'), series: series[3] },
+  play: async ({ args, userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the recurring payment' }))
+    await expect(args.onOpenSeries).toHaveBeenCalledWith(4)
+  },
+})
+export const RecurringOnPhone = meta.story({ args: { transaction: of('Quick Net'), series: series[3] }, globals: onPhone })
 
 export const ChooseCategory = meta.story({
   args: { transaction: of('Old Town Bistro') },

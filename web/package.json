@@ -10,6 +10,7 @@
     "#.storybook/fakeHousehold": "./.storybook/fakeHousehold.ts",
     "#.storybook/fakeRules": "./.storybook/fakeRules.ts",
     "#.storybook/fakeSavings": "./.storybook/fakeSavings.ts",
+    "#.storybook/fakeSeries": "./.storybook/fakeSeries.ts",
     "#.storybook/fakeStatements": "./.storybook/fakeStatements.ts",
     "#.storybook/fakeTransactions": "./.storybook/fakeTransactions.ts",
     "#.storybook/fakeTransfers": "./.storybook/fakeTransfers.ts",
@@ -17,6 +18,7 @@
     "#.storybook/useFakeImports": "./.storybook/useFakeImports.ts",
     "#.storybook/useFakeRules": "./.storybook/useFakeRules.ts",
     "#.storybook/useFakeSavings": "./.storybook/useFakeSavings.ts",
+    "#.storybook/useFakeSeries": "./.storybook/useFakeSeries.ts",
     "#.storybook/useFakeTransactions": "./.storybook/useFakeTransactions.ts",
     "#.storybook/*": "./.storybook/*.tsx"
   },

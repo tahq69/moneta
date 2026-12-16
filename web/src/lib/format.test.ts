@@ -2,6 +2,7 @@ import {
   formatAmount,
   formatDate,
   formatDateTime,
+  formatShortDay,
   formatDay,
   formatMoney,
   formatMonth,
@@ -46,6 +47,12 @@ describe('formatDate', () => {
     expect(formatDate('2026-03-05', 'en')).toBe('5 Mar 2026')
     expect(formatDate('2026-03-05', 'lv')).toBe('2026. gada 5. marts')
   })
+})
+
+it('leaves out the year in a list about one month', () => {
+  expect(formatShortDay('2026-03-05', 'en')).toBe('5 Mar')
+  expect(formatShortDay('2026-11-05', 'lv')).toBe('5. nov.')
+  expect(formatShortDay('2026-11-05', 'ru')).toBe('5 нояб.')
 })
 
 describe('formatDateTime', () => {

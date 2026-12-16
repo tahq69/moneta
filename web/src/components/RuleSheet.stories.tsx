@@ -2,6 +2,7 @@ import { expect, fn, screen, waitFor, within } from 'storybook/test'
 
 import { debtViews } from '#.storybook/fakeDebts'
 import { rules } from '#.storybook/fakeRules'
+import { series, seriesRules } from '#.storybook/fakeSeries'
 import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { RuleSheet } from '@/components/RuleSheet'
@@ -82,6 +83,24 @@ export const Debts = meta.story({
 
 /** One rule for all loans of a bank. */
 export const DebtByItsNumber = meta.story({ args: { ...one(15), rule: { ...one(15).rule, payments: 2, last: '2026-11-05' } } })
+
+/** It finds the payments of a recurring one. It decides nothing else, so it has no place in the order of the rules. */
+export const Recurring = meta.story({
+  args: {
+    rule: { ...seriesRules[3], payments: 5, last: '2026-11-24' },
+    category: undefined,
+    seriesOf: (id) => series.find((s) => s.id === id)!.name,
+    first: undefined,
+    onFirst: undefined,
+  },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText('Belong to the recurring payment')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const dialog = within(await screen.findByRole('alertdialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete, keep its payments' }))
+    await waitFor(() => expect(args.onDelete).toHaveBeenCalledWith(false))
+  },
+})
 
 /** Its payments can keep their category. */
 export const DeleteUsed = meta.story({

@@ -15,12 +15,14 @@ type Props = {
   rule: Rule
   category?: CategoryView
   accountOf: Wording['accountOf']
+  seriesOf?: Wording['seriesOf']
   debts: Debt[]
   /** It is the first one already. */
-  first: boolean
+  first?: boolean
   onToggle: (on: boolean) => void
   onChange: () => void
-  onFirst: () => void
+  /** Missing: its place does not matter. */
+  onFirst?: () => void
   onOpenPayments: () => void
   /** `clear`: the payments it sorted lose their category, and other rules may sort them. */
   onDelete: (clear: boolean) => void
@@ -30,14 +32,15 @@ const WORDS = {
   category: { then: 'rules.then', has: 'rules.deleteText', clear: 'rules.deleteClear', keep: 'rules.deleteKeep' },
   transfer: { then: 'rules.thenTransfer', has: 'rules.deleteTransfers', clear: 'rules.deleteUndo', keep: 'rules.deleteOnly' },
   debt: { then: 'rules.thenDebt', has: 'rules.deleteDebts', clear: 'rules.deleteDebtsUndo', keep: 'rules.deleteDebtsKeep' },
+  series: { then: 'rules.thenSeries', has: 'rules.deleteSeries', clear: 'rules.deleteSeriesUndo', keep: 'rules.deleteSeriesKeep' },
 } as const
 
 /** One rule in words, and everything that can be done with it. */
 export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; onClose: () => void }) {
-  const { rule, category, accountOf, debts, first, onToggle, onChange, onFirst, onOpenPayments, onDelete } = props
+  const { rule, category, accountOf, seriesOf, debts, first, onToggle, onChange, onFirst, onOpenPayments, onDelete } = props
   const { t, i18n } = useTranslation()
   const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
-  const wording = { t, language: i18n.language, accountOf, debtOf }
+  const wording = { t, language: i18n.language, accountOf, debtOf, seriesOf }
   const given = resultName(rule, () => category?.name, wording)
   const name = ruleName(rule, given, wording)
   const used = rule.payments > 0
@@ -91,7 +94,7 @@ export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; 
               {t('rules.openPayments')}
             </Button>
           )}
-          {!first && (
+          {!first && onFirst && (
             <Button type="button" variant="ghost" onClick={onFirst}>
               <ArrowUpToLineIcon aria-hidden />
               {t('rules.moveFirst')}

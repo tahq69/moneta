@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, SparklesIcon, StickyNoteIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, RepeatIcon, SparklesIcon, StickyNoteIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Transaction } from '@/lib/transactions'
 
-/** What can be done with a payment besides choosing its category. Series join in M7. */
+/** What can be done with a payment besides choosing its category. */
 export type TransactionActions = {
   onMakeRule: (transaction: Transaction) => void
   onOpenRule: (rule: number) => void
@@ -22,6 +22,9 @@ export type TransactionActions = {
   /** Says that it pays a debt back, or changes which one. Only for money that went out. */
   onDebt: (transaction: Transaction) => void
   onNotDebt: (transaction: Transaction) => void
+  /** Says that it comes again and again, or changes which recurring payment it is one of. */
+  onSeries: (transaction: Transaction) => void
+  onNotSeries: (transaction: Transaction) => void
 }
 
 type Props = TransactionActions & { transaction: Transaction; name: string; onOpen: () => void }
@@ -29,8 +32,8 @@ type Props = TransactionActions & { transaction: Transaction; name: string; onOp
 /** The "…" of a row. On phones the same actions are in the sheet of the payment. */
 export function TransactionMenu({ transaction, name, onOpen, ...actions }: Props) {
   const { t } = useTranslation()
-  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt } = actions
-  const { amount, by, transfer, debt } = transaction
+  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt, onSeries, onNotSeries } = actions
+  const { amount, by, transfer, debt, series } = transaction
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -72,6 +75,19 @@ export function TransactionMenu({ transaction, name, onOpen, ...actions }: Props
           <DropdownMenuItem onSelect={() => onNotDebt(transaction)}>
             <UnlinkIcon />
             {t('debts.removePayment')}
+          </DropdownMenuItem>
+        )}
+        {/* Debts are among the recurring payments by themselves. */}
+        {!debt && (
+          <DropdownMenuItem onSelect={() => onSeries(transaction)}>
+            <RepeatIcon />
+            {t(series ? 'recurring.changeWhich' : 'recurring.one')}
+          </DropdownMenuItem>
+        )}
+        {series && (
+          <DropdownMenuItem onSelect={() => onNotSeries(transaction)}>
+            <UnlinkIcon />
+            {t('recurring.remove')}
           </DropdownMenuItem>
         )}
         {by?.source === 'manual' && !transfer && !debt && (

@@ -298,6 +298,7 @@ function Rules({ rules: saved, packs, categories, debts, accounts, people, ...ac
               </div>
             )}
           </SortableList>
+          <p className="mt-6 text-sm text-pretty text-muted-foreground">{t('rules.seriesElsewhere')}</p>
         </div>
       )}
       {sheets}

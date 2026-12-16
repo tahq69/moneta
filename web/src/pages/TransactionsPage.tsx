@@ -11,6 +11,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { CategoryMark, TransferMark } from '@/components/Mark'
 import { MonthPicker } from '@/components/MonthPicker'
 import { MonthSummary } from '@/components/MonthSummary'
+import { SeriesPaymentSheet } from '@/components/SeriesPaymentSheet'
 import { PairChecksSheet } from '@/components/PairChecksSheet'
 import { Panel } from '@/components/Panel'
 import { TransactionFilters } from '@/components/TransactionFilters'
@@ -33,6 +34,7 @@ import { type Account, accountName, type Person } from '@/lib/accounts'
 import { type Category, useCategories } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDay, formatMoney } from '@/lib/format'
+import type { Series, SeriesFields, SeriesGuess } from '@/lib/recurring'
 import { type Done, type Result, resultName } from '@/lib/rules'
 import {
   byDay,
@@ -75,6 +77,7 @@ type Data = {
   /** The name of the rule in the filters. */
   rule?: string
   debts: Debt[]
+  series: Series[]
   accounts: Account[]
   people: Person[]
 }
@@ -101,6 +104,12 @@ type Actions = {
   onNotDebt: (transaction: Transaction) => Promise<Undoable>
   /** Without one: all debts. */
   onOpenDebt: (debt?: number) => void
+  /** Looks for payments like this one, to see how often they come. */
+  onGuessSeries: (transaction: Transaction) => Promise<SeriesGuess>
+  /** `alike`: others with the same words join too, now and later. */
+  onSeries: (transaction: Transaction, to: number | SeriesFields, alike: boolean) => Promise<Done>
+  onNotSeries: (transaction: Transaction) => Promise<Undoable>
+  onOpenSeries: (series: number) => void
 }
 type Props = Actions & {
   /** They are the search part of the address (see readFilters). */
@@ -121,10 +130,11 @@ export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
 
 function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
   const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
-  const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, ...data } = rest
+  const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, ...others } = rest
+  const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, ...data } = others
   const { t, i18n } = useTranslation()
   const phone = usePhone()
-  const { transactions, count, sum, month, summary, categories, recent, debts, accounts, people } = data
+  const { transactions, count, sum, month, summary, categories, recent, debts, series, accounts, people } = data
   const views = useCategories(categories)
   // What is open stays while it slides out, and every opening starts afresh.
   const [sheet, setSheet] = useState<{ open: boolean; transaction?: Transaction; time: number }>({
@@ -143,6 +153,10 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     open: false,
     time: 0,
   })
+  const [repeating, setRepeating] = useState<{ open: boolean; transaction?: Transaction; time: number }>({
+    open: false,
+    time: 0,
+  })
   const [checking, setChecking] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const chosen = filters.category ?? (filters.kind === 'debt' && !filters.debt ? 'debts' : undefined)
@@ -155,6 +169,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     return account ? accountName(account, people, t) : ''
   }
   const debtOf = ({ debt }: Transaction) => debt && debts.find((d) => d.id === debt.id)
+  const seriesOf = (id?: number) => series.find((s) => s.id === id)
   const wording = { t, accountOf, debtOf: (id: number) => debts.find((d) => d.id === id)?.name ?? '' }
   const otherOf = ({ transfer: moved }: Transaction) =>
     moved && {
@@ -213,6 +228,19 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
       try {
         const { undo } = await onNotDebt(transaction)
         tell(t('debts.paymentRemoved', { name: nameOf(transaction) }), undo)
+      } catch (problem) {
+        toast.error((problem as Error).message)
+      }
+    },
+    onSeries: (transaction) => {
+      closeSheet()
+      setRepeating(({ time }) => ({ open: true, transaction, time: time + 1 }))
+    },
+    onNotSeries: async (transaction) => {
+      closeSheet()
+      try {
+        const { undo } = await onNotSeries(transaction)
+        tell(t('recurring.removed', { name: nameOf(transaction) }), undo)
       } catch (problem) {
         toast.error((problem as Error).message)
       }
@@ -305,6 +333,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             <p aria-live="polite" className="tabular-nums">
               {data.rule && <span className="block">{t('transactions.byRule', { rule: data.rule })}</span>}
               {filters.debt && <span className="block">{t('debts.paymentsOf', { name: wording.debtOf(filters.debt) })}</span>}
+              {filters.series && <span className="block">{t('recurring.paymentsOf', { name: seriesOf(filters.series)?.name })}</span>}
               {filters.kind === 'transfer' && !filters.account
                 ? t('transfers.found', { count })
                 : `${t('transactions.found', { count })} · ${money(sum)}`}
@@ -381,6 +410,8 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           other={otherOf(sheet.transaction)}
           debt={debtOf(sheet.transaction)}
           onOpenDebt={onOpenDebt}
+          series={seriesOf(sheet.transaction.series)}
+          onOpenSeries={onOpenSeries}
           categories={categories}
           recent={recent}
           {...actions}
@@ -421,6 +452,23 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             const { undo } = await onDebt(paying.transaction!, debt)
             setPaying((old) => ({ ...old, open: false }))
             tell(t('transactions.chosen', { name: nameOf(paying.transaction!), category: wording.debtOf(debt.id) }), undo)
+          }}
+        />
+      )}
+      {repeating.transaction && (
+        <SeriesPaymentSheet
+          key={`series-${repeating.time}`}
+          open={repeating.open}
+          onClose={() => setRepeating((old) => ({ ...old, open: false }))}
+          transaction={repeating.transaction}
+          account={accountOf(repeating.transaction.account)}
+          series={series}
+          onGuess={() => onGuessSeries(repeating.transaction!)}
+          onSave={async (to, alike) => {
+            const { changed, undo } = await onSeries(repeating.transaction!, to, alike)
+            setRepeating((old) => ({ ...old, open: false }))
+            const name = typeof to === 'number' ? seriesOf(to)?.name : to.name
+            tell(t('recurring.joined', { name, count: changed }), undo)
           }}
         />
       )}

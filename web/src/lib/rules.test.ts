@@ -4,6 +4,7 @@ import {
   type Condition,
   countChanges,
   describeRule,
+  kindOf,
   isComplete,
   isPressed,
   type Match,
@@ -145,6 +146,9 @@ describe('words about rules', () => {
     expect(resultName({ debt: { to: 1, part: 'both' } }, nameOf, wording)).toBe('Car')
     expect(resultName({ debt: { to: 1, part: 'interest' } }, nameOf, wording)).toBe('debts.interestOf(Car)')
     expect(resultName({ debt: { to: 'reference', part: 'principal' } }, nameOf, wording)).toBe('debts.byReference')
+    expect(resultName({ series: 4 }, nameOf, { ...wording, seriesOf: () => 'Internet' })).toBe('Internet')
+    // A new one has no name yet that a list could know.
+    expect(resultName({ series: 'new' }, nameOf, wording)).toBeUndefined()
     expect(resultName({}, nameOf, wording)).toBeUndefined()
   })
 
@@ -152,6 +156,15 @@ describe('words about rules', () => {
     const conditions: Condition[] = [text(''), { kind: 'direction', direction: 'out' }]
     expect(describeRule({ conditions }, wording)).toBe('transactions.directions.out')
   })
+})
+
+it('knows what a rule decides', () => {
+  expect(kindOf({ series: 'new' })).toBe('series')
+  expect(kindOf({ series: 4 })).toBe('series')
+  expect(kindOf({ debt: { to: 1, part: 'both' } })).toBe('debt')
+  expect(kindOf({ transfer: 'outside' })).toBe('transfer')
+  expect(kindOf({ category: 1 })).toBe('category')
+  expect(kindOf({})).toBe('category')
 })
 
 describe('describeRule', () => {

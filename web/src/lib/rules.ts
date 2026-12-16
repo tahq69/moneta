@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 
 import type { DebtPart, DebtTarget } from '@/lib/debts'
 import { formatMoney } from '@/lib/format'
+import type { Pattern } from '@/lib/recurring'
 import type { DebtLink, Transaction, TransferTarget } from '@/lib/transactions'
 
 // What the pages of rules show (docs/spec.md §5.3, §5.4, §6.6, §7.1). The pages get these as props; when the
@@ -26,20 +27,25 @@ export type Condition =
   /** Cents without a sign. "about" is up to 10% more or less; only "between" has a second one. */
   | { kind: 'amount'; fit: (typeof AMOUNTS)[number]; amount: number; to?: number }
 
-/** What happens with the payments that fit: they get a category, or are transfers, or pay a debt. Only one of them. */
-export type Result = { category?: number; transfer?: TransferTarget; debt?: DebtResult }
+/**
+ * What happens with the payments that fit: they get a category, or are transfers, or pay a debt, or belong to a
+ * recurring payment ("new": one that is made together with the rule). Only one of them.
+ */
+export type Result = { category?: number; transfer?: TransferTarget; debt?: DebtResult; series?: number | 'new' }
 /** Which debt the payments pay, and what is in them. */
 export type DebtResult = { to: DebtTarget; part: DebtPart }
 
 export type ResultKind = keyof Result
-export const kindOf = ({ debt, transfer }: Result): ResultKind =>
-  debt ? 'debt' : transfer === undefined ? 'category' : 'transfer'
+export const kindOf = ({ series, debt, transfer }: Result): ResultKind =>
+  series !== undefined ? 'series' : debt ? 'debt' : transfer === undefined ? 'category' : 'transfer'
 
 /** What people decide about a rule. All conditions must fit. */
 export type RuleDraft = Result & {
   /** Only a name that was typed. Without it a rule is called by what it does, in the language of the page. */
   name?: string
   conditions: Condition[]
+  /** How the new recurring payment is called. */
+  seriesName?: string
 }
 
 /** The order of the list is the order of the rules: the first one that fits decides. */
@@ -74,6 +80,8 @@ export type Preview = {
   /** How many payments were looked at, the newest first. */
   checked: number
   matches: Match[]
+  /** For a rule about a recurring payment: how often it seems to come. Missing: nobody can tell yet. */
+  pattern?: Pattern
 }
 
 /** What to do beyond the rule itself. */
@@ -245,6 +253,8 @@ export type Wording = {
   language: string
   accountOf: (id: number) => string
   debtOf: (id: number) => string
+  /** Only where rules of recurring payments are. */
+  seriesOf?: (id: number) => string
 }
 
 const short = (words: string[], count: number) =>
@@ -276,12 +286,13 @@ export const describeRule = ({ conditions }: Pick<RuleDraft, 'conditions'>, word
     .map((c) => describeCondition(c, wording, count))
     .join(' · ')
 
-/** What the payments of a rule get, in words: the name of the category, of the other account or of the debt. */
+/** What the payments of a rule get, in words: the name of the category, the other account, the debt or the recurring payment. */
 export function resultName(
-  { category, transfer, debt }: Result,
+  { category, transfer, debt, series }: Result,
   nameOf: (category: number) => string | undefined,
-  { t, accountOf, debtOf }: Pick<Wording, 't' | 'accountOf' | 'debtOf'>,
+  { t, accountOf, debtOf, seriesOf }: Pick<Wording, 't' | 'accountOf' | 'debtOf' | 'seriesOf'>,
 ): string | undefined {
+  if (series !== undefined) return series === 'new' ? undefined : seriesOf?.(series)
   if (debt) {
     const name = debt.to === 'reference' ? t('debts.byReference') : debtOf(debt.to)
     return debt.part === 'interest' ? t('debts.interestOf', { debt: name }) : name

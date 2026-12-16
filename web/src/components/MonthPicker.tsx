@@ -14,10 +14,12 @@ type Props = {
   /** The months that have payments, in any order. Only these can be chosen. */
   months: string[]
   onValueChange: (month: string) => void
+  /** Always one month: it does not offer all of them together. */
+  single?: boolean
 }
 
 /** The month a page is about: one step at a time with the arrows, any other one from the list. */
-export function MonthPicker({ value, months, onValueChange }: Props) {
+export function MonthPicker({ value, months, onValueChange, single }: Props) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const sorted = months.toSorted()
@@ -54,6 +56,7 @@ export function MonthPicker({ value, months, onValueChange }: Props) {
             start={all ? (sorted.at(-1) ?? '') : value}
             chosen={value}
             months={sorted}
+            single={single}
             onChoose={(month) => {
               setOpen(false)
               onValueChange(month)
@@ -66,9 +69,9 @@ export function MonthPicker({ value, months, onValueChange }: Props) {
   )
 }
 
-type YearProps = { start: string; chosen: string; months: string[]; onChoose: (month: string) => void }
+type YearProps = { start: string; chosen: string; months: string[]; single?: boolean; onChoose: (month: string) => void }
 
-function Year({ start, chosen, months, onChoose }: YearProps) {
+function Year({ start, chosen, months, single, onChoose }: YearProps) {
   const { t, i18n } = useTranslation()
   const [january, setJanuary] = useState(`${start.slice(0, 4)}-01`)
   const name = new Intl.DateTimeFormat(localeFor(i18n.language), { month: 'short', timeZone: 'UTC' })
@@ -115,9 +118,11 @@ function Year({ start, chosen, months, onChoose }: YearProps) {
           </Button>
         ))}
       </div>
-      <TogglePill pressed={chosen === 'all'} onClick={() => onChoose('all')}>
-        {t('months.all')}
-      </TogglePill>
+      {!single && (
+        <TogglePill pressed={chosen === 'all'} onClick={() => onChoose('all')}>
+          {t('months.all')}
+        </TogglePill>
+      )}
     </>
   )
 }

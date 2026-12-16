@@ -43,7 +43,7 @@ type Options = {
 const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 const tidy = (text = '') => plain(text).replace(/\s+/g, ' ').trim()
 
-function fits(x: Transaction, conditions: Condition[]) {
+export function fits(x: Transaction, conditions: Condition[]) {
   // A line that Moneta added follows the payment on the other side.
   return !x.mirror && conditions.every((c) => {
     if (c.kind === 'direction') return (c.direction === 'in') === x.amount > 0

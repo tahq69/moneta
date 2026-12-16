@@ -287,7 +287,8 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
   - Let the rules decide (when its category was chosen by hand)
   - Transfer between own accounts… (also to and from savings), or "Change the other account"
   - Payment of a debt…, or "Change the debt" and "It does not pay a debt" (when it is one)
-  - Recurring payment… (add to a series, or create one)
+  - Recurring payment…, or "Change which one it is" and "It is not recurring" (when it is one). Not for payments of
+    debts: they are among the recurring ones by themselves (§7.6)
   - It is not a transfer (when it is one)
   - Edit note
 - **Bulk selection** (idea): select rows and open the same wizard for all of them (the conditions
@@ -314,19 +315,22 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
 
 **"Transfer between own accounts"** does not open the wizard either. It opens a small sheet about this one payment: the
 payments that can be its other side, or an account to choose, and what happens then (joined later, added by Moneta, paid
-in to savings). A rule for transfers is made with "Make a rule from it". The menu item of M7 (recurring)
-is decided with its screens.
+in to savings). A rule for transfers is made with "Make a rule from it".
 
 **"Payment of a debt"** works the same way: a sheet about this one payment asks which debt it is (found by the contract
 number, if it stands in the payment) and what is in it: only paying back, only interest, or both. With both, the
 interest is worked out from the rate of the debt and can be corrected.
+
+**"Recurring payment"** is a sheet too: one of the series that are known, or a new one. A new one starts with what
+Moneta sees in payments like it: how often they come, the next day, the amount. The switch "Find the others by itself"
+(on) makes the rule for it, so the others join at once and new ones later.
 
 ### 5.4 The wizard (one component, four actions)
 
 A **full page** (route such as `transactions/:id/classify?action=transfer`), because the preview
 needs room. On wide screens the steps stand side by side on one page: the conditions on the light, the preview and
 the buttons in the panel. On phones they are two steps: the rule, then the check. The action stands after the
-conditions: "Give a category", "Mark as transfers" or "Mark as payments of a debt".
+conditions: "Give a category", "Mark as transfers", "Mark as payments of a debt" or "Mark as recurring".
 
 **Step 1: What should happen** (action and target, prefilled from the menu item):
 
@@ -335,7 +339,7 @@ conditions: "Give a category", "Mark as transfers" or "Mark as payments of a deb
 | Category | category (wide picker) | classification = category |
 | Transfer | an own account (everyday or savings), or one that is not in Moneta | classification = transfer; pairs with the other account's row if it exists (§7.2), gets a **mirror leg** when that account has no statements of its own (§7.3), otherwise a one-sided transfer |
 | Payment of a debt | a debt, or "the debt whose contract number appears in the text"; and what is in the payment (only paying back, only interest, both) | classification = payment of the debt, with its interest. Rows whose number no debt has are shown as a group of their own |
-| Recurring payment | an existing series, or a new one (name, cadence, expected amount and day are guessed from the matches) | sets the row's series; does not change the classification |
+| Recurring payment | an existing series, or a new one (people give its name; cadence, expected amount and day are guessed from the matches) | sets the row's series; does not change the classification |
 
 **Step 2: Which transactions** (conditions, all must match):
 
@@ -355,8 +359,9 @@ conditions: "Give a category", "Mark as transfers" or "Mark as payments of a deb
     different pots)
   - amount: equals, between, approximately (±%)
   - (idea) day-of-month range
-- A **recurring series** may have several alternative condition groups (OR), so "NETFLIX.COM"
-  and "Netflix International B.V." can feed one series.
+- A **recurring series** may have several rules, so "NETFLIX.COM" and "Netflix International B.V." can feed one
+  series. There are no alternative groups (OR) inside a rule. A rule that exists cannot change from a classification
+  to a series or back: they are two dimensions (§7.1).
 
 **Step 3: Preview** (live, debounced about 300 ms, computed on the server):
 
@@ -549,15 +554,24 @@ person's pots and the moves between people.
 
 **Changed** (see §7.6):
 
-- A list of **recurring series** for the selected month: name, account, cadence, expected
-  date(s) and amount, status (paid / due / overdue / skipped), the matched payment(s).
-- Totals: expected this month, paid, still due.
-- **Suggestions** panel: groups the detector found that are not series yet. "Create series"
-  opens the wizard prefilled; "Dismiss" hides the suggestion for good.
-- **Changes** section at the top (§7.6): price up or down (badge "€14.99 → €17.49 since Nov" on
-  the row, with "accept new amount"), new this month, probably stopped.
-- Series detail: matched payments over time, amount changes ("€9.99 → €12.99 since March"),
-  the rules feeding it, edit, end the series.
+- Beside the list, for the selected month: what is **still to pay** (or, when nothing is open, what was paid), how much
+  of the whole is paid, and what comes in. Under it a **calendar**: a full dot is paid, a ring is expected; pressing a
+  day shows only what is due on it.
+- The list in groups: still to pay, coming in, paid, between own accounts. Each line: name, status with its day (paid /
+  expected / not here yet / not this time), account, amount ("about" when it varies). **Debts are in it by themselves**
+  and open their own page. Moves between own accounts are in no sum.
+- Series that are not due in the month, and those that ended, are behind one line each.
+- **Changes** at the top of the current month (§7.6): "Bus ticket: €25.00 → €30.00. That is €60.00 more a year", with
+  "Expect the new amount" or "Only this time"; "Fit Club: nothing since 12 Aug", with "Yes, it has ended" or "No, it
+  goes on".
+- **Suggestions**: one line "2 payments look recurring" opens them. Each shows how often, how much and a dot for every
+  time it came. "Yes, add it" makes the series and its rule at once, with undo; "No" hides it for good. While there is
+  no series at all, the suggestions are the page.
+- A series can be added by hand before its first payment, optionally with the words it has in statements.
+- The page of one series: how much and how often, next and last day, what it is in a year, the note about a change or
+  about one that is late ("Not this time"), the amounts as bars with the expected one as a line, all payments with
+  changes of the amount and the times when nothing came, and the rules that find it. Change, end and delete (its payments
+  stay).
 
 ### 6.10 Import
 
@@ -619,8 +633,7 @@ Rule
   name                      auto-generated, editable
   enabled
   position                  list order = priority; first match wins (per dimension)
-  condition_groups          OR of groups; each group = AND of conditions
-                            (most rules have one group; series often have several)
+  conditions                all of them must fit; several words in one mean "any of them"
   action                    category | transfer | savings | debt | series
   target                    category_id | account_id | debt_id | "debt by reference" | series_id
   debt_part                 principal | interest | both (only for debts)
@@ -632,7 +645,8 @@ Rule
 
 - **Two dimensions plus tags.** Classification rules (category, transfer, savings, debt) and
   series rules are evaluated separately, so one row can get both a category and a series. Within
-  a dimension the first matching enabled rule (by position) wins. Tags are different: **every**
+  a dimension the first matching enabled rule (by position) wins. The rules of a series are shown on its own page, not
+  in Settings → Rules. Tags are different: **every**
   matching rule adds its tags (they add up, nothing "wins").
 - Design the engine so that a new kind of effect (tags now, maybe a tax person later) does not
   need a new rule type.
@@ -783,22 +797,29 @@ has different text, so groups split or were missed.
 
 ```text
 RecurringSeries
-  id, household, name, kind (bill | subscription | loan | income | transfer | other)
-  account_id (optional), cadence (weekly | monthly | quarterly | yearly), interval (every N)
-  expected_day (day of month or weekday), expected_amount_cents, amount_varies (bool)
-  starts_on, ends_on (optional), active
-  debt_id (optional: a loan series uses the debt's schedule for the amount)
+  id, household, name, kind (out | in | move between own accounts)
+  account_id (optional)
+  every (week | 2 weeks | month | 2 months | 3 months | 6 months | year)
+  next_on (a day; all others are stepped from it)
+  expected_amount_cents, amount_varies (bool)
+  payday (bool, only for "in", one per household)
+  ended_on (optional)
+  skipped days, and until which payment a note about a change was answered
 ```
 
-- Rows join a series through **series rules** (the wizard's "Recurring payment" action, with any
-  number of OR'd text variants) or **by hand** ("add to series" on one row).
+- **Debts need no series**: their payment, day and schedule are known, so they are in the month by themselves (and in
+  the forecast), from §7.5.
+
+- Rows join a series through **series rules** (any number of rules, one for each way it is written) or **by hand**
+  ("Recurring payment…" on one row).
 - **Month status** (**Keep** the logic): step from the last payment to the expected dates in the
   month; a payment within the cadence tolerance matches → paid; not yet due → due; past the
-  tolerance → overdue. A loan with a schedule uses that month's instalment.
+  tolerance → late, until it comes or people say "not this time" (skipped). A day that was missed while later ones came
+  is not waited for any more. A debt with a schedule uses that month's instalment.
 - **Detection becomes suggestions** (**Keep** the algorithm, §10.6): outgoing rows not in any
   series (not transfers to pots, not mirrors), grouped by a text key without digit-bearing tokens;
-  at least 3 payments and at least 75% of the gaps fit a cadence. A suggestion can be turned into a
-  series (the wizard opens prefilled) or dismissed (stored, never suggested again).
+  at least 3 payments and at least 75% of the gaps fit a cadence. A suggestion is turned into a series with its rule by
+  one press, or dismissed (stored, never suggested again). Its name is the one in the statements and can be changed.
 - **Income series** (salary, child benefit) work the same way. The forecast uses them for
   payday. v1 detected salary as incoming rows in the "Salary" category per account; with series
   the user can make it explicit, and the category-based guess stays as a suggestion.
@@ -807,11 +828,12 @@ RecurringSeries
     common amount of earlier payments). Report it when it differs by at least €0.50 and 3%
     (tunable), and it has repeated or is the latest payment. A one-off higher payment in the
     middle is not a change. Report `previous_amount`, `new_amount`, `changed_on`.
-    "Accept new amount" updates the series' expected amount (so the forecast uses it).
-  - **New**: the series started (or a suggestion appeared) within the last period.
-  - **Probably stopped**: no payment for two periods. Offer "end series".
+    "Expect the new amount" updates the series' expected amount (so the forecast uses it); "Only this time" keeps it,
+    and the note comes again only with a later payment.
+  - New ones are the suggestions; there is no change "new" of its own.
+  - **Probably stopped**: no payment for two periods. Offer "Yes, it has ended". Until then it is in no sum.
   - Never report for loans with a schedule (their amount changes by design) or for series
-    marked `amount_varies` (electricity, heating). A per-series switch "ignore price changes".
+    marked `amount_varies` (electricity, heating).
   - The Dashboard shows "2 subscriptions got more expensive" linking to Recurring.
 
 ### 7.7 Cash-flow forecast
@@ -826,7 +848,7 @@ RecurringSeries
   transfers (to another everyday account they move money between accounts and leave the total
   unchanged).
 - Dates already past and not covered by a payment are `late` and land on today.
-- Payday = next date of the **payday series** after today. Any income series can be marked as
+- Payday = next date of the **payday series** after today. One income series can be marked as
   the payday (v1 had no way to choose); default: the largest income series. Free money = balance
   + events up to the day before payday (or to the month's end when there is no income).
 - Expected amount of a series: its expected amount; for `amount_varies` series, the median of
@@ -1359,8 +1381,12 @@ topup, deposit, transfer, pārskaitījums, iemaksa, papildin, own account.
 | Cadence | Typical gap | Tolerance | Step |
 | --- | --- | --- | --- |
 | weekly | 7 days | ±2 days | 7 days |
+| every 2 weeks | 14 days | ±3 days | 14 days |
 | monthly | 30 days | ±5 days | 1 month, same day of month |
+| every 2 months | 61 days | ±7 days | 2 months |
 | quarterly | 91 days | ±10 days | 3 months |
+| every 6 months | 182 days | ±14 days | 6 months |
+| yearly | 365 days | ±20 days | 1 year |
 
 - At least 3 payments, one per group per day.
 - At least 75% of the gaps fit 1× or 2× the period (a skipped period counts as fitting).
@@ -1510,11 +1536,12 @@ interest paid counts only that year's interest rows.
 
 ### M7 Recurring series (M)
 
-- Series model, series rules (OR'd variants), manual membership.
+- Series model, series rules (several for one series), manual membership.
 - Wizard action **Recurring payment**.
 - Recurring page with month status; suggestions from detection; dismissals.
 - Income series (salary), with the payday series choice.
-- Changes: price up / down with "accept new amount", new, probably stopped (§7.6).
+- Changes: price up / down with "expect the new amount", probably stopped (§7.6).
+- Debts in the month, from their payment and schedule.
 
 **Done when** a payment whose text changed over time is shown as one series with the right
 status, and a price rise is reported once.

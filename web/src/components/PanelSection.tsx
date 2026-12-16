@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react'
 
-type Props = { title: string; description?: string; children?: ReactNode }
+type Props = { title: ReactNode; description?: string; children?: ReactNode }
 
 /** A titled part of a Panel. */
 export function PanelSection({ title, description, children }: Props) {

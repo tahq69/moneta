@@ -14,10 +14,10 @@ Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
-makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings) and M6 (debts with the
-plan, the page of one debt, the schedule of a lender). They take their data as props and are not in the app yet: their
+makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
+plan, the page of one debt, the schedule of a lender) and M7 (recurring payments by month, the page of one). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the screens of M7 (recurring payments), then the later pages.
+the screens of M8 (dashboard and forecast), then the later pages.
 
 ## Milestones
 
@@ -32,7 +32,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M4 | Rules engine and the wizard | L | ◐ |
 | M5 | Transfers and savings | L | ◐ |
 | M6 | Debts | L | ◐ |
-| M7 | Recurring series | M | ☐ |
+| M7 | Recurring series | M | ◐ |
 | M8 | Dashboard and forecast | M | ☐ |
 | M9 | Backups, phone access, polish | M | ☐ |
 | M10 | (optional) Move data from v1 | M | ☐ |
@@ -143,6 +143,18 @@ and later install v0.0.2 over it without losing anything.
 - [ ] API: the shapes the screens expect are in `web/src/lib/debts.ts`
 - [ ] Connect the screens, e2e
 
+### M7 Recurring payments (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Recurring (the month with its calendar, changes, suggestions, the
+  first time), Pages/Recurring payment (amounts, payments, rules); "Recurring payment" in Pages/Transactions and
+  "Mark as recurring" in Pages/Rule
+- [ ] Migration, queries and service: series, skipped days, dismissed suggestions, the series of a payment with its source
+- [ ] What is due in a month, changes and suggestions as pure functions, tests first (§7.6, §10.6).
+  `web/.storybook/useFakeSeries.ts` is a simple version of them (`patternOf`, `look`, `dueOf`)
+- [ ] Series rules as a dimension of their own in the rules engine, with the same preview
+- [ ] API: the shapes the screens expect are in `web/src/lib/recurring.ts`
+- [ ] Connect the screens, e2e
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -226,6 +238,16 @@ the owner's confirmation.
 | 2026-12-16 | The first lines of the page of a debt are its overview, so there are three parts beside it: payments, schedule, rules | The chart and the numbers stay in view |
 | 2026-12-16 | A schedule shows what it changes in the debt (what is left, payment, rate, day) before it is saved | It overwrites what people typed |
 | 2026-12-16 | A rule that is made from a payment of a debt looks for the contract number. When the bank takes the interest as a payment of its own, it also looks for the words beside it (assumed, confirm later) | Both payments have the same number |
+| 2026-12-16 | The app says "recurring payment" everywhere, never "series" (Latvian "regulārs maksājums", Russian "регулярный платёж") | No jargon |
+| 2026-12-16 | A recurring payment can have several rules, one for each way it is written, instead of "or" groups inside a rule. They are on its own page and not in Settings → Rules, where a line says so (assumed, confirm later) | One kind of rule to understand, and the order of these rules matters to nobody |
+| 2026-12-16 | "Recurring payment" in the "…" menu opens a small sheet about this payment. The switch "Find the others by itself" makes the rule (assumed, confirm later) | Like transfers and debts; most people never need to see the rule |
+| 2026-12-16 | Debts are in the month by themselves, without a series, and their payments have no "recurring" action (assumed, confirm later) | Moneta knows their day and payment already; two lists of the same thing would differ |
+| 2026-12-16 | Moves between own accounts can be recurring, but stand in a group of their own and in no sum (assumed, confirm later) | That money is not spent |
+| 2026-12-16 | People say when the next one comes, not "day 24 of the month". Seven choices of how often, from every week to once a year (assumed, confirm later) | One date says the day, the month and the year |
+| 2026-12-16 | A suggestion is added by one press, with its rule and an undo. While there is nothing yet, the suggestions are the whole page (assumed, confirm later) | The best start is what Moneta already found |
+| 2026-12-16 | A price change is answered with "Expect the new amount" or "Only this time"; a late one with "Not this time"; one that stopped with "Yes, it has ended" or "No, it goes on". Moneta never changes it by itself (assumed, confirm later) | What is still to pay must not change without a word |
+| 2026-12-16 | Going to another month in Recurring moves like in Transactions: the weeks push the old ones aside in the direction people go, the dots and the lines follow, the sums count | Owner's wish |
+| 2026-12-16 | The payday is a switch on one income (assumed, confirm later) | The forecast (M8) needs one day to count to |
 
 ## Open questions still waiting for the owner
 
@@ -237,8 +259,8 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Notes for later milestones
 
-- M7: the page of a rule can give a category, mark transfers or payments of a debt. Series add a choice
-  (`RESULTS` in `RulePage`) and their entry to `TransactionMenu` and `TransactionSheet`. Suggestions (§7.10) are M8.
+- M8: rule suggestions (§7.10); "Needs attention" takes over the notes about changed and late recurring payments, the
+  unclear pairs and the unknown contract numbers. "Still to pay" and the payday come from M7.
 - M1: the first-run step (`SetupPage`, `service.Auth.Setup`) grows into the wizard of spec §3.1.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are

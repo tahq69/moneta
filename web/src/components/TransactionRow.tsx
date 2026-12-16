@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, StickyNoteIcon } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, RepeatIcon, StickyNoteIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -36,7 +36,7 @@ type Props = {
 export function TransactionRow(props: Props) {
   const { transaction, category, other, debt, whole, account, choosing = false, onOpen, onChooseCategory, menu } = props
   const { t, i18n } = useTranslation()
-  const { who, description, amount, fee, note } = transaction
+  const { who, description, amount, fee, note, series } = transaction
   const name = who || description || t('transactions.noName')
   const details = [who && description, account].filter(Boolean)
   const money = (cents: number) => formatMoney(cents, i18n.language)
@@ -67,7 +67,17 @@ export function TransactionRow(props: Props) {
             {name}
           </button>
           <div className="col-span-2 col-start-2 row-start-2 min-w-0 text-sm">
-            {details.length > 0 && <p className="text-muted-foreground">{details.join(' · ')}</p>}
+            {(details.length > 0 || series) && (
+              <p className="text-muted-foreground">
+                {series && (
+                  <>
+                    <RepeatIcon aria-hidden className="mr-1.5 inline size-3.5 align-[-0.125em]" />
+                    <span className="sr-only">{t('recurring.one')}: </span>
+                  </>
+                )}
+                {details.join(' · ')}
+              </p>
+            )}
             {note && (
               <p className="flex items-center gap-1.5">
                 <StickyNoteIcon aria-hidden className="size-3.5 shrink-0" />

@@ -14,6 +14,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { Panel } from '@/components/Panel'
 import { RadioList } from '@/components/RadioList'
 import { RulePreview } from '@/components/RulePreview'
+import { SeriesField } from '@/components/SeriesField'
 import { Slide } from '@/components/Slide'
 import { StepTitle } from '@/components/StepTitle'
 import { TextField } from '@/components/TextField'
@@ -26,6 +27,7 @@ import { type Account, accountName, type Person } from '@/lib/accounts'
 import { type Category, useCategories } from '@/lib/categories'
 import { type Debt, DEBT_PARTS, debtColor, debtInText, type DebtTarget, partOf, usualPart } from '@/lib/debts'
 import { formatDate, formatMoney } from '@/lib/format'
+import type { Series } from '@/lib/recurring'
 import {
   type Condition,
   countChanges,
@@ -49,8 +51,8 @@ import { usePages } from '@/lib/usePages'
 import { usePhone } from '@/lib/usePhone'
 import { useTint } from '@/lib/useTint'
 
-/** What a rule can do with its payments. Series join in M7. */
-const RESULTS: ResultKind[] = ['category', 'transfer', 'debt']
+/** What a rule can do with its payments. */
+const RESULTS: ResultKind[] = ['category', 'transfer', 'debt', 'series']
 
 type Data = {
   /** The payment the rule is made from. */
@@ -61,9 +63,11 @@ type Data = {
   category?: number
   transfer?: TransferTarget
   debt?: DebtResult
+  series?: number
   categories: Category[]
   recent: number[]
   debts: Debt[]
+  allSeries: Series[]
   accounts: Account[]
   people: Person[]
 }
@@ -90,7 +94,7 @@ export function RulePage({ data, error, onRetry, ...actions }: Props) {
   return <RuleWizard {...data} {...actions} />
 }
 
-function RuleWizard({ payment, rule, categories, recent, debts, accounts, people, ...props }: Data & Actions) {
+function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accounts, people, ...props }: Data & Actions) {
   const { onPreview, onSave, onOnly, onBack, ...start } = props
   const { t, i18n } = useTranslation()
   const phone = usePhone()
@@ -101,10 +105,11 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
   // With "both" one payment a month has everything; otherwise another one brings the interest.
   const split = !!payment?.debt && !!known?.rate && partOf(payment) !== 'both'
   const startWords = (kind: ResultKind) =>
-    payment ? startConditions(payment, kind !== 'category', kind === 'debt' ? known?.reference : undefined, split) : []
+    payment ? startConditions(payment, kind === 'transfer' || kind === 'debt', kind === 'debt' ? known?.reference : undefined, split) : []
   function startLines(kind: ResultKind): Condition[] {
     // Transfers with the same text go from each person to their own savings: so a rule is for one account.
     if (payment) return kind === 'transfer' ? [{ kind: 'account', account: payment.account }] : []
+    if (kind === 'series') return [{ kind: 'text', place: 'any', fit: 'contains', words: [] }]
     // From the page of a debt: its payments have the number of its contract, or at least the lender.
     const debt = debts.find((d) => d.id === start.debt?.to)
     const word = debt?.reference || debt?.lender
@@ -118,6 +123,8 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
   const [other, setOther] = useState(rule?.transfer ?? start.transfer)
   const [debt, setDebt] = useState<DebtTarget | undefined>((rule ?? start).debt?.to ?? known?.id)
   const [part, setPart] = useState((rule ?? start).debt?.part ?? usualPart(known))
+  const [series, setSeries] = useState((rule ?? start).series ?? payment?.series ?? 'new')
+  const [seriesName, setSeriesName] = useState(payment?.who || payment?.description || '')
   const [name, setName] = useState(rule?.name ?? '')
   const [extras, setExtras] = useState<Extras>({ except: [], manual: false, before: [] })
   const [pending, setPending] = useState<'save' | 'only'>()
@@ -126,6 +133,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
     category: category === undefined ? undefined : views.get(category)?.color,
     transfer: undefined,
     debt: typeof debt === 'number' ? debtColor(debt) : undefined,
+    series: undefined,
   }
   useTint(tints[what])
 
@@ -134,9 +142,16 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
     category: { category },
     transfer: { transfer: other },
     debt: { debt: debt === undefined ? undefined : { to: debt, part } },
+    series: { series },
   }
   const result = results[what]
-  const draft: RuleDraft = { name: name.trim() || undefined, conditions, ...result }
+  const isNew = what === 'series' && series === 'new'
+  const draft: RuleDraft = {
+    name: name.trim() || undefined,
+    conditions,
+    ...result,
+    seriesName: isNew ? seriesName.trim() : undefined,
+  }
   // The name changes nothing about the payments.
   const question = conditions.length ? JSON.stringify([conditions, result]) : undefined
   const { answer: preview, problem, waiting } = useAnswer(question, () => onPreview(draft))
@@ -147,8 +162,9 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
   }
   const view = category === undefined ? undefined : views.get(category)
   const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
-  const wording = { t, language: i18n.language, accountOf, debtOf }
-  const given = resultName(result, (id) => views.get(id)?.name, wording)
+  const seriesOf = (id: number) => allSeries.find((s) => s.id === id)?.name ?? ''
+  const wording = { t, language: i18n.language, accountOf, debtOf, seriesOf }
+  const given = isNew ? seriesName.trim() || undefined : resultName(result, (id) => views.get(id)?.name, wording)
   const otherOf = ({ transfer }: Transaction) => transfer && resultName({ transfer: transfer.with }, () => undefined, wording)
   const payee = payment && (payment.who || payment.description || t('transactions.noName'))
   const changes = preview ? countChanges(preview, extras) : 0
@@ -157,11 +173,12 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
   const missing = empty ? t('rules.needCondition') : given === undefined ? t(NEED[what]) : undefined
   // What "only this payment" gives. Without a rule nobody looks for the contract number later.
   const paid = debt === 'reference' ? known?.id : debt
-  const only: Result | undefined = what === 'debt' ? (paid === undefined ? undefined : { debt: { to: paid, part } }) : result
+  const only: Result | undefined = what === 'debt' ? (paid === undefined ? undefined : { debt: { to: paid, part } }) : isNew ? undefined : result
   const has = {
     category: category === payment?.category,
     transfer: other === payment?.transfer?.with,
     debt: !!payment?.debt && payment.debt.id === paid && partOf(payment) === part,
+    series: series === payment?.series,
   }
 
   function choose(next: typeof what) {
@@ -198,6 +215,11 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
     )
   }
 
+  // What a payment is and what it is one of are two things: a rule that is there decides about one of them.
+  // Payments of debts are among the recurring ones by themselves.
+  const choices = RESULTS.filter((value) =>
+    rule ? (value === 'series') === (kindOf(rule) === 'series') : start.series ? value === 'series' : value !== 'series' || !payment?.debt,
+  )
   const title = t(rule ? 'rules.changeTitle' : 'rules.new')
   const text = payment ? (
     <>
@@ -218,8 +240,8 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
         ? t('rules.willFit', { count: changes })
         : what === 'transfer'
           ? t('rules.willMove', { count: changes, account: given })
-          : what === 'category'
-            ? t('rules.willGet', { count: changes, category: given })
+          : what === 'category' || what === 'series'
+            ? t(what === 'series' ? 'rules.willJoin' : 'rules.willGet', { count: changes, category: given })
             : t(debt === 'reference' ? 'rules.willPayEach' : 'rules.willPay', { count: changes, debt: given })
 
   const form = (
@@ -237,7 +259,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
       <section aria-label={t('rules.result')} className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="w-full font-medium">{t('rules.result')}</h3>
-          {RESULTS.map((value) => (
+          {choices.map((value) => (
             <TogglePill key={value} pressed={what === value} onClick={() => choose(value)}>
               {t(`rules.results.${value}`)}
             </TogglePill>
@@ -266,6 +288,21 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
               value={part}
               onValueChange={setPart}
             />
+          </>
+        )}
+        {what === 'series' && (
+          <>
+            <SeriesField label={t('recurring.which')} series={allSeries} value={series} onValueChange={setSeries} />
+            {isNew && (
+              <TextField
+                label={t('recurring.name')}
+                hint={t('recurring.nameHint')}
+                maxLength={40}
+                autoComplete="off"
+                value={seriesName}
+                onValueChange={setSeriesName}
+              />
+            )}
           </>
         )}
         {what === 'transfer' && (
@@ -358,6 +395,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
           kind={what}
           otherOf={otherOf}
           debtOf={debtOf}
+          seriesOf={seriesOf}
           extras={extras}
           onExtras={setExtras}
         />
@@ -437,7 +475,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, accounts, people
   )
 }
 
-const NEED = { category: 'rules.needCategory', transfer: 'transfers.need', debt: 'debts.need' } as const
+const NEED = { category: 'rules.needCategory', transfer: 'transfers.need', debt: 'debts.need', series: 'recurring.needName' } as const
 
 const same = (a: Condition[], b: Condition[]) => JSON.stringify(a) === JSON.stringify(b)
 

@@ -393,3 +393,32 @@ export const NotADebt = meta.story({
     await waitFor(() => expect(canvas.queryByRole('button', { name: 'Harbour Leasing' })).not.toBeInTheDocument())
   },
 })
+
+/** The phone bill comes every month: Moneta sees how often, and finds the others. */
+export const MarkAsRecurring = meta.story({
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Northern Mobile”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Recurring payment' }))
+    await screen.findByText(/^Moneta found 6 more payments like it/)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Northern Mobile: 7 payments.')
+  },
+})
+
+export const NotRecurring = meta.story({
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Quick Net”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'It is not recurring' }))
+    await screen.findByText('Quick Net: no longer recurring.')
+  },
+})
+
+/** From the page of a recurring payment: all of its payments, also older ones. */
+export const PaymentsOfARecurringOne = meta.story({
+  args: { path: '/transactions?series=4&month=all' },
+  play: async ({ canvas }) => {
+    await canvas.findByText('Payments of “Internet”')
+  },
+})
