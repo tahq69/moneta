@@ -109,6 +109,5 @@ export const OnSomeOfThem = meta.story({
   },
 })
 
-const first = meta.story({ args: { tags: [] } })
-export const TheFirstOne = first
-export const TheFirstOneOnPhone = first.extend({ globals: onPhone })
+export const TheFirstOne = meta.story({ args: { tags: [] } })
+export const TheFirstOneOnPhone = TheFirstOne.extend({ globals: onPhone })

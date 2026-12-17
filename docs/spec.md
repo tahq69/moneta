@@ -190,6 +190,7 @@ leaves an empty database and the wizard starts again.
 | type | checking, card, savings, investment, cash, loan |
 | label | **Optional**, short, only needed when two accounts would otherwise look the same (e.g. "car", "•1234") |
 | opening balance | Set by the first import if the statement has one; editable |
+| tax refund | Only for investment: a pension fund, life insurance, or neither (§7.11) |
 | archived | Hidden from pickers and totals, history kept |
 | statement keys | **Hidden, learned automatically** (see below) |
 
@@ -411,7 +412,7 @@ at the bottom with the first four icons, without labels, and "More" for the rest
 - Recurring
 - Accounts
 - Import
-- Reports: what each tag cost, tax refund (when built)
+- Reports: what each tag cost, tax refund by year
 - Settings: General, Categories, Rules, Tags, Statement formats (the import profiles of §8.1), Members,
   Profile, Backups
 
@@ -469,6 +470,7 @@ Shows the number of transactions and rules using each category. Delete asks wher
 transactions and rules. A category with others inside cannot be deleted until those are moved or deleted.
 
 **New**: a colour, one of the eight `--series-*`. A category inside another one has the colour of its parent.
+For spending, "Tax refund": what its payments count as there (§7.11).
 
 **Changed**: the default categories come with English, Latvian and Russian names (§10.4). For the
 user's own categories one name is enough; names in the other languages are optional, and where
@@ -640,7 +642,16 @@ Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
 
 ### 6.14 Tax refund report
 
-**New**, see §7.11: Reports → "Tax refund YYYY", per person and group, with CSV export.
+**New**, see §7.11.
+
+- Reports has a row for each year: about how much comes back, "so far" or "can be handed in now", how many questions.
+- The page of a year: about how much comes back and why; for each person how much of the two limits is used, and what is
+  over them; the payments by kind. Choosing a person shows only theirs. The year and the person are in the address.
+- **Questions**: what Moneta cannot know (whom it was for, does it count), by payee, with "One by one".
+- A payment opens a sheet with what it counts as and for whom. The same sheet is behind "Tax refund" in the "…" of a
+  payment in Transactions.
+- "How to get it back": the steps in the system of the tax office (EDS), what counts and what does not, the limits.
+- "Save as a file": the same payments and totals as CSV.
 
 ---
 
@@ -933,20 +944,37 @@ are classified by hand. Suggestions find the patterns among them.
 **New** (from v1's planned work). Once a year, collect the expenses that reduce income tax in the
 annual declaration (EDS), per person, so filing takes minutes.
 
-- **What counts**: a `tax_group` on categories (`medical`, `education`, `pension_3`,
-  `life_insurance`, `donation`, or none), or one tag per group once tags exist. Seed the mapping
-  for the default categories (e.g. Pharmacy, Doctors) through the versioned defaults.
+- **What counts**: a category says what its payments are: `health`, `learning`, `donation`, `pension`, `life`, `ask` (only
+  some of them count) or nothing. Seed it for the default categories through the versioned defaults: Doctors `health`,
+  Children `ask`. Not Pharmacy: medicines do not count.
+- **One payment** can say something else than its category, by hand: the kind and the person, or "does not count".
+  An answer about a payee is also used for later payments to the same payee.
 - Pay-ins to pension and life-insurance pots count too: they are savings transfers (§7.4), so the
-  report reads them from the pots, counted for the **pot's owner**.
-- **Person**: the account's owner; payments from a shared account need a per-row
-  "tax person" (the report warns about rows that have none). Persons (§3) make payments for a
-  child possible: decide which parent they count for (open question).
-- **Limits** per year in a table (year, group, limit, per person), editable without a code
-  change. **Check the current limits and rules on vid.gov.lv before shipping; never hard-code
-  numbers from memory.**
+  report reads them from the pots, counted for the **pot's owner** (a child's pot: for the person who paid). An
+  investment account says whether it is a pension fund, life insurance or neither. A payment is never counted both as a
+  transfer and as a pay-in.
+- **Person**: the one the payment was *for*, because the limit is theirs. At first this is the account's owner; for a
+  payment from a shared account the report asks. A payment without an answer is not counted.
+- **Limits** are data of a year that comes with the app (year, limit of the first group, limit of the second, rate).
+  **Check the current limits and rules on vid.gov.lv before shipping; never hard-code
+  numbers from memory.** When the year has none yet, those of the year before are used and the report says so.
 - Refunds (positive rows in a counted category) reduce the total. Years by booked date.
-- UI: per person and group, the payments (date, counterparty, amount), the total and the limit.
-  Export as CSV with the same totals (a relative link).
+- UI: §6.14. Export as CSV with the same totals (a relative link).
+
+The rules for 2025, from the [guide of the tax office](https://www.vid.gov.lv/lv/media/33101/download) (version of
+5 January 2026):
+
+- Health, education and donations together: €600 a year for each person, and not more than 50% of the income. Donations are
+  used first. What is over it for health and education counts in the next three years, the oldest first; donations do not.
+- Pension funds (third level) and life insurance with savings together: €4,000 a year, and not more than 10% of the income.
+- 25.5% of that comes back, but never more than the income tax that was paid.
+- Health: doctors, dentists, vaccinations, a health policy. Not medicines, vitamins, glasses and contact lenses.
+  Education: higher and professional, courses for work, licensed hobby classes up to 18 years. Not kindergarten and school.
+- Children, a spouse, parents and grandparents can be in a declaration, each with an own limit; every payment only once.
+  Donations, pension funds and life insurance: only what people paid themselves.
+- The declaration can be handed in from 1 March of the next year, for three years.
+
+Moneta does not know the income before tax, so the limits by percent are said in words, and the result is "about".
 
 ---
 
@@ -1696,12 +1724,14 @@ leaves out transfers and adds up.
 
 Builds on persons (M1), savings (M5) and optionally tags (M11).
 
-- Tax groups on categories (seeded), tax person per row, limits table, report and CSV (§7.11).
+- What a category, an account and a payment count as (seeded for categories), for whom, limits by year, report and CSV
+  (§6.14, §7.11).
 
 **Done when** next year's declaration can be filled from the report.
 
-Tests: pay-ins to a pension pot count for the pot's owner; a category without a tax group is
-left out; refunds reduce the total; limits apply per person and per year; the CSV totals match
+Tests: pay-ins to a pension pot count for the pot's owner, and only once; a category without a kind is
+left out; a choice for one payment wins over its category; refunds reduce the total; limits apply per person and per year;
+donations use the limit first; what is over it counts in the next three years and then is gone; the CSV totals match
 the screen.
 
 ### M13 (optional) Bank connection (L)
@@ -1751,7 +1781,8 @@ database, backup or log; a connection of another household gives 404.
 9. **Move data from v1** (M10): re-import, or a migration script?
 10. **Forecast scope**: *assumed 2026-12-16, confirm later.* The household total, or one account; not per person.
 11. **Price-change threshold**: is "at least €0.50 and 3%" right?
-12. **Tax report**: which parent do payments for a child count for? Are donations in scope?
+12. **Tax report**: *answered 2026-12-17 by the rules of the tax office.* A child has an own limit, and one parent declares it,
+    once. Donations are in scope (§7.11).
 13. **Tags vs categories**: should "Children" stay a category, or become a tag across
     categories (clothes, doctors, school)?
 14. **Public repository**: the update check and free signing (SignPath) need a public repo with

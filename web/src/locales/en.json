@@ -1650,5 +1650,111 @@
     "notCounted": "transfer, not counted",
     "lastMonths_one": "The last {{count}} month. The table has all of them.",
     "lastMonths_other": "The last {{count}} months. The table has all of them."
+  },
+  "tax": {
+    "title": "Tax refund",
+    "text": "The state gives a part of the income tax back for doctors, education, donations, pension funds and life insurance.",
+    "howItWorks": "See how it works",
+    "about": "about {{amount}}",
+    "short": {
+      "running": "so far",
+      "open": "can be handed in now",
+      "late": "too late to hand in"
+    },
+    "back": "You can get back about",
+    "backSoFar": "So far you could get back about",
+    "backLate": "You could have got back about",
+    "backNote": "{{rate}} of the {{amount}} that counts. It is never more than the income tax that was paid that year.",
+    "stages": {
+      "running": "The declaration for {{year}} can be handed in from 1 March {{next}}.",
+      "open": "The declaration for {{year}} can be handed in now. There are three years for it.",
+      "late": "It is too late for {{year}}: a declaration can be handed in for three years."
+    },
+    "oldRules": "The rules for {{year}} are not here yet",
+    "oldRulesHint": "Moneta counts with those of {{year}} until an update brings the new ones.",
+    "people": "What counts for each person",
+    "joint": "Health, education, donations: {{amount}} of {{limit}}",
+    "savings": "Pension funds, life insurance: {{amount}} of {{limit}}",
+    "next": "Another {{amount}} is over the limit and counts in the next three years.",
+    "child": "{{name}} goes into the declaration of one parent, only once.",
+    "everybody": "Show everybody",
+    "kinds": {
+      "health": "Health",
+      "learning": "Education",
+      "donation": "Donations",
+      "pension": "Pension fund",
+      "life": "Life insurance"
+    },
+    "none": "Does not count",
+    "ask": "Only some of it: ask me",
+    "hints": {
+      "none": "It is not in the report.",
+      "health": "Doctors, dentists, tests, vaccinations and health insurance. Not medicines and glasses.",
+      "learning": "Studies, courses for work, and licensed hobby classes for children under 18. Not kindergarten and school.",
+      "donation": "To organisations of public benefit, such as a charity or a church.",
+      "pension": "What you pay into a private pension fund (the third level) yourself.",
+      "life": "Only insurance that also saves money, with a contract for at least 10 years.",
+      "ask": "Moneta asks about each payee once."
+    },
+    "categoryHint": "Choose what it is when the state gives tax back for it.",
+    "accountHint": "Choose what it is when the state gives tax back for what you pay in.",
+    "countsAs": "What it counts as",
+    "chooseKind": "Choose what it counts as",
+    "forWhom": "Whom was it for?",
+    "choosePerson": "Choose a person",
+    "forWhomHint": "Not who paid, but who was treated or studied. Everybody has a limit of their own.",
+    "ownHint": "The person who paid: nobody else can declare it.",
+    "openPayment": "See the payment",
+    "cameBack": "came back",
+    "saved": "{{kind}}: counts for {{name}}.",
+    "savedNone": "It does not count for the tax refund.",
+    "questions": "What Moneta does not know",
+    "questionsText": "The next payments to the same payee get the same answer. You can change it at any time.",
+    "questionsDone": "Everything is answered",
+    "questionsDoneHint": "The report has everything that counts.",
+    "doesItCount": "Does it count?",
+    "oneByOne": "One by one",
+    "asks_one": "{{count}} question",
+    "asks_other": "{{count}} questions",
+    "asksHint": "Whom was it for? Without an answer it is not counted.",
+    "empty": "Nothing counts for {{year}} yet",
+    "emptyHint": "Doctors count by themselves. For other spending, say in its category or in the payment itself what it is.",
+    "openCategories": "Choose which categories count",
+    "earlier": "Left over from earlier years",
+    "earlierHint": "It was over the limit then, so it counts now.",
+    "missing": "Is something missing? Open the payment in Transactions and press “Tax refund”.",
+    "file": "Save as a file",
+    "guide": "How to get it back",
+    "steps": {
+      "open": "From 1 March, log in to the system of the State Revenue Service (VID) and open the annual income declaration (gada ienākumu deklarācija).",
+      "look": "See what is there already. Pension funds, insurers, schools and some doctors send it themselves.",
+      "add": "Add what is missing. This page has it by person and by kind, with the dates.",
+      "family": "Children, a husband or wife, parents and grandparents get a page of their own in your declaration. Each payment counts only once.",
+      "papers": "Add a receipt, an invoice or the line of the bank statement. It must say what it was for, with the name and personal code of the person."
+    },
+    "counts": "What counts",
+    "countsList": {
+      "health": "Doctors, dentists, tests, vaccinations, operations",
+      "insurance": "Health insurance that you bought yourself",
+      "studies": "University, a profession, courses that you need for work",
+      "hobby": "Hobby classes for children under 18, when the teacher has a licence from the municipality",
+      "donation": "Your own donations to organisations of public benefit",
+      "savings": "Your own payments to a private pension fund, and to life insurance that saves money for at least 10 years"
+    },
+    "countsNot": "What does not",
+    "countsNotList": {
+      "medicine": "Medicines, vitamins and other things from the pharmacy",
+      "glasses": "Glasses and contact lenses",
+      "school": "Kindergarten and school fees",
+      "paid": "What an insurer or an employer paid"
+    },
+    "howMuch": "How much of it",
+    "limitsList": {
+      "joint": "Health, education and donations together: up to {{joint}} a year for each person, and not more than half of the income.",
+      "next": "What is over it for health and education counts in the next three years. For donations it does not.",
+      "savings": "Pension funds and life insurance together: up to {{savings}} a year, and not more than 10% of the income.",
+      "rate": "You get {{rate}} of that back, but not more than the income tax that was paid."
+    },
+    "source": "These are the rules for {{year}}. If you are not sure, ask the tax office:"
   }
 }

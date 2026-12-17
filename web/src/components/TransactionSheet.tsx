@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, ChevronDownIcon, HandCoinsIcon, ListChecksIcon, RepeatIcon, SparklesIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, ChevronDownIcon, HandCoinsIcon, ListChecksIcon, ReceiptEuroIcon, RepeatIcon, SparklesIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -100,6 +100,7 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, series
     actions.onSeries &&
     button(RepeatIcon, series ? 'recurring.changeWhich' : 'recurring.one', () => actions.onSeries!(transaction))
   const { seriesBy } = transaction
+  const taxButton = actions.onTax && button(ReceiptEuroIcon, 'tax.title', () => actions.onTax!(transaction))
   const ruleButton =
     by?.source === 'rule'
       ? origin && actions.onOpenRule && button(ListChecksIcon, 'transactions.openRule', () => actions.onOpenRule!(by.id))
@@ -184,6 +185,7 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, series
           {transferButton}
           {debtButton}
           {!series && seriesButton}
+          {taxButton}
           {origin &&
             by?.source === 'manual' &&
             actions.onRelease &&

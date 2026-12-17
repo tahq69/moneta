@@ -37,6 +37,7 @@ import { RulesPage } from '@/pages/settings/RulesPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 import { TagsPage } from '@/pages/settings/TagsPage'
 import { TagReportPage } from '@/pages/TagReportPage'
+import { TaxReportPage } from '@/pages/TaxReportPage'
 import { TransactionsPage } from '@/pages/TransactionsPage'
 
 import { releases } from './fakeComputer'
@@ -44,6 +45,7 @@ import { type FakeDebt, TODAY } from './fakeDebts'
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
 import { type FakeSeries, series as someSeries } from './fakeSeries'
 import { olderTagged, taggedPayments } from './fakeTags'
+import { taxPayments } from './fakeTax'
 import { transactions as someTransactions } from './fakeTransactions'
 import { useFakeComputer } from './useFakeComputer'
 import { useFakeDashboard } from './useFakeDashboard'
@@ -53,6 +55,7 @@ import { useFakeRules } from './useFakeRules'
 import { useFakeSavings } from './useFakeSavings'
 import { useFakeSeries } from './useFakeSeries'
 import { useFakeTags } from './useFakeTags'
+import { useFakeTax } from './useFakeTax'
 import { useFakeTransactions } from './useFakeTransactions'
 
 type Props = {
@@ -76,6 +79,8 @@ type Props = {
     | '/reports'
     | `/reports/tags/${number}`
     | `/reports/tags/${number}?${string}`
+    | `/reports/tax/${number}`
+    | `/reports/tax/${number}?person=${number}`
     | '/settings/rules'
     | '/settings/tags'
     | '/settings/general'
@@ -93,6 +98,10 @@ type Props = {
   packs?: Pack[]
   tags?: Tag[]
   savings?: SavingsYear[]
+  /** Payments from before, that only the reports look at. */
+  earlier?: Transaction[]
+  /** The newest year whose tax rules Moneta knows. */
+  taxRules?: number
   series?: FakeSeries[]
   /** "2026-11-18": nothing after it has happened yet. */
   today?: string
@@ -128,9 +137,10 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     list
       .filter((x) => x.date <= today)
       .map((x) => (x.series === undefined || known.some((s) => s.id === x.series) ? x : { ...x, series: undefined, seriesBy: undefined }))
-  const [own] = useState(() => ({ transactions: ready(lists.transactions ?? someTransactions), older: ready(olderTagged), tagged: taggedPayments }))
+  const [own] = useState(() => ({ transactions: ready(lists.transactions ?? someTransactions), older: lists.earlier ? [] : ready(olderTagged), tagged: lists.earlier ?? [...taggedPayments, ...taxPayments] }))
   const payments = useFakeTransactions({ ...own, categories: lists.categories, refuse })
   const tags = useFakeTags({ tags: lists.tags, payments, refuse })
+  const tax = useFakeTax({ today, payments, accounts, savings: lists.savings, known: lists.taxRules, refuse })
   const debts = useFakeDebts({ debts: lists.debts, plan: lists.plan, schedules: lists.schedules, payments, refuse })
   const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, debts: debts.debts, tags: tags.tags, accounts, people, refuse })
   const series = useFakeSeries({ series: known, today, payments, debts: debts.debts, accounts, people, refuse })
@@ -155,6 +165,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     debts,
     rules,
     tags: { ...tags, tags: tags.tags.map(withRules), costs: tags.costs.map(withRules) },
+    tax,
     series,
     savings,
     dashboard,
@@ -333,14 +344,14 @@ function ImportFormats() {
 }
 
 function Transactions() {
-  const { accounts, people, payments, debts, rules, tags, series, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, debts, rules, tags, tax, series, loading, error, retry } = useContext(Household)!
   const filters = readFilters(useSearch({ strict: false }))
   const navigate = useNavigate()
   const { data, onMore } = payments.read(filters)
   return (
     <TransactionsPage
       filters={filters}
-      data={loading ? undefined : { ...data, debts: debts.debts, series: series.series, rule: rules.nameOf(filters.rule), tags: tags.tags, accounts, people }}
+      data={loading ? undefined : { ...data, transactions: data.transactions.map((x) => ({ ...x, tax: tax.choiceOf(x) })), debts: debts.debts, series: series.series, rule: rules.nameOf(filters.rule), tags: tags.tags, accounts, people }}
       error={error}
       onRetry={retry}
       onFilters={(next) => void navigate({ to: '/transactions', search: next as never, resetScroll: false })}
@@ -357,6 +368,7 @@ function Transactions() {
       onOpenSeries={(id) => void navigate({ to: `/recurring/${id}` as never })}
       {...series.paymentActions}
       onNewTag={tags.onNew}
+      onTax={tax.onChoose}
       onOpenTag={(id) => void navigate({ to: `/reports/tags/${id}` as never })}
     />
   )
@@ -546,10 +558,12 @@ function Categories() {
 }
 
 function Reports() {
-  const { tags, loading, error, retry } = useContext(Household)!
+  const { tags, tax, loading, error, retry } = useContext(Household)!
   const navigate = useNavigate()
   return (
     <ReportsPage
+      taxes={loading ? undefined : tax.years}
+      onOpenTax={(year) => void navigate({ to: `/reports/tax/${year}` as never })}
       tags={loading ? undefined : tags.costs}
       error={error}
       onRetry={retry}
@@ -582,6 +596,28 @@ function TagOne() {
       onOpenPayments={() => void navigate({ to: '/transactions' })}
       onMakeRule={(tag) => void navigate({ to: '/rules/new' as never, search: { tag: tag.id } as never })}
       {...tags.actions}
+    />
+  )
+}
+
+function TaxOne() {
+  const { accounts, people, tax, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  const year = Number((useParams({ strict: false }) as { year?: string }).year)
+  const { person } = useSearch({ strict: false }) as { person?: number }
+  const open = (to: number, one?: number) => void navigate({ to: `/reports/tax/${to}` as never, search: { person: one } as never, resetScroll: false })
+  return (
+    <TaxReportPage
+      data={loading ? undefined : { report: tax.report(year), accounts, people }}
+      error={error}
+      onRetry={retry}
+      person={person}
+      onYear={(next) => open(next, person)}
+      onPerson={(next) => open(year, next)}
+      onBack={() => void navigate({ to: '/reports' })}
+      onChoose={tax.onChoose}
+      onOpenPayment={({ date }) => void navigate({ to: '/transactions', search: { month: date.slice(0, 7) } as never })}
+      onOpenCategories={() => void navigate({ to: '/settings/categories' })}
     />
   )
 }
@@ -639,6 +675,7 @@ function createPrototypeRouter(path: string) {
       createRoute({ getParentRoute: () => root, path: '/savings', component: Savings, staticData: { title: 'nav.savings' } }),
       createRoute({ getParentRoute: () => root, path: '/reports', component: Reports, staticData: { title: 'nav.reports' } }),
       createRoute({ getParentRoute: () => root, path: '/reports/tags/$id', component: TagOne, staticData: { title: 'nav.reports' } }),
+      createRoute({ getParentRoute: () => root, path: '/reports/tax/$year', component: TaxOne, staticData: { title: 'nav.reports' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/new', component: RuleOne, staticData: { title: 'settings.rules' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/$id', component: RuleOne, staticData: { title: 'settings.rules' } }),
       settings.addChildren([

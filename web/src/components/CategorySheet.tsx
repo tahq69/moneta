@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { type Category, type CategoryFields, categoryName, type CategoryKind, nameLanguage } from '@/lib/categories'
 import { CATEGORY_ICON_NAMES } from '@/lib/categoryIcons'
 import { type Language, LANGUAGE_NAMES, LANGUAGES } from '@/lib/i18n'
+import { TAX_RULES, type TaxRule } from '@/lib/tax'
 
 const COLORS = Array.from({ length: 8 }, (_, i) => i + 1)
 const colorOf = (number: number) => `var(--series-${number})`
@@ -66,6 +67,7 @@ function CategoryForm({ categories, category, kind: startKind, onSave, onDelete,
   const [parentId, setParentId] = useState(category?.parent)
   const [icon, setIcon] = useState(category?.icon ?? 'shapes')
   const [color, setColor] = useState(category?.color ?? 1)
+  const [tax, setTax] = useState<TaxRule | 'none'>(category?.tax ?? 'none')
 
   const parent = categories.find((c) => c.id === parentId)
   const hasInside = categories.some((c) => c.parent !== undefined && c.parent === category?.id)
@@ -81,7 +83,7 @@ function CategoryForm({ categories, category, kind: startKind, onSave, onDelete,
   async function save() {
     if (taken || !name) return
     const filled = LANGUAGES.map((l) => [l, names[l]?.trim()]).filter(([, text]) => text)
-    await onSave({ names: Object.fromEntries(filled), kind, parent: parentId, icon, color: parent?.color ?? color })
+    await onSave({ names: Object.fromEntries(filled), kind, parent: parentId, icon, color: parent?.color ?? color, ...(kind === 'spending' && tax !== 'none' && { tax }) })
   }
 
   return (
@@ -155,6 +157,18 @@ function CategoryForm({ categories, category, kind: startKind, onSave, onDelete,
           ]}
           value={parentId ?? 0}
           onValueChange={(value) => setParentId(value || undefined)}
+        />
+      )}
+      {kind === 'spending' && (
+        <SelectField
+          label={t('tax.title')}
+          hint={t(tax === 'none' ? 'tax.categoryHint' : `tax.hints.${tax}`)}
+          options={[
+            { value: 'none' as const, label: t('tax.none') },
+            ...TAX_RULES.map((value) => ({ value, label: t(value === 'ask' ? 'tax.ask' : `tax.kinds.${value}`) })),
+          ]}
+          value={tax}
+          onValueChange={setTax}
         />
       )}
       {!parent && (

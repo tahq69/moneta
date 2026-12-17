@@ -168,3 +168,12 @@ export const TagOfARule = meta.story({
     await waitFor(() => expect(args.onSave).toHaveBeenCalledWith(expect.objectContaining({ tags: [] })))
   },
 })
+
+/** The state gives tax back for some payments, whatever their category. */
+export const ForTheTaxRefund = meta.story({
+  args: { onTax: fn() },
+  play: async ({ args, userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Tax refund' }))
+    await waitFor(() => expect(args.onTax).toHaveBeenCalledWith(args.transaction))
+  },
+})

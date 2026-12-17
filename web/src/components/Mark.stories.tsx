@@ -2,9 +2,10 @@ import { debtViews } from '#.storybook/fakeDebts'
 import { tags } from '#.storybook/fakeTags'
 import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
-import { AccountIcon, CategoryMark, DebtMark, Mark, PersonMark, SeriesMark, TagMark } from '@/components/Mark'
+import { AccountIcon, CategoryMark, DebtMark, Mark, PersonMark, SeriesMark, TagMark, TaxMark } from '@/components/Mark'
 import { ACCOUNT_TYPES } from '@/lib/accounts'
 import { viewCategories } from '@/lib/categories'
+import { TAX_KINDS } from '@/lib/tax'
 
 const meta = preview.meta({ title: 'Components/Mark', component: Mark })
 
@@ -75,6 +76,17 @@ export const Categories = meta.story({
       <CategoryMark />
       {[...viewCategories(categories, 'en').values()].map((view) => (
         <CategoryMark key={view.id} category={view} />
+      ))}
+    </div>
+  ),
+})
+
+/** What the state gives tax back for. */
+export const TaxRefund = meta.story({
+  render: () => (
+    <div className="flex flex-wrap gap-3">
+      {TAX_KINDS.map((kind) => (
+        <TaxMark key={kind} kind={kind} />
       ))}
     </div>
   ),

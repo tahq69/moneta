@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { formatMoney } from '@/lib/format'
 import type { TagLink } from '@/lib/tags'
+import type { TaxChoice } from '@/lib/tax'
 
 // What the page of transactions shows (docs/spec.md §5, §7.8). The page gets these as props; when the
 // API of M3 exists, its generated types replace the ones here. The server filters and adds up.
@@ -49,6 +50,8 @@ export type Transaction = {
   by?: { source: 'manual' } | { source: 'match' } | { source: 'rule'; id: number; rule: string }
   /** What else it is about. They change nothing about the category, and a transfer can have them too. */
   tags?: TagLink[]
+  /** What it is for the tax refund, by its category or by hand. Missing: Moneta does not know. */
+  tax?: TaxChoice
   note?: string
   /** The statement it came with. */
   file?: string

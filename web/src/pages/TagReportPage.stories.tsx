@@ -119,8 +119,8 @@ export const OpenAPayment = meta.story({
   },
 })
 
-export const InLatvian = meta.story({ globals: { locale: 'lv' } })
-export const InRussianOnPhone = meta.story({ globals: { locale: 'ru', ...onPhone } })
+export const InLatvian = meta.story({ globals: { language: 'lv' } })
+export const InRussianOnPhone = meta.story({ globals: { language: 'ru', ...onPhone } })
 
 export const Loading = meta.story({
   args: { loading: true },

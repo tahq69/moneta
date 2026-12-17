@@ -177,13 +177,14 @@ needs them; don't make empty ones.
   `AmountChart` (how much each time; the list beside it is its table). `MoneyRing` is the ring of the dashboard and, as
   `MonthSummary`, of a month. The days ahead: `ForecastChart` with the `ForecastRow`s beside it as its table
   (`@/lib/forecast` works out balances by day). An address for the camera is a `QrCode`. Tags are `TagChips` on a row, a `TagsField` in a form, one `TagPicker` for a
-  list of rows; a tag is made and changed with `useTagSheet`. What something cost by month is `MonthBars` (with its own table). Several rows at once: `tick` of `TransactionRow` and a `SelectionBar`. Something new that needs people is a kind of `Attention`
+  list of rows; a tag is made and changed with `useTagSheet`. What something cost by month is `MonthBars` (with its own table). How much of a limit is used is a `LimitBar` with the numbers beside it. What counts for the tax refund and for whom: `TaxPaymentSheet` for one payment, `TaxQuestionsSheet` for what Moneta cannot know, kinds and colours from `@/lib/tax`. Several rows at once: `tick` of `TransactionRow` and a `SelectionBar`. Something new that needs people is a kind of `Attention`
   (`@/lib/dashboard`), shown by `AttentionList`. "in 3 days" is `formatInDays`, "today, 08:12" is `formatWhen`, "2.4 MB" is `formatSize`. The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
   the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
   `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts`, the savings of `fakeSavings.ts`, the debts of `fakeDebts.ts` (with a simple payoff plan) and the recurring payments of
   `fakeSeries.ts` (with older payments, ids from 5001). `today` of `PrototypeStory` is the last day that has happened.
   `fakeTags.ts` has the tags and older payments with them (ids from 7001), `useFakeTags.ts` adds up what they cost.
+  `fakeTax.ts` has payments for the tax refund (ids from 8001) and the limits, `useFakeTax.ts` works out the report.
   `fakeTransfers.ts` joins and frees the two sides of a transfer. `useFakeDashboard.ts` works out the days ahead and what
   needs people from all of them. `useFakeComputer.ts` (`fakeComputer.ts`) has the backups, the phone access and the releases;
   `onPhone` of `PrototypeStory` is a person on a phone at home.
@@ -192,6 +193,7 @@ needs them; don't make empty ones.
   error, waiting, phone). Groups: `UI/` (shadcn parts), `Components/`, `Blocks/`, `Pages/`.
   - `X.stories.tsx` sits next to `X.tsx`; for the generated shadcn files it is in `src/stories/ui/`.
   - Format: `import preview from '#.storybook/preview'`, `preview.meta({…})`, `meta.story({…})`.
+    Always `export const X = meta.story(…)` or `X.extend(…)`: `export const X = other` is left out of the tests without a word.
   - A page that needs the app's layout and links uses `PageStory` with a `path`. Other answers of the
     server: `parameters.api`, e.g. `{ 'GET /api/update': fails('…') }`; it is typed by the schema.
   - Stories that call the API or open dialogs get `docs: { story: { inline: false, height } }`.

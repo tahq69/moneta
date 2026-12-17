@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { CategoryIconName } from '@/lib/categoryIcons'
 import { type Language, LANGUAGES } from '@/lib/i18n'
+import type { TaxRule } from '@/lib/tax'
 
 // What the pages of categories show (docs/spec.md §6.4, §6.5, §10.4). The pages get these as props;
 // when the API of M3 exists, its generated types replace the ones here.
@@ -19,6 +20,8 @@ export type CategoryFields = {
   icon: CategoryIconName
   /** 1–8, a colour of the palette. One inside another has the colour of that one. */
   color: number
+  /** What its payments are for the tax refund. Missing: they do not count. */
+  tax?: TaxRule
 }
 
 /** `payments` and `rules` count what uses this category itself, without the ones inside it. */

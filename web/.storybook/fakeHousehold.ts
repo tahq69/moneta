@@ -40,7 +40,7 @@ export const accounts: Account[] = [
   account(3, 1, 'Swedbank', 'savings', 450_00, { label: 'holidays' }),
   account(4, 2, 'SEB', 'checking', -35_20),
   account(5, 2, '', 'cash', 80_00, { hasPayments: false, noStatements: true }),
-  account(6, 3, 'Swedbank Life', 'investment', 1875_40, { noStatements: true }),
+  account(6, 3, 'Swedbank Life', 'investment', 1875_40, { noStatements: true, tax: 'life' }),
   account(7, 'shared', 'Revolut', 'card', 318_90, { knownAs: [{ id: 3, text: 'Revolut', from: 'transfer' }] }),
   account(8, 'shared', 'Luminor', 'loan', -6200_00, { openingBalance: -9000_00 }),
   account(9, 2, 'Citadele', 'checking', 0, { archived: true }),

@@ -16,9 +16,9 @@ on the menu, the header and all existing pages; the screens of M1 (accounts, mem
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
 makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
 plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one), M8 (dashboard,
-the days ahead, suggestions of rules), M9 (backups, phone access, "What is new") and M11 (tags, what they cost). They take their data as props and are not in the app yet: their
+the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost) and M12 (tax refund). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the functions behind the pages, beginning with M1; or the screens of the later pages (M12 tax refund, M13 bank
+the functions behind the pages, beginning with M1; or the screens of the last, optional milestone (M13 bank
 connection).
 
 ## Milestones
@@ -39,7 +39,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M9 | Backups, phone access, polish | M | ◐ |
 | M10 | (optional) Move data from v1 | M | ☐ |
 | M11 | Tags | M | ◐ |
-| M12 | Tax refund report | M | ☐ |
+| M12 | Tax refund report | M | ◐ |
 | M13 | (optional) Bank connection | L | ☐ |
 
 ### M0 Foundation (spec §11)
@@ -197,6 +197,17 @@ and later install v0.0.2 over it without losing anything.
 - [ ] The report, API: the shapes the screens expect are in `web/src/lib/tags.ts`
 - [ ] Connect the screens, e2e
 
+### M12 Tax refund report (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Tax refund (what comes back, the limits of each person, the payments by
+  kind, questions, how to get it back, the file), and a row for each year in Pages/Reports
+- [x] "Tax refund" on the pages that exist: in a category, in an investment account, in the "…" and the sheet of a payment
+- [x] The rules read in the guide of the tax office for 2025 (spec §7.11 has them and the address)
+- [ ] The limits of the years as data, **checked on vid.gov.lv**; those of 2026 were not found in an official source yet
+- [ ] What a category, an account and a payment count as, and for whom, in the database; the kinds of the default categories
+- [ ] The report and its CSV file, API: the shapes the screens expect are in `web/src/lib/tax.ts`
+- [ ] Connect the screens, e2e
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -323,10 +334,18 @@ the owner's confirmation.
 | 2026-12-17 | "Choose several" in Transactions is for tags only, and only for what is on the page; a button chooses a whole day (assumed, confirm later) | Nobody should change a payment without seeing it; a trip is a few whole days |
 | 2026-12-17 | A tag is archived when it is over, and deleted when it was a mistake. Deleting keeps the payments, can be taken back, and removes rules that would do nothing without it (assumed, confirm later) | The vacation of last year should not be offered any more, but still be known |
 | 2026-12-17 | "vacation" and "Vacation " are the same name. A tag made while choosing gets the colour that is used least (assumed, confirm later) | Two tags for one thing would split what it cost |
+| 2026-12-17 | Tax refund: a limit belongs to the person the payment was **for**. A child has an own limit, and one parent puts it into their declaration, once. Donations are in scope, inside the same limit as health and education | Answers spec §12 question 12. This is how the tax office does it (guide for 2025) |
+| 2026-12-17 | Tax refund: medicines do not count, so Pharmacy is not a part of it, only Doctors. The category Children is "ask me" | The spec said otherwise, the guide of the tax office is clear. Hobby classes count, kindergarten does not |
+| 2026-12-17 | Tax refund: Moneta asks only what it cannot know: whom a payment from a shared account was for, and whether it counts in an "ask me" category. One answer is for all payments to that payee, also later ones (assumed, confirm later) | A family goes to the same few clinics and classes |
+| 2026-12-17 | Tax refund: any payment can be put in or left out by hand, whatever its category (assumed, confirm later) | A course may be in "Other"; a new category for one payment would spoil the budget |
+| 2026-12-17 | Tax refund: an investment account says whether it is a pension fund or life insurance. What is paid in counts for its owner; when the owner is a child, for the person who paid (assumed, confirm later) | The name of a bank does not say what the account is. Only own payments can be declared |
+| 2026-12-17 | Tax refund: what is over the limit for health and education moves to the next three years by itself | The rule of the tax office. Moneta knows only the years that are in it |
+| 2026-12-17 | Tax refund: the amount is "about". That it depends on the income and on the tax that was paid is said in words, not worked out (assumed, confirm later) | Moneta sees wages after tax, so it knows neither |
+| 2026-12-17 | Tax refund: the limits come with Moneta and its updates, and people cannot change them. Until the rules of a new year are there, those of the year before are used, and the page says so (assumed, confirm later) | Nobody should have to look up a law |
 
 ## Open questions still waiting for the owner
 
-Spec §12 questions 3, 4, 6–16, 18 and 19 are still open. When the owner answers one, move it to Decisions.
+Spec §12 questions 3, 4, 6–11, 13–16, 18 and 19 are still open. When the owner answers one, move it to Decisions.
 
 The Latvian and Russian texts (UI, server messages, installer questions, release notes) were written
 by the agent and need a native reader's check. The standard Latvian texts of the installer are the

@@ -38,6 +38,8 @@ export type AccountFields = {
   label: string
   /** Cents; negative when money is owed. */
   openingBalance: number
+  /** What is paid in here may give some income tax back. Only for investments. */
+  tax?: 'pension' | 'life'
 }
 
 export type Account = AccountFields & {

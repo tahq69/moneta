@@ -14,6 +14,7 @@
     "#.storybook/fakeSeries": "./.storybook/fakeSeries.ts",
     "#.storybook/fakeStatements": "./.storybook/fakeStatements.ts",
     "#.storybook/fakeTags": "./.storybook/fakeTags.ts",
+    "#.storybook/fakeTax": "./.storybook/fakeTax.ts",
     "#.storybook/fakeTransactions": "./.storybook/fakeTransactions.ts",
     "#.storybook/fakeTransfers": "./.storybook/fakeTransfers.ts",
     "#.storybook/useFakeDebts": "./.storybook/useFakeDebts.ts",

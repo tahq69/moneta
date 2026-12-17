@@ -97,3 +97,22 @@ export const DeleteUsed = meta.story({
     await screen.findByText(/payments, 2 rules/)
   },
 })
+
+/** What doctors cost is a part of the tax refund by itself. */
+export const ForTheTaxRefund = meta.story({
+  args: { category: of('Doctors') },
+  play: async ({ args, userEvent }) => {
+    await expect(await screen.findByLabelText('Tax refund')).toHaveTextContent('Health')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(args.onSave).toHaveBeenCalledWith(expect.objectContaining({ tax: 'health' })))
+  },
+})
+
+/** Wages are never a part of it. */
+export const IncomeIsNotAsked = meta.story({
+  args: { category: of('Salary') },
+  play: async () => {
+    await screen.findByLabelText('Name')
+    await expect(screen.queryByLabelText('Tax refund')).not.toBeInTheDocument()
+  },
+})

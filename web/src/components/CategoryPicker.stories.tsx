@@ -69,15 +69,14 @@ export const Search = meta.story({
   },
 })
 
-const nothing = meta.story({
+export const NothingFound = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Change' }))
     await userEvent.type(await screen.findByRole('combobox', { name: 'Search categories' }), 'unicorn')
     await waitFor(() => expect(screen.queryByRole('option')).not.toBeInTheDocument())
   },
 })
-export const NothingFound = nothing
-export const NothingFoundOnPhone = nothing.extend({ globals: onPhone })
+export const NothingFoundOnPhone = NothingFound.extend({ globals: onPhone })
 
 /** Money that came in starts with the income. */
 export const IncomeFirst = meta.story({ args: { recent: [], first: 'income' } })

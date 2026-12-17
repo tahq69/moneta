@@ -1,5 +1,6 @@
-import { expect } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
+import { quietYear } from '#.storybook/fakeSavings'
 import preview from '#.storybook/preview'
 import { PrototypeStory } from '#.storybook/PrototypeStory'
 
@@ -36,17 +37,26 @@ export const WithTheArchive = meta.story({
   },
 })
 
-const nothing = meta.story({
-  args: { tags: [] },
+/** The tax refund, a row for each year: how much could come back, and what Moneta has to ask. */
+export const TaxRefund = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const part = within(await canvas.findByRole('region', { name: 'Tax refund' }))
+    await part.findByRole('button', { name: /^2026.*so far/ })
+    await userEvent.click(part.getByRole('button', { name: /^2025.*can be handed in now/ }))
+    await canvas.findByText('The declaration for 2025 can be handed in now. There are three years for it.')
+  },
+})
+
+export const Empty = meta.story({
+  args: { tags: [], transactions: [], earlier: [], savings: [quietYear] },
   play: async ({ canvas }) => {
     await canvas.findByText('Nothing to show yet')
   },
 })
-export const Empty = nothing
-export const EmptyOnPhone = nothing.extend({ globals: onPhone })
+export const EmptyOnPhone = Empty.extend({ globals: onPhone })
 
-export const InLatvian = meta.story({ globals: { locale: 'lv' } })
-export const InRussianOnPhone = meta.story({ globals: { locale: 'ru', ...onPhone } })
+export const InLatvian = meta.story({ globals: { language: 'lv' } })
+export const InRussianOnPhone = meta.story({ globals: { language: 'ru', ...onPhone } })
 
 export const Loading = meta.story({
   args: { loading: true },

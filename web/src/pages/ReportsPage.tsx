@@ -1,33 +1,37 @@
-import { ArchiveIcon, TagIcon } from 'lucide-react'
+import { ArchiveIcon, CircleHelpIcon, ReceiptEuroIcon, TagIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
-import { TagMark } from '@/components/Mark'
+import { Mark, TagMark } from '@/components/Mark'
 import { Panel } from '@/components/Panel'
 import { PanelSection } from '@/components/PanelSection'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatMoney, formatPeriod } from '@/lib/format'
 import { type TagCost, tagColor } from '@/lib/tags'
+import type { TaxYear } from '@/lib/tax'
 
-type Actions = {
+type CostActions = {
   onOpenTag: (tag: TagCost) => void
   /** Where tags are made, renamed and deleted. */
   onOpenTags: () => void
   onOpenPayments: () => void
 }
-type Props = Actions & {
+type Props = CostActions & {
+  onOpenTax: (year: number) => void
   /** Undefined while they are being loaded. */
   tags?: TagCost[]
+  /** The newest first. The running year is always there. */
+  taxes?: TaxYear[]
   error?: string
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Reports). M11 connects it to the API and to its place in router.tsx; M12 adds the
-// tax refund as a second section.
-export function ReportsPage({ tags, error, onRetry, ...actions }: Props) {
+// Designed in Storybook (Pages/Reports). M11 connects it to the API and to its place in router.tsx, M12 the
+// tax refund.
+export function ReportsPage({ tags, taxes, error, onRetry, onOpenTax, ...actions }: Props) {
   const { t } = useTranslation()
   return (
     <Panel>
@@ -48,11 +52,49 @@ export function ReportsPage({ tags, error, onRetry, ...actions }: Props) {
           </div>
         )}
       </PanelSection>
+      {!error && taxes && (
+        <PanelSection title={t('tax.title')} description={t('tax.text')}>
+          <Taxes taxes={taxes} onOpen={onOpenTax} />
+        </PanelSection>
+      )}
     </Panel>
   )
 }
 
-function Costs({ tags, onOpenTag, onOpenTags, onOpenPayments }: Actions & { tags: TagCost[] }) {
+function Taxes({ taxes, onOpen }: { taxes: TaxYear[]; onOpen: (year: number) => void }) {
+  const { t, i18n } = useTranslation()
+  const [newest] = taxes
+  if (taxes.every(({ back, questions }) => !back && !questions)) {
+    return (
+      <Button variant="secondary" onClick={() => onOpen(newest.year)}>
+        <CircleHelpIcon aria-hidden />
+        {t('tax.howItWorks')}
+      </Button>
+    )
+  }
+  return (
+    <ul className="max-w-3xl">
+      {taxes.map(({ year, stage, back, questions }) => (
+        <li key={year}>
+          <ListRow
+            faint={stage === 'late'}
+            mark={
+              <Mark>
+                <ReceiptEuroIcon strokeWidth={1.5} />
+              </Mark>
+            }
+            title={year}
+            detail={[t(`tax.short.${stage}`), questions > 0 && t('tax.asks', { count: questions })].filter(Boolean).join(' · ')}
+            end={t('tax.about', { amount: formatMoney(back, i18n.language) })}
+            onClick={() => onOpen(year)}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Costs({ tags, onOpenTag, onOpenTags, onOpenPayments }: CostActions & { tags: TagCost[] }) {
   const { t, i18n } = useTranslation()
   const [old, setOld] = useState(false)
   const used = tags

@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, RepeatIcon, SparklesIcon, StickyNoteIcon, TagIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, ReceiptEuroIcon, RepeatIcon, SparklesIcon, StickyNoteIcon, TagIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,6 +26,8 @@ export type TransactionActions = {
   /** Says that it comes again and again, or changes which recurring payment it is one of. */
   onSeries: (transaction: Transaction) => void
   onNotSeries: (transaction: Transaction) => void
+  /** Says whether the state gives tax back for it. Missing: this place does not ask. */
+  onTax?: (transaction: Transaction) => void
 }
 
 type Props = TransactionActions & {
@@ -41,7 +43,7 @@ export function TransactionMenu({ transaction, name, onOpen, onTags, ...actions 
   const { t } = useTranslation()
   const button = useRef<HTMLButtonElement>(null)
   const tagging = useRef(false)
-  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt, onSeries, onNotSeries } = actions
+  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt, onSeries, onNotSeries, onTax } = actions
   const { amount, by, transfer, debt, series } = transaction
   return (
     <DropdownMenu>
@@ -114,6 +116,12 @@ export function TransactionMenu({ transaction, name, onOpen, onTags, ...actions 
           <DropdownMenuItem onSelect={() => onRelease(transaction)}>
             <Undo2Icon />
             {t('transactions.release')}
+          </DropdownMenuItem>
+        )}
+        {onTax && !transfer && !debt && (
+          <DropdownMenuItem onSelect={() => onTax(transaction)}>
+            <ReceiptEuroIcon />
+            {t('tax.title')}
           </DropdownMenuItem>
         )}
         {onTags && (

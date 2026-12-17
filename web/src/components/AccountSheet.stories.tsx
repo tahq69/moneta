@@ -134,3 +134,15 @@ export const ChangeWithoutPayments = meta.story({
 })
 
 export const Archived = meta.story({ args: { account: accounts[8] } })
+
+/** What is paid into a pension fund gives some tax back. Moneta cannot see from the bank that it is one. */
+export const PensionFund = meta.story({
+  play: async ({ args, userEvent }) => {
+    await choose(userEvent, 'Type', 'Investment')
+    await choose(userEvent, 'Bank', 'SEB')
+    await choose(userEvent, 'Tax refund', 'Pension fund')
+    await userEvent.type(screen.getByLabelText('Balance at the start'), '0')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(args.onSave).toHaveBeenCalledWith(expect.objectContaining({ type: 'investment', tax: 'pension' })))
+  },
+})

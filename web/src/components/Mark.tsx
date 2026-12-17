@@ -4,8 +4,11 @@ import {
   CarIcon,
   CircleQuestionMarkIcon,
   CreditCardIcon,
+  GraduationCapIcon,
   HandCoinsIcon,
+  HandHeartIcon,
   HandshakeIcon,
+  HeartPulseIcon,
   HouseIcon,
   LandmarkIcon,
   type LucideIcon,
@@ -14,6 +17,7 @@ import {
   RepeatIcon,
   TagIcon,
   TrendingUpIcon,
+  UmbrellaIcon,
   UsersIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -25,6 +29,7 @@ import { type Debt, debtColor, type DebtKind } from '@/lib/debts'
 import type { SeriesKind } from '@/lib/recurring'
 import { kindOf, type Result } from '@/lib/rules'
 import { type Tag, tagColor } from '@/lib/tags'
+import { taxColor, type TaxKind } from '@/lib/tax'
 
 /** The round picture at the start of a line. It repeats what the line says, so screen readers skip it. */
 export function Mark({ color, children }: { color?: string; children: ReactNode }) {
@@ -103,6 +108,28 @@ export function TagMark({ tag }: { tag?: Pick<Tag, 'color'> }) {
   return (
     <Mark color={tag && tagColor(tag)}>
       <TagIcon strokeWidth={1.5} />
+    </Mark>
+  )
+}
+
+const TAXES: Record<TaxKind, LucideIcon> = {
+  health: HeartPulseIcon,
+  learning: GraduationCapIcon,
+  donation: HandHeartIcon,
+  pension: PiggyBankIcon,
+  life: UmbrellaIcon,
+}
+
+export function TaxIcon({ kind }: { kind: TaxKind }) {
+  const Icon = TAXES[kind]
+  return <Icon aria-hidden strokeWidth={1.5} />
+}
+
+/** Something the state gives tax back for. */
+export function TaxMark({ kind }: { kind: TaxKind }) {
+  return (
+    <Mark color={taxColor(kind)}>
+      <TaxIcon kind={kind} />
     </Mark>
   )
 }

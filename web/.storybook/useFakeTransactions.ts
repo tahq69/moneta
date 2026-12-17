@@ -95,7 +95,9 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
   }
 
   function read(filters: Filters) {
-    const more = filters.tag ? [...older, ...tagged] : filters.series ? older : undefined
+    // A month from before can be opened from the reports: then it is there.
+    const before = filters.month && filters.month < (transactions.map((x) => x.date).sort()[0] ?? '').slice(0, 7)
+    const more = filters.tag || before ? [...older, ...tagged] : filters.series ? older : undefined
     const all = more ? [...transactions, ...more].toSorted((a, b) => b.date.localeCompare(a.date)) : transactions
     const months = [...new Set(all.map((x) => x.date.slice(0, 7)))].sort()
     const month = filters.month ?? months.at(-1) ?? 'all'

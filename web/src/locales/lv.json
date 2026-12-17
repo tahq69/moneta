@@ -1716,5 +1716,112 @@
     "lastMonths_zero": "Pēdējie {{count}} mēneši. Tabulā ir visi.",
     "lastMonths_one": "Pēdējais {{count}} mēnesis. Tabulā ir visi.",
     "lastMonths_other": "Pēdējie {{count}} mēneši. Tabulā ir visi."
+  },
+  "tax": {
+    "title": "Nodokļu atmaksa",
+    "text": "Valsts atdod daļu ienākuma nodokļa par ārstiem, izglītību, ziedojumiem, pensiju fondiem un dzīvības apdrošināšanu.",
+    "howItWorks": "Skatīt, kā tas darbojas",
+    "about": "apmēram {{amount}}",
+    "short": {
+      "running": "līdz šim",
+      "open": "var iesniegt jau tagad",
+      "late": "iesniegt ir par vēlu"
+    },
+    "back": "Jūs varat atgūt apmēram",
+    "backSoFar": "Līdz šim jūs varētu atgūt apmēram",
+    "backLate": "Jūs būtu varējuši atgūt apmēram",
+    "backNote": "{{rate}} no {{amount}}, kas tiek ņemti vērā. Nekad nav vairāk par ienākuma nodokli, kas samaksāts tajā gadā.",
+    "stages": {
+      "running": "Deklarāciju par {{year}}. gadu varēs iesniegt no {{next}}. gada 1. marta.",
+      "open": "Deklarāciju par {{year}}. gadu var iesniegt jau tagad. Tam ir trīs gadi.",
+      "late": "Par {{year}}. gadu ir par vēlu: deklarāciju var iesniegt trīs gadu laikā."
+    },
+    "oldRules": "{{year}}. gada noteikumu šeit vēl nav",
+    "oldRulesHint": "Moneta rēķina pēc {{year}}. gada noteikumiem, līdz atjauninājums atnesīs jaunos.",
+    "people": "Kas tiek ņemts vērā katram cilvēkam",
+    "joint": "Veselība, izglītība, ziedojumi: {{amount}} no {{limit}}",
+    "savings": "Pensiju fondi, dzīvības apdrošināšana: {{amount}} no {{limit}}",
+    "next": "Vēl {{amount}} pārsniedz limitu un tiks ņemti vērā nākamajos trijos gados.",
+    "child": "{{name}}: jāiekļauj viena vecāka deklarācijā, tikai vienu reizi.",
+    "everybody": "Rādīt visus",
+    "kinds": {
+      "health": "Veselība",
+      "learning": "Izglītība",
+      "donation": "Ziedojumi",
+      "pension": "Pensiju fonds",
+      "life": "Dzīvības apdrošināšana"
+    },
+    "none": "Netiek ņemts vērā",
+    "ask": "Tikai daļa: jautāt man",
+    "hints": {
+      "none": "Pārskatā tā nav.",
+      "health": "Ārsti, zobārsti, analīzes, vakcinācija un veselības apdrošināšana. Zāles un brilles ne.",
+      "learning": "Studijas, darbam vajadzīgi kursi un licencēti pulciņi bērniem līdz 18 gadiem. Bērnudārzs un skola ne.",
+      "donation": "Sabiedriskā labuma organizācijām, piemēram, labdarībai vai baznīcai.",
+      "pension": "Tas, ko pats iemaksājat privātajā pensiju fondā (3. līmenī).",
+      "life": "Tikai apdrošināšana ar uzkrājumu un līgumu vismaz uz 10 gadiem.",
+      "ask": "Par katru saņēmēju Moneta pajautā vienu reizi."
+    },
+    "categoryHint": "Izvēlieties, kas tas ir, ja valsts par to atdod nodokli.",
+    "accountHint": "Izvēlieties, kas tas ir, ja valsts atdod nodokli par iemaksām šeit.",
+    "countsAs": "Kas tas ir",
+    "chooseKind": "Izvēlieties, kas tas ir",
+    "forWhom": "Par ko tika maksāts?",
+    "choosePerson": "Izvēlieties cilvēku",
+    "forWhomHint": "Nevis kurš maksāja, bet kurš ārstējās vai mācījās. Katram ir savs limits.",
+    "ownHint": "Cilvēks, kurš maksāja: neviens cits to nevar deklarēt.",
+    "openPayment": "Skatīt maksājumu",
+    "cameBack": "atmaksāts",
+    "saved": "{{kind}}: ņemts vērā, {{name}}.",
+    "savedNone": "Nodokļu atmaksā tas netiek ņemts vērā.",
+    "questions": "Ko Moneta nezina",
+    "questionsText": "Nākamie maksājumi tam pašam saņēmējam saņems to pašu atbildi. To var mainīt jebkurā laikā.",
+    "questionsDone": "Uz visu ir atbildēts",
+    "questionsDoneHint": "Pārskatā ir viss, kas tiek ņemts vērā.",
+    "doesItCount": "Vai tas tiek ņemts vērā?",
+    "oneByOne": "Pa vienam",
+    "asks_zero": "{{count}} jautājumu",
+    "asks_one": "{{count}} jautājums",
+    "asks_other": "{{count}} jautājumi",
+    "asksHint": "Par ko tika maksāts? Bez atbildes tas netiek ieskaitīts.",
+    "empty": "Par {{year}}. gadu vēl nav nekā, ko ņemt vērā",
+    "emptyHint": "Ārsti tiek ņemti vērā paši. Par citiem tēriņiem norādiet kategorijā vai pašā maksājumā, kas tas ir.",
+    "openCategories": "Izvēlēties, kuras kategorijas ņemt vērā",
+    "earlier": "Palicis no iepriekšējiem gadiem",
+    "earlierHint": "Toreiz tas pārsniedza limitu, tāpēc tiek ņemts vērā tagad.",
+    "missing": "Vai kaut kā trūkst? Atveriet maksājumu sadaļā “Darījumi” un nospiediet “Nodokļu atmaksa”.",
+    "file": "Saglabāt failā",
+    "guide": "Kā to atgūt",
+    "steps": {
+      "open": "No 1. marta ieejiet Valsts ieņēmumu dienesta (VID) sistēmā un atveriet gada ienākumu deklarāciju.",
+      "look": "Apskatiet, kas tur jau ir. Pensiju fondi, apdrošinātāji, skolas un daži ārsti to nosūta paši.",
+      "add": "Pievienojiet to, kā trūkst. Šajā lapā viss ir pa cilvēkiem un veidiem, ar datumiem.",
+      "family": "Bērniem, vīram vai sievai, vecākiem un vecvecākiem jūsu deklarācijā ir katram sava lapa. Katrs maksājums skaitās tikai vienu reizi.",
+      "papers": "Pievienojiet čeku, rēķinu vai bankas izraksta rindu. Tur jābūt norādītam, par ko maksāts, un cilvēka vārdam un personas kodam."
+    },
+    "counts": "Kas tiek ņemts vērā",
+    "countsList": {
+      "health": "Ārsti, zobārsti, analīzes, vakcinācija, operācijas",
+      "insurance": "Veselības apdrošināšana, ko nopirkāt paši",
+      "studies": "Augstskola, profesija, darbam vajadzīgi kursi",
+      "hobby": "Pulciņi bērniem līdz 18 gadiem, ja pasniedzējam ir pašvaldības licence",
+      "donation": "Jūsu paša ziedojumi sabiedriskā labuma organizācijām",
+      "savings": "Jūsu paša iemaksas privātajā pensiju fondā un dzīvības apdrošināšanā, kas krāj naudu vismaz 10 gadus"
+    },
+    "countsNot": "Kas netiek ņemts vērā",
+    "countsNotList": {
+      "medicine": "Zāles, vitamīni un citas preces no aptiekas",
+      "glasses": "Brilles un kontaktlēcas",
+      "school": "Maksa par bērnudārzu un skolu",
+      "paid": "Tas, ko samaksāja apdrošinātājs vai darba devējs"
+    },
+    "howMuch": "Cik daudz",
+    "limitsList": {
+      "joint": "Veselība, izglītība un ziedojumi kopā: līdz {{joint}} gadā katram cilvēkam un ne vairāk kā puse no ienākumiem.",
+      "next": "Kas to pārsniedz par veselību un izglītību, tiek ņemts vērā nākamajos trijos gados. Ziedojumiem tā nav.",
+      "savings": "Pensiju fondi un dzīvības apdrošināšana kopā: līdz {{savings}} gadā un ne vairāk kā 10% no ienākumiem.",
+      "rate": "No tā jūs atgūstat {{rate}}, bet ne vairāk par samaksāto ienākuma nodokli."
+    },
+    "source": "Šie ir {{year}}. gada noteikumi. Ja neesat droši, jautājiet nodokļu dienestam:"
   }
 }

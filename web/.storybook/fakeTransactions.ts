@@ -1,6 +1,7 @@
 import type { Category, CategoryKind } from '@/lib/categories'
 import type { CategoryIconName } from '@/lib/categoryIcons'
 import type { TagLink } from '@/lib/tags'
+import type { TaxRule } from '@/lib/tax'
 import type { Transaction } from '@/lib/transactions'
 
 import { recentDebtPayments } from './fakeDebts'
@@ -64,12 +65,17 @@ function plant(seeds: Seed[], kind: CategoryKind, first: number) {
   return list
 }
 
+/** Medicines do not count, so the pharmacy is not here. Of what children cost only some does. */
+const TAX: Record<string, TaxRule> = { Doctors: 'health', Children: 'ask' }
+
 const own: Category = { id: 201, names: { lv: 'Makšķerēšana' }, kind: 'spending', icon: 'shapes', color: 7, payments: 0, rules: 0 }
 
 /** The last one was made by the family and has a name in one language only. */
-export const categories: Category[] = [...plant(SPENDING, 'spending', 1), ...plant(INCOME, 'income', 101), own].map((c) =>
-  ['Groceries', 'Fuel', 'Internet', 'Utilities', 'Salary', 'Pharmacy'].includes(c.names.en ?? '') ? { ...c, rules: c.names.en === 'Groceries' ? 2 : 1 } : c,
-)
+export const categories: Category[] = [...plant(SPENDING, 'spending', 1), ...plant(INCOME, 'income', 101), own]
+  .map((c) =>
+    ['Groceries', 'Fuel', 'Internet', 'Utilities', 'Salary', 'Pharmacy'].includes(c.names.en ?? '') ? { ...c, rules: c.names.en === 'Groceries' ? 2 : 1 } : c,
+  )
+  .map((c) => (TAX[c.names.en ?? ''] ? { ...c, tax: TAX[c.names.en ?? ''] } : c))
 
 /** The id of a category by its English name. */
 export function category(name: string) {

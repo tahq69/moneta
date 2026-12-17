@@ -69,14 +69,13 @@ export const LetARuleAddIt = meta.story({
   },
 })
 
-const nothing = meta.story({
+export const Empty = meta.story({
   args: { tags: [] },
   play: async ({ canvas }) => {
     await canvas.findByText('No tags yet')
   },
 })
-export const Empty = nothing
-export const EmptyOnPhone = nothing.extend({ globals: onPhone })
+export const EmptyOnPhone = Empty.extend({ globals: onPhone })
 
 export const NotSaved = meta.story({
   args: { refuse: 'The tag was not saved. Please try again.' },

@@ -16,6 +16,7 @@ import { PairChecksSheet } from '@/components/PairChecksSheet'
 import { Panel } from '@/components/Panel'
 import { SelectionBar } from '@/components/SelectionBar'
 import { TagPicker } from '@/components/TagPicker'
+import { TaxPaymentSheet } from '@/components/TaxPaymentSheet'
 import { TransactionFilters } from '@/components/TransactionFilters'
 import { type TransactionActions, TransactionMenu } from '@/components/TransactionMenu'
 import { TransactionRow } from '@/components/TransactionRow'
@@ -39,6 +40,7 @@ import { formatDay, formatMoney } from '@/lib/format'
 import type { Series, SeriesFields, SeriesGuess } from '@/lib/recurring'
 import { type Done, type Result, resultName } from '@/lib/rules'
 import { nextColor, type Tag, tagColor, type TagFields, tagsOn } from '@/lib/tags'
+import type { TaxChoice } from '@/lib/tax'
 import {
   byDay,
   countFilters,
@@ -119,6 +121,8 @@ type Actions = {
   onNewTag: (fields: TagFields) => Promise<Tag>
   /** What the tag cost. */
   onOpenTag: (tag: number) => void
+  /** Says what these payments count as for the tax refund. */
+  onTax: (payments: number[], choice: TaxChoice) => Promise<Undoable>
 }
 type Props = Actions & {
   /** They are the search part of the address (see readFilters). */
@@ -140,11 +144,19 @@ export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
 function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
   const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
   const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, ...others } = rest
-  const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, onTag, onNewTag, onOpenTag, ...data } = others
+  const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, onTag, onNewTag, onOpenTag, onTax, ...data } = others
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const { transactions, count, sum, month, summary, categories, recent, debts, series, tags, accounts, people } = data
   const views = useCategories(categories)
+  /** Wages are never a part of the tax refund. Money back from a doctor is: it makes the sum smaller. */
+  const taxOf = ({ category }: Transaction) =>
+    categories.find((c) => c.id === category)?.kind === 'income'
+      ? undefined
+      : (transaction: Transaction) => {
+          closeSheet()
+          setTaxing(({ time }) => ({ open: true, transaction, time: time + 1 }))
+        }
   // What is open stays while it slides out, and every opening starts afresh.
   const [sheet, setSheet] = useState<{ open: boolean; transaction?: Transaction; time: number }>({
     open: false,
@@ -166,6 +178,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     open: false,
     time: 0,
   })
+  const [taxing, setTaxing] = useState<{ open: boolean; transaction?: Transaction; time: number }>({ open: false, time: 0 })
   const [checking, setChecking] = useState(false)
   const [tagging, setTagging] = useState<{ open: boolean; payments: number[]; button: HTMLElement | null }>({
     open: false,
@@ -444,6 +457,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
                           onOpen={open}
                           onTags={(button) => setTagging({ open: true, payments: [id], button })}
                           {...actions}
+                          onTax={taxOf(transaction)}
                         />
                       )
                     }
@@ -516,6 +530,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           tags={tags}
           onNewTag={onNewTag}
           {...actions}
+          onTax={taxOf(sheet.transaction)}
           onSave={async (fields) => {
             await onSave(sheet.transaction!, fields)
             closeSheet()
@@ -570,6 +585,22 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             setRepeating((old) => ({ ...old, open: false }))
             const name = typeof to === 'number' ? seriesOf(to)?.name : to.name
             tell(t('recurring.joined', { name, count: changed }), undo)
+          }}
+        />
+      )}
+      {taxing.transaction && (
+        <TaxPaymentSheet
+          key={`tax-${taxing.time}`}
+          open={taxing.open}
+          onClose={() => setTaxing((old) => ({ ...old, open: false }))}
+          payment={{ ...taxing.transaction, amount: -taxing.transaction.amount }}
+          choice={taxing.transaction.tax}
+          people={people}
+          onSave={async (choice) => {
+            const { undo } = await onTax([taxing.transaction!.id], choice)
+            setTaxing((old) => ({ ...old, open: false }))
+            const name = people.find((p) => p.id === choice.person)?.name
+            tell(choice.kind === 'none' ? t('tax.savedNone') : t('tax.saved', { kind: t(`tax.kinds.${choice.kind}`), name }), undo)
           }}
         />
       )}

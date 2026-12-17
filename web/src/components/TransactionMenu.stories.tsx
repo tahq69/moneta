@@ -80,3 +80,13 @@ export const WithTags = meta.story({
     await waitFor(() => expect(args.onTags).toHaveBeenCalledWith(button))
   },
 })
+
+/** A single payment can be a part of the tax refund, whatever its category says. */
+export const ForTheTaxRefund = meta.story({
+  args: { onTax: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'More for “Cinema Riverside”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Tax refund' }))
+    await waitFor(() => expect(args.onTax).toHaveBeenCalledWith(args.transaction))
+  },
+})

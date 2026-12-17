@@ -92,6 +92,7 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
   const [amount, setAmount] = useState<number | undefined>(
     account?.type === 'loan' ? -account.openingBalance : (account?.openingBalance ?? 0),
   )
+  const [tax, setTax] = useState<NonNullable<AccountFields['tax']> | 'none'>(account?.tax ?? 'none')
   const [tried, setTried] = useState(false)
 
   const banks = [...new Set([...BANKS, ...accounts.map((a) => a.bank).filter(Boolean)])]
@@ -106,7 +107,11 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
   async function save() {
     setTried(true)
     if (taken || amount === undefined || (type !== 'cash' && !bankName)) return
-    await onSave({ ...fields, openingBalance: isLoan && amount ? -amount : amount })
+    await onSave({
+      ...fields,
+      openingBalance: isLoan && amount ? -amount : amount,
+      ...(type === 'investment' && tax !== 'none' && { tax }),
+    })
   }
 
   return (
@@ -179,6 +184,18 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
       )}
       {type !== 'cash' && bank === OTHER && (
         <TextField label={t('accounts.bankName')} maxLength={40} value={otherBank} onValueChange={setOtherBank} />
+      )}
+      {type === 'investment' && (
+        <SelectField
+          label={t('tax.title')}
+          hint={t(tax === 'none' ? 'tax.accountHint' : `tax.hints.${tax}`)}
+          options={(['none', 'pension', 'life'] as const).map((value) => ({
+            value,
+            label: t(value === 'none' ? 'tax.none' : `tax.kinds.${value}`),
+          }))}
+          value={tax}
+          onValueChange={setTax}
+        />
       )}
       <TextField
         label={t(taken ? 'accounts.label' : 'accounts.labelOptional')}
