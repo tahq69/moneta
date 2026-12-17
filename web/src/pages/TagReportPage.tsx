@@ -19,7 +19,7 @@ import { type Category, useCategories } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDate, formatMoney, formatMonth, formatPeriod } from '@/lib/format'
 import { daysOf, periodOf, type ReportFilters, type Tag, tagColor, type TagReport, yearOf } from '@/lib/tags'
-import type { Transaction } from '@/lib/transactions'
+import { paymentName, type Transaction } from '@/lib/transactions'
 import { useTint } from '@/lib/useTint'
 
 type Data = {
@@ -195,7 +195,7 @@ function Report({ report, tags, categories, debts, accounts, people, filters, on
                         <CategoryMark category={category === undefined ? undefined : views.get(category)} />
                       )
                     }
-                    title={who || description || t('transactions.noName')}
+                    title={paymentName(payment, t)}
                     detail={[
                       transfer && t('reports.notCounted'),
                       formatDate(date, i18n.language),

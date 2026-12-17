@@ -39,15 +39,16 @@ export function unlink(list: Transaction[], id: number): Transaction[] {
 /**
  * Makes a payment a transfer, or a payment of a debt; without a target it is a payment like any other.
  * @param other the payment on the other side, when people chose one.
+ * @param silent the account on the other side has no statements.
  */
-export function link(list: Transaction[], id: number, to?: TransferTarget | DebtLink, by?: Transaction['by'], other?: number) {
+export function link(list: Transaction[], id: number, to?: TransferTarget | DebtLink, by?: Transaction['by'], other?: number, silent = to !== undefined && typeof to !== 'object' && isSilent(to)) {
   const free = unlink(list, id)
   if (to === undefined) return free
   if (typeof to === 'object') return free.map((x) => (x.id === id ? { ...x, category: undefined, debt: to, by } : x))
   const payment = free.find((x) => x.id === id)!
   const found = otherSides(free, payment, to)
   const side = other ?? (found.length === 1 ? found[0].id : undefined)
-  const added = side === undefined && isSilent(to) ? Math.max(...free.map((x) => x.id)) + 1 : undefined
+  const added = side === undefined && silent ? Math.max(...free.map((x) => x.id)) + 1 : undefined
   return free.flatMap((x): Transaction[] => {
     if (x.id === side) {
       return [{ ...x, category: undefined, transfer: { with: payment.account, other: id }, by: { source: 'match' } }]

@@ -189,7 +189,8 @@ leaves an empty database and the wizard starts again.
 | bank | Pick from a list (Swedbank, Revolut, SEB, Luminor, Citadele, Swedbank Life, Other…); none for cash. "Other" lets the user type a name |
 | type | checking, card, savings, investment, cash, loan |
 | label | **Optional**, short, only needed when two accounts would otherwise look the same (e.g. "car", "•1234") |
-| opening balance | Set by the first import if the statement has one; editable |
+| opening balance | Set by the first import if the statement has one; editable. For cash, people count or guess it |
+| since | Only for cash: the day of the opening balance. Moneta follows the cash from that day on (§5.5) |
 | tax refund | Only for investment: a pension fund, life insurance, or neither (§7.11) |
 | archived | Hidden from pickers and totals, history kept |
 | statement keys | **Hidden, learned automatically** (see below) |
@@ -249,7 +250,7 @@ The type determines how money moving between accounts is reported:
 - counterparty, description, reference (e.g. a loan contract number), note (user's)
 - `external_id`: unique per account, for de-duplication on re-import
 - `raw`: the original row as JSON, shown in the detail view for debugging imports
-- import batch
+- import batch; none for a payment in cash, which people write down themselves (`own`, §5.5)
 - **classification**: exactly one of
   - *none* (uncategorized),
   - *category* (spending or income),
@@ -260,7 +261,7 @@ The type determines how money moving between accounts is reported:
 - **provenance** for each of the two: `source` (`manual` | `rule` | `auto_match` | `import`),
   `rule_id` if a rule set it, and `locked` (true when chosen by hand).
 
-Mirror legs (§7.3) are read-only rows the app creates in savings pots.
+Mirror legs (§7.3) are read-only rows the app creates in savings pots and in cash accounts.
 
 ### 5.2 Transactions page
 
@@ -396,6 +397,26 @@ conditions: "Give a category", "Mark as transfers", "Mark as payments of a debt"
 The same wizard is used from Settings → Rules for "new rule" and "edit rule", starting at step 1
 without a source row.
 
+### 5.5 Payments in cash
+
+**New** (owner's wish, 2026-12-17). No bank knows what was paid in cash, so people write it down. It is optional: a
+family without a cash account loses nothing, and its withdrawals stay in the category "Cash withdrawals".
+
+- **"Cash payment"** beside the search in Transactions (on phones a "+"), and in the sheet of a cash account. It asks for
+  the amount; paid or received, category, where or from whom, the day (today, never later, never before the account
+  starts) and the wallet (only when there are several; the own one first) can be left as they are. It says how much is
+  left afterwards. "Save and add another" keeps the sheet open: most people do this once a day, at home.
+- **Only in cash accounts.** In an account with statements the next import would bring the same payment again. For the same
+  reason no statement is imported into a cash account.
+- Without a cash account the button makes one first: whose it is, how much is there, on which day.
+- The row is like any other: it counts in the month, in tags, in recurring payments and in the tax refund. Without a
+  category the rules are asked, as on import; a category that people chose is `manual` and locked.
+- Everything about it can be changed, and it can be deleted, with an undo. Rows from a bank never can.
+- More than what is in the wallet can be spent: a withdrawal may not be here yet. The sheet says so.
+- **Withdrawals** are not spending: the money moved to a wallet (§7.2). **Counting the cash** finds what nobody wrote down
+  (§7.12).
+- A phone reaches Moneta only at home (§9.3), so paying in a shop and writing it down there at once is not possible.
+
 ---
 
 ## 6. Screens
@@ -432,7 +453,7 @@ theme: light/dark/system). Switching the language takes effect at once and is sa
 - **Needs your attention**, the most important first: accounts that are or will be below zero, payments that did not
   come, imports whose closing balance did not reconcile, backups that are missing or too old (§6.11), banks that need a new confirmation or could not be read (§8.5,
   M13), no new payment for 14 days, uncategorized rows, possible transfers
-  waiting for confirmation, unknown loan references, price changes ("2 recurring payments have a new price") and ended
+  waiting for confirmation, cash withdrawals when it is not clear whose cash it is (§7.2), unknown loan references, price changes ("2 recurring payments have a new price") and ended
   series (§7.6), reallocation suggestions (§7.4), recurring-series suggestions, rule suggestions (§7.10). One line each,
   four at once; a press leads to where people can act. When there is nothing, it says so.
 - **Coming up**: the next five expected payments and income.
@@ -448,7 +469,8 @@ A list grouped by person (and "shared") with balances; above it the sums (everyd
 and a filter by person. Under a person's heading the name leaves out the owner. Create and edit in a sheet
 with the fields from §4.1.
 The display name is shown live while editing. Archive and delete (delete only when the account
-has no rows). An account detail can link to its transactions and imports.
+has no rows). An account detail can link to its transactions and imports. The sheet of a cash account begins with what is
+there, and with "Cash payment" (§5.5) and "Count the cash" (§7.12).
 
 ### 6.4 Category picker
 
@@ -732,6 +754,15 @@ Rule
   are merged.
 - The sheet "Transfer between own accounts" shows the candidate other legs and lets the user pick one, or an account when
   none of them is it.
+- The **fee** of a transfer is spent, although its amount is not: it counts in "Bank fees".
+- **Cash withdrawals** (**New**). When the household has a cash account, a row that a rule puts into the category "Cash
+  withdrawals" becomes a transfer to a wallet (source `auto_match`), if it is clear whose: taken from a person's own
+  account, and this person has exactly one cash account, or has none and there is exactly one shared one. Otherwise Moneta
+  asks "Whose cash is it?" at the top of Transactions, with every wallet and "Nobody follows it" as answers; the answer is
+  remembered.
+  - Only from the day on which the cash account starts: what was taken out before is in its opening balance already.
+  - A category chosen by hand is never changed without asking. Saying that a withdrawal is not a transfer gives it its
+    category back, and Moneta leaves it alone.
 - Unmarking a transfer unlinks both legs; they go back to rules, but not to the one that had marked them.
 
 ### 7.3 Savings pots and mirror legs
@@ -976,6 +1007,27 @@ The rules for 2025, from the [guide of the tax office](https://www.vid.gov.lv/lv
 
 Moneta does not know the income before tax, so the limits by percent are said in words, and the result is "about".
 
+### 7.12 Counted cash
+
+**New** (owner's wish, 2026-12-17). Nobody remembers every coffee. People say how much there really is, and what is missing
+becomes one row.
+
+- `cash_counts` (account, day, amount, the row it made). One count for an account and a day; a second one on the same day
+  takes the place of the first.
+- **Less than expected**: the row is spending, by default in the seeded category "Cash, not recorded"; people can choose what
+  most of it was for.
+- **More than expected**: either it came from an own account whose statement is not here yet (default; it counts as
+  nothing, like a transfer), or somebody gave it (income).
+- **As expected**: the count is kept, without a row.
+- **The row follows the count.** Its amount is always what was counted less everything else in the account until the end of
+  that day. When a row of that day or before is added, changed or removed (a forgotten payment, a withdrawal that an import
+  brings), it is worked out again in the same database transaction. At zero the row disappears; when its sign turns, it
+  gets the default of the other case. So the balance after a count is what was counted, whatever comes later.
+- The row cannot be edited apart from category, tags and note. Removing it removes the count.
+- A payment of the same day counts as one from before the count. The sheet of a payment says when it is a part of what was
+  missing.
+- Pure function with tests: counts and rows in, rows of the counts out.
+
 ---
 
 ## 8. Import with column mapping (owner's point 6)
@@ -1058,7 +1110,8 @@ Shared behaviour:
 2. Skip duplicates by `(account, external_id)`.
 3. On the account's first import, set the opening balance from the statement.
 4. Run classification rules on the new rows (§7.1), including debt rules.
-5. Match transfers and complete one-sided transfers (§7.2), and replace mirrors (§7.3).
+5. Match transfers and complete one-sided transfers (§7.2), replace mirrors (§7.3), send withdrawals to their wallets
+   (§7.2) and work out the rows of cash counts again (§7.12).
 6. Run series rules.
 7. Reconcile: compare the computed balance with the statement's closing balance; show the
    difference if any.
@@ -1441,6 +1494,7 @@ Spending:
 | Home and household | Mājsaimniecība | Дом и быт |
 | Gifts | Dāvanas | Подарки |
 | Cash withdrawals | Skaidras naudas izņemšana | Снятие наличных |
+| Cash, not recorded | Skaidra nauda, nav pierakstīta | Наличные, не записано |
 | Bank fees | Bankas komisijas | Банковские комиссии |
 | Debt interest | Parādu procenti | Проценты по долгам |
 | Taxes and fees | Nodokļi un nodevas | Налоги и пошлины |
@@ -1607,6 +1661,7 @@ new bank's CSV can be mapped in the UI.
   data and provenance, notes.
 - Manual categorization (locked).
 - Month summary beside the transactions (§5.2; needed to see that categorization works).
+- Payments in cash, written down by hand (§5.5).
 
 **Done when** a month of imported rows can be categorized by hand on a phone without friction.
 
@@ -1632,10 +1687,12 @@ rule's effect is visible before it is saved.
 - Marking a payment as a transfer (§5.3) and the wizard action **Transfer** (own accounts and savings).
 - Mirror legs and their replacement by real statement rows.
 - Reallocations (§7.4): by account groups, chained-move suggestions, manual switch.
+- Cash withdrawals as transfers to a wallet (§7.2), and counting the cash (§7.12).
 - Savings page (per year, per month, per person, share of income).
 
 **Done when** a move from one person's pot to the other's does not change the savings figures,
-and a pot without statements still shows the right balance.
+a pot without statements still shows the right balance, and a withdrawal that is imported after the cash was counted does not
+change what was counted.
 
 ### M6 Debts (L)
 

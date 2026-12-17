@@ -9,7 +9,7 @@ import type { CategoryView } from '@/lib/categories'
 import { type Debt, partOf } from '@/lib/debts'
 import { formatMoney } from '@/lib/format'
 import type { Tag } from '@/lib/tags'
-import type { Transaction } from '@/lib/transactions'
+import { paymentName, type Transaction } from '@/lib/transactions'
 
 type Props = {
   transaction: Transaction
@@ -42,7 +42,7 @@ export function TransactionRow(props: Props) {
   const { transaction, category, other, debt, whole, account, choosing = false, onOpen, onChooseCategory, menu, tags = [], tick } = props
   const { t, i18n } = useTranslation()
   const { who, description, amount, fee, note, series } = transaction
-  const name = who || description || t('transactions.noName')
+  const name = paymentName(transaction, t)
   const details = [who && description, account].filter(Boolean)
   const money = (cents: number) => formatMoney(cents, i18n.language)
   const place =

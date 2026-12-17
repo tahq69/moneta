@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { SlidersHorizontalIcon } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CategoryField } from '@/components/CategoryField'
@@ -25,10 +25,12 @@ type Props = {
   tags?: Tag[]
   /** How many payments the filters leave. */
   count: number
+  /** A button beside the search. */
+  action?: ReactNode
 }
 
 /** What a list of payments shows: a search, and the rest beside it, or behind a button on phones. */
-export function TransactionFilters({ filters, onFilters, count, ...lists }: Props) {
+export function TransactionFilters({ filters, onFilters, count, action, ...lists }: Props) {
   const { t } = useTranslation()
   const phone = usePhone()
   const [open, setOpen] = useState(false)
@@ -57,6 +59,7 @@ export function TransactionFilters({ filters, onFilters, count, ...lists }: Prop
             <SlidersHorizontalIcon aria-hidden className="size-5" />
           </Button>
         )}
+        {action}
       </div>
       {phone ? (
         <FormSheet open={open} onClose={() => setOpen(false)} title={t('transactions.filters')}>
@@ -71,7 +74,7 @@ export function TransactionFilters({ filters, onFilters, count, ...lists }: Prop
   )
 }
 
-type ChoicesProps = Omit<Props, 'onFilters' | 'count'> & { compact: boolean; onChange: (next: Filters) => void }
+type ChoicesProps = Omit<Props, 'onFilters' | 'count' | 'action'> & { compact: boolean; onChange: (next: Filters) => void }
 
 function Choices({ filters, onChange, accounts, people, categories, recent, tags = [], compact }: ChoicesProps) {
   const { t, i18n } = useTranslation()

@@ -1,6 +1,7 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
 import { openMenu } from '#.storybook/a11y'
+import { cashPayments } from '#.storybook/fakeCash'
 import { payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionMenu } from '@/components/TransactionMenu'
@@ -88,5 +89,16 @@ export const ForTheTaxRefund = meta.story({
     await userEvent.click(canvas.getByRole('button', { name: 'More for “Cinema Riverside”' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Tax refund' }))
     await waitFor(() => expect(args.onTax).toHaveBeenCalledWith(args.transaction))
+  },
+})
+
+/** What people wrote down themselves can be changed and deleted. */
+export const PaidInCash = meta.story({
+  args: { transaction: cashPayments[1], name: 'Market', onEdit: fn(), onDelete: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'More for “Market”' }))
+    await screen.findByRole('menuitem', { name: 'Delete the payment' })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Change the payment' }))
+    await waitFor(() => expect(args.onEdit).toHaveBeenCalledWith(cashPayments[1]))
   },
 })

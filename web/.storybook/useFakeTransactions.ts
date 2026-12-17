@@ -14,6 +14,7 @@ import {
 } from '@/lib/transactions'
 
 import { categories as someCategories, category, transactions as someTransactions } from './fakeTransactions'
+import { type FakeCount, settle } from './fakeCash'
 import { checksOf, link, otherSides, unlink } from './fakeTransfers'
 
 type Options = {
@@ -29,6 +30,8 @@ type Options = {
 
 const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 const total = (list: Transaction[]) => list.reduce((sum, x) => sum + x.amount - (x.fee ?? 0), 0)
+/** Of a transfer only the fee is spent. */
+const totalSpent = (list: Transaction[]) => total(list.map((x) => (x.transfer ? { ...x, amount: 0 } : x)))
 
 /** Tags that were taken off by hand: no rule adds them again. Only the server needs to know. */
 type Remembered = Transaction & { untagged?: number[] }
@@ -51,7 +54,9 @@ export function setTags(x: Transaction, ids: number[]): Transaction {
 
 /** What the server would say about a month. */
 export function summarize(all: Transaction[], categories: Category[]): MonthSummary {
-  const list = all.filter((x) => !x.transfer)
+  const fees = categories.find((c) => c.names.en === 'Bank fees')?.id
+  // The money of a transfer stays, but its fee is gone.
+  const list = all.flatMap((x) => (!x.transfer ? [x] : x.fee && fees ? [{ ...x, transfer: undefined, amount: 0, category: fees }] : []))
   const find = (id?: number) => categories.find((c) => c.id === id)
   const topOf = (x: Transaction) => (x.debt ? ('debts' as const) : (find(x.category)?.parent ?? x.category))
   const kindOf = (x: Transaction) => (x.debt ? 'spending' : (find(x.category)?.kind ?? (x.amount > 0 ? 'income' : 'spending')))
@@ -77,7 +82,9 @@ export function summarize(all: Transaction[], categories: Category[]): MonthSumm
 
 /** Payments, categories and their actions, on lists that live as long as the story. Stands in for the server. */
 export function useFakeTransactions({ transactions: some = someTransactions, older: before = [], tagged: earlier = [], categories: cats = someCategories, refuse }: Options) {
-  const [transactions, setTransactions] = useState(some)
+  const [written, setTransactions] = useState(some)
+  const [counts, setCounts] = useState<FakeCount[]>([])
+  const transactions = settle(written, counts)
   const [older, setOlder] = useState(before)
   const [tagged, setTagged] = useState(earlier)
   const [plain, setCategories] = useState(cats)
@@ -103,10 +110,13 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
     const month = filters.month ?? months.at(-1) ?? 'all'
     const inMonth = all.filter((x) => month === 'all' || x.date.startsWith(month))
     const words = filters.search?.toLowerCase()
-    const hasCategory = ({ category: own, transfer, debt }: Transaction) =>
+    const fees = plain.find((c) => c.names.en === 'Bank fees')?.id
+    const hasCategory = ({ category: own, transfer, debt, fee }: Transaction) =>
       filters.category === 'none'
         ? own === undefined && !transfer && !debt
-        : own !== undefined && (own === filters.category || parentOf(own) === filters.category)
+        : transfer
+          ? !!fee && filters.category === fees
+          : own !== undefined && (own === filters.category || parentOf(own) === filters.category)
     // Without an account a transfer is one line: the side the money left. A line Moneta added shows only there.
     const isKind = ({ amount, transfer, debt }: Transaction) =>
       filters.kind === 'debt' ? !!debt : filters.kind === (transfer ? 'transfer' : amount > 0 ? 'in' : 'out')
@@ -128,7 +138,7 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
       data: {
         transactions: fits.slice(0, pages * PAGE_SIZE),
         count: fits.length,
-        sum: total(filters.account ? fits : fits.filter((x) => !x.transfer)),
+        sum: filters.account ? total(fits) : totalSpent(fits),
         month,
         months,
         summary: summarize(inMonth, plain),
@@ -171,15 +181,17 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
   }
 
   /** Puts a changed list in place, with a way back. */
-  async function put(change: (list: Transaction[]) => Transaction[], check?: number) {
+  async function put(change: (list: Transaction[]) => Transaction[], check?: number, count?: (list: FakeCount[]) => FakeCount[]) {
     await answer()
     setTransactions(change)
     if (check !== undefined) setAnswered((ids) => [...ids, check])
+    if (count) setCounts(count)
     return {
       undo: async () => {
         await soon()
         setTransactions(transactions)
         setAnswered(answered)
+        setCounts(counts)
       },
     }
   }
@@ -195,6 +207,9 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
     everything: [...transactions, ...older, ...tagged],
     change,
     put,
+    answered,
+    counts,
+    first: some,
     actions: {
       async onTag(ids: number[], tag: number, on: boolean) {
         await answer()

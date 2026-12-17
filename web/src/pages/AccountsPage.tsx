@@ -13,6 +13,7 @@ import { TogglePill } from '@/components/TogglePill'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCash } from '@/components/useCash'
 import {
   type Account,
   type AccountFields,
@@ -24,6 +25,7 @@ import {
   shortAccountName,
   totals,
 } from '@/lib/accounts'
+import type { CashTools } from '@/lib/cash'
 import { formatMoney } from '@/lib/format'
 import { useTint } from '@/lib/useTint'
 
@@ -33,6 +35,8 @@ type Actions = {
   onArchive: (account: Account, archived: boolean) => Promise<unknown>
   onDelete: (account: Account) => Promise<unknown>
   onForget: (account: Account, name: KnownName) => Promise<unknown>
+  /** Writing down and counting cash, from the account it is in. */
+  cash: CashTools
 }
 type Props = Actions & {
   /** Undefined while it is being loaded. */
@@ -48,8 +52,9 @@ export function AccountsPage({ data, error, onRetry, ...actions }: Props) {
   return <Accounts {...data} {...actions} />
 }
 
-function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget }: Data & Actions) {
+function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget, cash: tools }: Data & Actions) {
   const { t } = useTranslation()
+  const cash = useCash(tools, accounts, people)
   const [chosen, setChosen] = useState<Account['owner']>()
   // The account stays while the sheet slides out.
   const [sheet, setSheet] = useState<{ open: boolean; account?: Account }>({ open: false })
@@ -93,7 +98,9 @@ function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget }: D
     </Button>
   )
   const editor = (
+    <>
     <AccountSheet
+      today={tools.today}
       open={sheet.open}
       onClose={close}
       people={people}
@@ -114,7 +121,17 @@ function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget }: D
         void remove(account)
       }}
       onForget={(account, name) => void onForget(account, name).catch((problem: Error) => toast.error(problem.message))}
+      onPay={({ id }) => {
+        close()
+        cash.pay(id)
+      }}
+      onCount={({ id }) => {
+        close()
+        cash.count(id)
+      }}
     />
+    {cash.sheets}
+    </>
   )
 
   if (accounts.length === 0) {

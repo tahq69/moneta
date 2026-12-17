@@ -1,5 +1,7 @@
 import { expect, screen, waitFor, within } from 'storybook/test'
 
+import { withCash } from '#.storybook/fakeCash'
+import { accounts } from '#.storybook/fakeHousehold'
 import { category, many, overspent, sorted } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { PrototypeStory } from '#.storybook/PrototypeStory'
@@ -509,10 +511,146 @@ export const ForTheTaxRefund = meta.story({
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Tax refund' }))
     await userEvent.click(await screen.findByLabelText('What it counts as'))
     await userEvent.click(await screen.findByRole('option', { name: 'Education' }))
+    // A list that is still fading out takes the next press.
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
     await userEvent.click(await screen.findByLabelText('Whom was it for?'))
     await userEvent.click(await screen.findByRole('option', { name: 'Mia' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText('Education: counts for Mia.')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  },
+})
+
+/** What was paid in cash comes from no bank: people write it down, and it counts like the rest. */
+export const PayInCash = meta.story({
+  args: { transactions: withCash },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Cash payment' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Cash payment' }))
+    await userEvent.type(sheet.getByLabelText('How much?'), '7,20')
+    await userEvent.type(sheet.getByLabelText('Where (optional)'), 'Bakery')
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Bakery: €7.20 saved.')
+    await canvas.findByRole('button', { name: 'Bakery' })
+    await canvas.findByText('11 payments have no category yet')
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Bakery' })).not.toBeInTheDocument())
+  },
+})
+export const PayInCashOnPhone = meta.story({
+  args: { transactions: withCash },
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Cash payment' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Cash payment' }))
+    await userEvent.type(sheet.getByLabelText('How much?'), '7,20')
+  },
+})
+
+/** The list of one wallet. A payment without a name is called by what it is. */
+export const OneWallet = meta.story({
+  args: { transactions: withCash, path: '/transactions?account=5' },
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Market' })
+    await canvas.findByRole('button', { name: 'Paid in cash' })
+    await canvas.findByText('+€20.00')
+  },
+})
+
+export const ChangeACashPayment = meta.story({
+  args: { transactions: withCash },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Market' }))
+    await screen.findByText('Written down by hand')
+    await userEvent.click(screen.getByRole('button', { name: 'Change the payment' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Change the payment' }))
+    const amount = sheet.getByLabelText('How much?')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '21,30')
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }))
+    await canvas.findByText('-€21.30')
+  },
+})
+
+export const DeleteACashPayment = meta.story({
+  args: { transactions: withCash },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Market”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete the payment' }))
+    await screen.findByText('Market: deleted.')
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Market' })).not.toBeInTheDocument())
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await canvas.findByRole('button', { name: 'Market' })
+  },
+})
+
+/** A withdrawal from a shared card: whose wallet it went to only people know. Then it is a transfer, and only its fee is spent. */
+export const WhoseCash = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^1 cash withdrawal: whose cash is it/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Jānis Cash' }))
+    await screen.findByText('Cash withdrawal: transfer · Jānis Cash')
+    await screen.findByText('That was all of them')
+    await waitFor(() => expect(canvas.queryByRole('button', { name: /whose cash is it/ })).not.toBeInTheDocument())
+  },
+})
+
+/** What nobody wrote down is one line. A payment that is remembered later makes it smaller by itself. */
+export const CountTheCash = meta.story({
+  args: { transactions: withCash, path: '/transactions?account=5' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Cash payment' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Forgot what you paid for? Count the cash' }))
+    await userEvent.type(await screen.findByLabelText('How much is there really?'), '55')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await canvas.findByRole('button', { name: 'Cash count' })
+    await canvas.findByText('-€25.00')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Cash payment' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Cash payment' }))
+    await userEvent.type(sheet.getByLabelText('How much?'), '10')
+    await sheet.findByText(/This payment is a part of that/)
+    await userEvent.type(sheet.getByLabelText('Where (optional)'), 'Kebab')
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }))
+    await canvas.findByText('-€15.00')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Cash count' }))
+    await screen.findByText(/^You counted €55\.00/)
+  },
+})
+
+/** A family without a cash account gets one on the way. */
+export const FirstCash = meta.story({
+  args: { accounts: accounts.filter((a) => a.type !== 'cash') },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Cash payment' }))
+    const account = within(await screen.findByRole('dialog', { name: 'New account' }))
+    await account.findByText('Anna Cash')
+    await userEvent.type(account.getByLabelText('Cash at the start'), '60')
+    await userEvent.click(account.getByRole('button', { name: 'Save' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Cash payment' }))
+    await userEvent.type(sheet.getByLabelText('How much?'), '4')
+    await sheet.findByText('Then there is €56.00 left.')
+  },
+})
+
+/** More cash than expected, because nobody has said yet where a withdrawal went. Once they do, the line of the count is gone. */
+export const ExplainedLater = meta.story({
+  args: { path: '/transactions?account=5' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Cash payment' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Forgot what you paid for? Count the cash' }))
+    await userEvent.type(await screen.findByLabelText('How much is there really?'), '130')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await canvas.findByRole('button', { name: 'Cash count' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(canvas.getByRole('button', { name: /^1 cash withdrawal/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Jānis Cash' }))
+    await canvas.findByRole('button', { name: 'Cash withdrawal' })
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Cash count' })).not.toBeInTheDocument())
   },
 })

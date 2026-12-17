@@ -11,7 +11,7 @@ import type { CategoryView } from '@/lib/categories'
 import { partOf } from '@/lib/debts'
 import { formatDate, formatMoney } from '@/lib/format'
 import { type Extras, groupOf, type Match, type Preview, type ResultKind, type Wording } from '@/lib/rules'
-import type { Transaction } from '@/lib/transactions'
+import { paymentName, type Transaction } from '@/lib/transactions'
 
 const GROUPS = ['change', 'unknown', 'lost', 'same', 'manual', 'other'] as const
 const STEP = 50
@@ -160,13 +160,13 @@ function Line({ match, kind, categories, otherOf, debtOf, seriesOf, changes, tic
   const content = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block wrap-anywhere">{who || description || t('transactions.noName')}</span>
+        <span className="block wrap-anywhere">{paymentName(transaction, t)}</span>
         <span className="block text-sm text-muted-foreground">{details}</span>
         {side && (
           <span className="block text-sm text-muted-foreground">
             {typeof side === 'object'
               ? t('transfers.joined', {
-                  name: side.who || side.description || t('transactions.noName'),
+                  name: paymentName(side, t),
                   date: formatDate(side.date, i18n.language),
                 })
               : t(`transfers.sides.${side}`)}

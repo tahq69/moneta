@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, ChevronDownIcon, HandCoinsIcon, ListChecksIcon, ReceiptEuroIcon, RepeatIcon, SparklesIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, ChevronDownIcon, HandCoinsIcon, ListChecksIcon, PencilIcon, ReceiptEuroIcon, RepeatIcon, SparklesIcon, Trash2Icon, Undo2Icon, UnlinkIcon } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -15,7 +15,7 @@ import type { Debt } from '@/lib/debts'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import type { Series } from '@/lib/recurring'
 import type { Tag, TagFields } from '@/lib/tags'
-import type { OtherSide, Transaction, TransactionFields } from '@/lib/transactions'
+import { type OtherSide, paymentName, type Transaction, type TransactionFields } from '@/lib/transactions'
 
 type Props = Partial<TransactionActions> & {
   transaction: Transaction
@@ -47,15 +47,17 @@ export function TransactionSheet({ open, onClose, ...form }: Props & { open: boo
   )
 }
 
-function TransactionForm({ transaction, account, other, debt, onOpenDebt, series, onOpenSeries, categories, recent, tags = [], onNewTag, onSave, ...actions }: Props) {
+function TransactionForm({ transaction, account, other, debt, onOpenDebt, series, onOpenSeries, categories, recent, tags = [], onNewTag, onSave, ...given }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const [category, setCategory] = useState(transaction.category)
   const [note, setNote] = useState(transaction.note ?? '')
   const [tagged, setTagged] = useState(() => transaction.tags?.map((tag) => tag.id) ?? [])
-  const { amount, fee, by, mirror } = transaction
+  const { amount, fee, by, mirror, own, counted } = transaction
+  // What a count found follows the count: there is nothing to do with it, only with the count.
+  const actions: typeof given = counted === undefined ? given : {}
   const money = (cents: number) => formatMoney(cents, i18n.language)
-  const name = transaction.who || transaction.description || t('transactions.noName')
+  const name = paymentName(transaction, t)
   const interest = transaction.debt?.interest ?? 0
 
   const facts = [
@@ -66,11 +68,12 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, series
     ['reference', transaction.reference],
     ['fee', fee && money(fee)],
     ['file', transaction.file],
+    ['origin', own ? t('cash.written') : undefined],
   ].filter((fact) => fact[1])
 
   // Who chose it is only true until it is changed here.
   const origin =
-    by && category === transaction.category
+    by && category === transaction.category && !(counted !== undefined && other)
       ? by.source === 'match'
         ? t('transfers.byMatch')
         : by.source === 'rule'
@@ -131,6 +134,21 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, series
           {amount > 0 && '+'}
           {money(amount)}
         </p>
+        {counted !== undefined && (
+          <p className="mt-3 text-sm text-pretty text-muted-foreground">
+            {t(amount < 0 ? 'cash.countMissing' : 'cash.countExtra', {
+              amount: money(counted),
+              date: formatDate(transaction.date, i18n.language),
+            })}
+          </p>
+        )}
+        {(own || counted !== undefined) && (
+          <div className="mt-2 -ml-4 flex flex-wrap">
+            {own && actions.onEdit && button(PencilIcon, 'cash.change', () => actions.onEdit!(transaction))}
+            {given.onDelete &&
+              button(Trash2Icon, own ? 'cash.delete' : 'cash.removeCount', () => given.onDelete!(transaction))}
+          </div>
+        )}
       </div>
       {debt ? (
         <Instead

@@ -61,7 +61,7 @@ export const Debts = meta.story({
   },
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole('button', { name: /^Harbour Leasing → Car leasing/ }))
-    await expect((await screen.findAllByText(/Now pays back: Car leasing/))[0]).toBeVisible()
+    await waitFor(() => expect(screen.getAllByText(/Now pays back: Car leasing/)[0]).toBeVisible()) // it unfolds
   },
 })
 export const OnPhone = meta.story({ globals: { viewport: { value: 'phone' } } })

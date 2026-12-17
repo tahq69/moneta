@@ -15,6 +15,7 @@ const all: Attention[] = [
   { kind: 'old', since: '2026-10-30' },
   { kind: 'unsorted', count: 12 },
   { kind: 'transfers', count: 2 },
+  { kind: 'cash', count: 1 },
   { kind: 'loan', reference: 'QL-9032', lender: 'Quick Loan Ltd' },
   { kind: 'price', count: 1 },
   { kind: 'stopped', count: 1 },
@@ -44,8 +45,8 @@ export const Default = meta.story({
 })
 export const Everything = meta.story({
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Show 9 more' }))
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(13)
+    await userEvent.click(canvas.getByRole('button', { name: 'Show 10 more' }))
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(14)
   },
 })
 export const EverythingOnPhone = meta.story({ ...Everything.input, globals: { viewport: { value: 'phone' } } })

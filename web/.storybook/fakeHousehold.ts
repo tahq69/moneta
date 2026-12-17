@@ -39,7 +39,7 @@ export const accounts: Account[] = [
   }),
   account(3, 1, 'Swedbank', 'savings', 450_00, { label: 'holidays' }),
   account(4, 2, 'SEB', 'checking', -35_20),
-  account(5, 2, '', 'cash', 80_00, { hasPayments: false, noStatements: true }),
+  account(5, 2, '', 'cash', 80_00, { hasPayments: false, noStatements: true, openingBalance: 80_00, since: '2026-11-01' }),
   account(6, 3, 'Swedbank Life', 'investment', 1875_40, { noStatements: true, tax: 'life' }),
   account(7, 'shared', 'Revolut', 'card', 318_90, { knownAs: [{ id: 3, text: 'Revolut', from: 'transfer' }] }),
   account(8, 'shared', 'Luminor', 'loan', -6200_00, { openingBalance: -9000_00 }),
@@ -58,7 +58,7 @@ export function fakeActions(
       await soon()
       const saved = old
         ? { ...old, ...fields, balance: old.balance + fields.openingBalance - old.openingBalance }
-        : account(Date.now(), fields.owner, fields.bank, fields.type, fields.openingBalance, { ...fields, hasPayments: false })
+        : account(Date.now(), fields.owner, fields.bank, fields.type, fields.openingBalance, { ...fields, hasPayments: false, noStatements: fields.type === 'cash' })
       setAccounts((list) => (old ? list.map((a) => (a.id === old.id ? saved : a)) : [...list, saved]))
       return saved
     },

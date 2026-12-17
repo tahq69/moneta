@@ -1,8 +1,9 @@
-import { XIcon } from 'lucide-react'
+import { PlusIcon, ScaleIcon, XIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { DateField } from '@/components/DateField'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
 import { AccountIcon, Mark } from '@/components/Mark'
 import { MoneyField } from '@/components/MoneyField'
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import {
   type Account,
   ACCOUNT_TYPES,
+  type AccountType,
   type AccountFields,
   accountName,
   BANKS,
@@ -19,6 +21,7 @@ import {
   type Person,
   personColor,
 } from '@/lib/accounts'
+import { formatDate, formatMoney, localDay } from '@/lib/format'
 
 const OTHER = 'other' // the choice in the list of banks, never the name of a bank
 
@@ -30,11 +33,19 @@ type Props = {
   account?: Account
   /** The bank to begin with, when a new account comes from a statement. */
   bank?: string
+  /** The kind of account to begin with. */
+  type?: AccountType
+  /** "2026-11-30". Without it: the day on this device. */
+  today?: string
   onSave: (fields: AccountFields) => Promise<unknown>
   onArchive?: (account: Account) => void
   onDelete?: (account: Account) => void
   /** Moneta no longer takes this text for the account. */
   onForget?: (account: Account, name: KnownName) => void
+  /** For cash: writes down a payment. */
+  onPay?: (account: Account) => void
+  /** For cash: says how much there really is. */
+  onCount?: (account: Account) => void
 }
 
 /** Makes or changes an account. Its name is put together from the choices and shown while they change. */
@@ -81,10 +92,14 @@ function KnownNames({ names, onForget }: { names: KnownName[]; onForget: (name: 
   )
 }
 
-function AccountForm({ people, accounts, account, bank: suggested, onSave, onArchive, onDelete, onForget }: Props) {
-  const { t } = useTranslation()
+function AccountForm(props: Props) {
+  const { people, accounts, account, bank: suggested, type: begin = 'checking' } = props
+  const { onSave, onArchive, onDelete, onForget, onPay, onCount } = props
+  const { t, i18n } = useTranslation()
+  const [now] = useState(() => localDay(new Date().toISOString()))
+  const today = props.today ?? now
   const [owner, setOwner] = useState(account?.owner ?? people.find((p) => p.you)?.id ?? 'shared')
-  const [type, setType] = useState(account?.type ?? 'checking')
+  const [type, setType] = useState(account?.type ?? begin)
   const [bank, setBank] = useState(account?.bank || suggested)
   const [otherBank, setOtherBank] = useState('')
   const [label, setLabel] = useState(account?.label ?? '')
@@ -93,6 +108,7 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
     account?.type === 'loan' ? -account.openingBalance : (account?.openingBalance ?? 0),
   )
   const [tax, setTax] = useState<NonNullable<AccountFields['tax']> | 'none'>(account?.tax ?? 'none')
+  const [since, setSince] = useState(account?.since ?? today)
   const [tried, setTried] = useState(false)
 
   const banks = [...new Set([...BANKS, ...accounts.map((a) => a.bank).filter(Boolean)])]
@@ -103,14 +119,16 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
     return a.id !== account?.id && accountName(a, people, t).toLowerCase() === name.toLowerCase()
   })
   const isLoan = type === 'loan'
+  const isCash = type === 'cash'
 
   async function save() {
     setTried(true)
-    if (taken || amount === undefined || (type !== 'cash' && !bankName)) return
+    if (taken || amount === undefined || (!isCash && !bankName)) return
     await onSave({
       ...fields,
       openingBalance: isLoan && amount ? -amount : amount,
       ...(type === 'investment' && tax !== 'none' && { tax }),
+      ...(isCash && { since }),
     })
   }
 
@@ -153,6 +171,27 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
         </Mark>
         <span className="min-w-0 wrap-break-word">{name}</span>
       </p>
+      {account?.type === 'cash' && !account.archived && onPay && onCount && (
+        <div>
+          <p className="text-muted-foreground">{t('cash.expected')}</p>
+          <p className="text-4xl font-light tracking-tight tabular-nums">{formatMoney(account.balance, i18n.language)}</p>
+          {account.counted && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t('cash.countedOn', { date: formatDate(account.counted.date, i18n.language) })}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" onClick={() => onPay(account)}>
+              <PlusIcon aria-hidden />
+              {t('cash.one')}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => onCount(account)}>
+              <ScaleIcon aria-hidden />
+              {t('cash.count')}
+            </Button>
+          </div>
+        </div>
+      )}
       <SelectField
         label={t('accounts.owner')}
         options={[
@@ -164,6 +203,7 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
       />
       <SelectField
         label={t('accounts.type')}
+        hint={isCash ? t('cash.accountHint') : undefined}
         options={ACCOUNT_TYPES.map((value) => ({
           value,
           label: t(`accounts.types.${value}`),
@@ -172,7 +212,7 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
         value={type}
         onValueChange={setType}
       />
-      {type !== 'cash' && (
+      {!isCash && (
         <SelectField
           label={t('accounts.bank')}
           placeholder={t('accounts.bankChoose')}
@@ -182,7 +222,7 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
           onValueChange={setBank}
         />
       )}
-      {type !== 'cash' && bank === OTHER && (
+      {!isCash && bank === OTHER && (
         <TextField label={t('accounts.bankName')} maxLength={40} value={otherBank} onValueChange={setOtherBank} />
       )}
       {type === 'investment' && (
@@ -208,11 +248,14 @@ function AccountForm({ people, accounts, account, bank: suggested, onSave, onArc
         onValueChange={setLabel}
       />
       <MoneyField
-        label={t(isLoan ? 'accounts.openingDebt' : 'accounts.openingBalance')}
-        hint={t(isLoan ? 'accounts.openingDebtHint' : 'accounts.openingBalanceHint')}
+        label={t(isLoan ? 'accounts.openingDebt' : isCash ? 'cash.start' : 'accounts.openingBalance')}
+        hint={t(isLoan ? 'accounts.openingDebtHint' : isCash ? 'cash.startHint' : 'accounts.openingBalanceHint')}
         value={amount}
         onValueChange={setAmount}
       />
+      {isCash && (
+        <DateField label={t('cash.since')} hint={t('cash.sinceText')} last={today} value={since} onValueChange={setSince} />
+      )}
     </SheetForm>
   )
 }

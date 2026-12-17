@@ -8,7 +8,7 @@ import { RadioList } from '@/components/RadioList'
 import { Button } from '@/components/ui/button'
 import { type Debt, DEBT_PARTS, debtInText, monthlyInterest, partOf } from '@/lib/debts'
 import { formatDate, formatMoney } from '@/lib/format'
-import type { DebtLink, Transaction } from '@/lib/transactions'
+import { type DebtLink, paymentName, type Transaction } from '@/lib/transactions'
 
 type Props = {
   transaction: Transaction
@@ -59,7 +59,7 @@ function DebtPaymentForm({ transaction, account, debts, onOpenDebts, onSave }: P
 
   const head = (
     <div>
-      <p className="text-lg wrap-break-word">{who || description || t('transactions.noName')}</p>
+      <p className="text-lg wrap-break-word">{paymentName(transaction, t)}</p>
       <p className="text-4xl font-light tracking-tight tabular-nums">{money(amount)}</p>
       <p className="mt-2 text-sm text-muted-foreground">
         {[account, formatDate(date, i18n.language), who && description].filter(Boolean).join(' · ')}

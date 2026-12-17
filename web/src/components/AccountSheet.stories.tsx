@@ -92,6 +92,8 @@ export const Cash = meta.story({
   play: async ({ userEvent }) => {
     await choose(userEvent, 'Type', 'Cash')
     await expect(screen.queryByLabelText('Bank')).not.toBeInTheDocument()
+    await screen.findByLabelText('Cash at the start')
+    await screen.findByLabelText('On this day')
   },
 })
 

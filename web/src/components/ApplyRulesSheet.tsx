@@ -14,7 +14,7 @@ import type { Debt } from '@/lib/debts'
 import { formatDate, formatMoney } from '@/lib/format'
 import type { RuleChanges } from '@/lib/rules'
 import type { Tag } from '@/lib/tags'
-import type { Transaction } from '@/lib/transactions'
+import { paymentName, type Transaction } from '@/lib/transactions'
 
 type Props = {
   categories: Map<number, CategoryView>
@@ -121,7 +121,7 @@ function RuleLine(props: RuleChanges & Pick<Props, 'categories' | 'accountOf' | 
               <li key={payment.id} className="flex justify-between gap-4 py-1.5 text-sm">
                 <span className="min-w-0">
                   <span className="block wrap-anywhere">
-                    {payment.who || payment.description || t('transactions.noName')}
+                    {paymentName(payment, t)}
                   </span>
                   <span className="block text-muted-foreground">
                     {[formatDate(payment.date, i18n.language), now(payment)].filter(Boolean).join(' · ')}

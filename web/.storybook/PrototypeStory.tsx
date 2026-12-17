@@ -47,6 +47,7 @@ import { type FakeSeries, series as someSeries } from './fakeSeries'
 import { olderTagged, taggedPayments } from './fakeTags'
 import { taxPayments } from './fakeTax'
 import { transactions as someTransactions } from './fakeTransactions'
+import { useFakeCash } from './useFakeCash'
 import { useFakeComputer } from './useFakeComputer'
 import { useFakeDashboard } from './useFakeDashboard'
 import { useFakeDebts } from './useFakeDebts'
@@ -126,11 +127,10 @@ type Props = {
 const Household = createContext<ReturnType<typeof useHousehold> | null>(null)
 
 function useHousehold({ accounts: a = someAccounts, people: p = somePeople, loading, error, refuse, ...lists }: Props) {
-  const [accounts, setAccounts] = useState(a)
+  const [plain, setAccounts] = useState(a)
   const [people, setPeople] = useState(p)
   const [failed, setFailed] = useState(!!error)
   const actions = fakeActions(setAccounts, setPeople)
-  const imports = useFakeImports({ batches: lists.batches, formats: lists.formats, accounts, setAccounts, refuse })
   const { today = TODAY, series: known = someSeries } = lists
   // What nobody called recurring yet has no mark.
   const ready = (list: Transaction[]) =>
@@ -139,6 +139,9 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
       .map((x) => (x.series === undefined || known.some((s) => s.id === x.series) ? x : { ...x, series: undefined, seriesBy: undefined }))
   const [own] = useState(() => ({ transactions: ready(lists.transactions ?? someTransactions), older: lists.earlier ? [] : ready(olderTagged), tagged: lists.earlier ?? [...taggedPayments, ...taxPayments] }))
   const payments = useFakeTransactions({ ...own, categories: lists.categories, refuse })
+  const cash = useFakeCash({ accounts: plain, payments, today, saveAccount: refuse ? () => Promise.reject(new Error(refuse)) : actions.saveAccount })
+  const { accounts } = cash
+  const imports = useFakeImports({ batches: lists.batches, formats: lists.formats, accounts, setAccounts, refuse })
   const tags = useFakeTags({ tags: lists.tags, payments, refuse })
   const tax = useFakeTax({ today, payments, accounts, savings: lists.savings, known: lists.taxRules, refuse })
   const debts = useFakeDebts({ debts: lists.debts, plan: lists.plan, schedules: lists.schedules, payments, refuse })
@@ -154,7 +157,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     transactions: payments.transactions,
     refuse,
   })
-  const dashboard = useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, computer, refuse })
+  const dashboard = useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, computer, withdrawals: cash.withdrawals('all').length, refuse })
   const withRules = <T extends Tag>(tag: T): T => ({ ...tag, rules: rules.rules.filter((r) => r.tags?.includes(tag.id)).length })
   const refused = () => Promise.reject(new Error(refuse))
   return {
@@ -162,6 +165,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     people: people.map((person) => ({ ...person, accounts: accounts.filter((x) => x.owner === person.id).length })),
     imports,
     payments,
+    cash,
     debts,
     rules,
     tags: { ...tags, tags: tags.tags.map(withRules), costs: tags.costs.map(withRules) },
@@ -198,6 +202,7 @@ const PLACES: Record<Attention['kind'], To> = {
   old: { to: '/import' },
   unsorted: { to: '/transactions', search: { month: 'all', category: 'none' } },
   transfers: { to: '/transactions', search: { month: 'all' } },
+  cash: { to: '/transactions', search: { month: 'all' } },
   loan: { to: '/debts' },
   price: { to: '/recurring' },
   stopped: { to: '/recurring' },
@@ -283,9 +288,10 @@ function LookAhead() {
 }
 
 function Accounts() {
-  const { accounts, people, loading, error, retry, actions } = useContext(Household)!
+  const { accounts, people, payments, cash, loading, error, retry, actions } = useContext(Household)!
   return (
     <AccountsPage
+      cash={{ ...cash.tools, categories: payments.categories, recent: payments.recent }}
       data={loading ? undefined : { accounts, people }}
       error={error}
       onRetry={retry}
@@ -344,14 +350,16 @@ function ImportFormats() {
 }
 
 function Transactions() {
-  const { accounts, people, payments, debts, rules, tags, tax, series, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, cash, debts, rules, tags, tax, series, loading, error, retry } = useContext(Household)!
   const filters = readFilters(useSearch({ strict: false }))
   const navigate = useNavigate()
   const { data, onMore } = payments.read(filters)
   return (
     <TransactionsPage
       filters={filters}
-      data={loading ? undefined : { ...data, transactions: data.transactions.map((x) => ({ ...x, tax: tax.choiceOf(x) })), debts: debts.debts, series: series.series, rule: rules.nameOf(filters.rule), tags: tags.tags, accounts, people }}
+      data={loading ? undefined : { ...data, transactions: data.transactions.map((x) => ({ ...x, tax: tax.choiceOf(x) })), debts: debts.debts, series: series.series, rule: rules.nameOf(filters.rule), tags: tags.tags, withdrawals: cash.withdrawals(data.month), accounts, people }}
+      cash={cash.tools}
+      onWithdrawal={cash.onWithdrawal}
       error={error}
       onRetry={retry}
       onFilters={(next) => void navigate({ to: '/transactions', search: next as never, resetScroll: false })}

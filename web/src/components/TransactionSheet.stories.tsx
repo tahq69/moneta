@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
+import { cashPayments } from '#.storybook/fakeCash'
 import { debtViews } from '#.storybook/fakeDebts'
 import { series } from '#.storybook/fakeSeries'
 import { tags } from '#.storybook/fakeTags'
@@ -175,5 +176,40 @@ export const ForTheTaxRefund = meta.story({
   play: async ({ args, userEvent }) => {
     await userEvent.click(await screen.findByRole('button', { name: 'Tax refund' }))
     await waitFor(() => expect(args.onTax).toHaveBeenCalledWith(args.transaction))
+  },
+})
+
+/** People wrote it down, so all of it can be changed. */
+export const PaidInCash = meta.story({
+  args: { transaction: cashPayments[1], account: 'Jānis Cash', onEdit: fn(), onDelete: fn() },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText('Written down by hand')
+    await userEvent.click(screen.getByRole('button', { name: 'Change the payment' }))
+    await expect(args.onEdit).toHaveBeenCalledOnce()
+  },
+})
+
+/** What nobody had written down when the cash was counted. Only its category and the count itself can be changed. */
+export const CashCount = meta.story({
+  args: {
+    transaction: { id: 9101, account: 5, date: '2026-11-30', amount: -25_00, counted: 55_00, category: category('Cash, not recorded'), by: { source: 'manual' } },
+    account: 'Jānis Cash',
+    onEdit: fn(),
+    onDelete: fn(),
+  },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText(/^You counted €55\.00 on 30 Nov/)
+    await expect(screen.queryByRole('button', { name: 'Make a rule from it' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove the count' }))
+    await expect(args.onDelete).toHaveBeenCalledOnce()
+  },
+})
+/** More than Moneta knew of: the statement with the withdrawal comes later. */
+export const CashCountWithMore = meta.story({
+  args: {
+    transaction: { id: 9102, account: 5, date: '2026-11-30', amount: 50_00, counted: 130_00, transfer: { with: 'outside' }, by: { source: 'manual' } },
+    account: 'Jānis Cash',
+    other: { name: 'An account whose statement is not here yet', side: 'waiting' },
+    onDelete: fn(),
   },
 })

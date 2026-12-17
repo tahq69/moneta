@@ -16,7 +16,7 @@ on the menu, the header and all existing pages; the screens of M1 (accounts, mem
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
 makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
 plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one), M8 (dashboard,
-the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost) and M12 (tax refund). They take their data as props and are not in the app yet: their
+the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost), M12 (tax refund), and cash (payments written down by hand, counting it, withdrawals; M3 and M5). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
 the functions behind the pages, beginning with M1; or the screens of the last, optional milestone (M13 bank
 connection).
@@ -97,6 +97,10 @@ and later install v0.0.2 over it without losing anything.
 
 - [x] Screens in Storybook on invented data: Pages/Transactions (list, filters, search, choosing a category, one payment
   with its note and raw line, month summary), Pages/Categories, Blocks/CategoryPicker
+- [x] Payments in cash (spec §5.5): "Cash payment" in Pages/Transactions and in the sheet of a cash account,
+  Blocks/CashPaymentSheet
+- [ ] Payments in cash in the service and API: make, change, delete with undo, only in cash accounts. The shapes are in
+  `web/src/lib/cash.ts`; `since` of a cash account comes with M1
 - [ ] Migration with the default categories (§10.4) in three languages, each with a picture and a colour
   (proposal: `web/.storybook/fakeTransactions.ts`)
 - [ ] Queries, service and API: categories (delete with "move to"), transactions (filters, search, pages of 100),
@@ -123,6 +127,9 @@ and later install v0.0.2 over it without losing anything.
   Pages/Transactions (one line for both sides, the filter "Between own accounts", marking and unmarking, "Is it a
   transfer?"), rules that make transfers in Pages/Rule and Pages/Rules, transfers found by an import, what an account is
   known by
+- [x] Cash: "Whose cash is it?" for withdrawals and "Count the cash" (Blocks/WithdrawalsSheet, Blocks/CashCountSheet)
+- [ ] Withdrawals to wallets (spec §7.2) and counted cash (§7.12) as pure functions, tests first. `settle` in
+  `web/.storybook/fakeCash.ts` is a simple version of the second
 - [ ] Migration, queries and service: transfers with one or two sides, `reallocation_group`, "do not count"
 - [ ] The matcher as a pure function, tests first: pairs after an import, the second side that comes later, what is not
   clear goes to "Is it a transfer?" and is not asked again after "No". `web/.storybook/fakeTransfers.ts` is a simple one
@@ -342,6 +349,12 @@ the owner's confirmation.
 | 2026-12-17 | Tax refund: what is over the limit for health and education moves to the next three years by itself | The rule of the tax office. Moneta knows only the years that are in it |
 | 2026-12-17 | Tax refund: the amount is "about". That it depends on the income and on the tax that was paid is said in words, not worked out (assumed, confirm later) | Moneta sees wages after tax, so it knows neither |
 | 2026-12-17 | Tax refund: the limits come with Moneta and its updates, and people cannot change them. Until the rules of a new year are there, those of the year before are used, and the page says so (assumed, confirm later) | Nobody should have to look up a law |
+| 2026-12-17 | Payments in cash are written down by hand, and only in cash accounts (spec §5.5) | Owner's wish. In an account with statements the next import would bring them again |
+| 2026-12-17 | When the family has a cash account, a withdrawal is a transfer to the wallet of its owner, not spending. Moneta asks when it is not clear whose cash it is | Agreed with the owner. Otherwise the same money counts twice: at the cash machine and at the market |
+| 2026-12-17 | "Count the cash": what is missing becomes one row, "Cash, not recorded". More than expected is taken for money from an own account whose statement is not here yet, not for income (assumed, confirm later) | Nobody writes down every coffee, and statements come weeks later |
+| 2026-12-17 | The row of a count is worked out again when something from before it is added. A payment of the same day counts as one from before (assumed, confirm later) | A forgotten payment or a late statement must not change what was counted |
+| 2026-12-17 | A cash account has a day on which it starts. Withdrawals from before stay in their category (assumed, confirm later) | That money is in the opening balance already |
+| 2026-12-17 | The fee of a transfer counts as spent, in "Bank fees" (assumed, confirm later) | The 1.50 of a cash machine is gone, although the 50 are not |
 
 ## Open questions still waiting for the owner
 

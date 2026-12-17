@@ -177,7 +177,7 @@ needs them; don't make empty ones.
   `AmountChart` (how much each time; the list beside it is its table). `MoneyRing` is the ring of the dashboard and, as
   `MonthSummary`, of a month. The days ahead: `ForecastChart` with the `ForecastRow`s beside it as its table
   (`@/lib/forecast` works out balances by day). An address for the camera is a `QrCode`. Tags are `TagChips` on a row, a `TagsField` in a form, one `TagPicker` for a
-  list of rows; a tag is made and changed with `useTagSheet`. What something cost by month is `MonthBars` (with its own table). How much of a limit is used is a `LimitBar` with the numbers beside it. What counts for the tax refund and for whom: `TaxPaymentSheet` for one payment, `TaxQuestionsSheet` for what Moneta cannot know, kinds and colours from `@/lib/tax`. Several rows at once: `tick` of `TransactionRow` and a `SelectionBar`. Something new that needs people is a kind of `Attention`
+  list of rows; a tag is made and changed with `useTagSheet`. What something cost by month is `MonthBars` (with its own table). How much of a limit is used is a `LimitBar` with the numbers beside it. What counts for the tax refund and for whom: `TaxPaymentSheet` for one payment, `TaxQuestionsSheet` for what Moneta cannot know, kinds and colours from `@/lib/tax`. Cash: `useCash` opens the sheets to write down a payment and to count what is there, on any page. What a payment is called is `paymentName` (`@/lib/transactions`). Several rows at once: `tick` of `TransactionRow` and a `SelectionBar`. Something new that needs people is a kind of `Attention`
   (`@/lib/dashboard`), shown by `AttentionList`. "in 3 days" is `formatInDays`, "today, 08:12" is `formatWhen`, "2.4 MB" is `formatSize`. The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
   the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
@@ -185,6 +185,7 @@ needs them; don't make empty ones.
   `fakeSeries.ts` (with older payments, ids from 5001). `today` of `PrototypeStory` is the last day that has happened.
   `fakeTags.ts` has the tags and older payments with them (ids from 7001), `useFakeTags.ts` adds up what they cost.
   `fakeTax.ts` has payments for the tax refund (ids from 8001) and the limits, `useFakeTax.ts` works out the report.
+  `fakeCash.ts` has payments in cash (ids from 9001) and works out what a count found, `useFakeCash.ts` has the wallets.
   `fakeTransfers.ts` joins and frees the two sides of a transfer. `useFakeDashboard.ts` works out the days ahead and what
   needs people from all of them. `useFakeComputer.ts` (`fakeComputer.ts`) has the backups, the phone access and the releases;
   `onPhone` of `PrototypeStory` is a person on a phone at home.

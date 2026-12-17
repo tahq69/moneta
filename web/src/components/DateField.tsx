@@ -14,6 +14,8 @@ type Props = {
   /** "2026-03-05" */
   value: string
   onValueChange: (date: string) => void
+  /** Earlier days cannot be chosen. */
+  first?: string
   /** Later days cannot be chosen. */
   last?: string
 }
@@ -29,7 +31,7 @@ const isoOf = (day: Date) =>
   [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
 
 /** A day, chosen in a calendar that speaks the language of the page. */
-export function DateField({ label, hint, value, onValueChange, last }: Props) {
+export function DateField({ label, hint, value, onValueChange, first, last }: Props) {
   const { i18n } = useTranslation()
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -61,7 +63,7 @@ export function DateField({ label, hint, value, onValueChange, last }: Props) {
             locale={LOCALES[i18n.language as keyof typeof LOCALES] ?? enGB}
             defaultMonth={dayOf(value)}
             selected={dayOf(value)}
-            disabled={last ? { after: dayOf(last) } : undefined}
+            disabled={[...(first ? [{ before: dayOf(first) }] : []), ...(last ? [{ after: dayOf(last) }] : [])]}
             className="[--cell-size:--spacing(10)]"
             onSelect={(day) => {
               onValueChange(isoOf(day))

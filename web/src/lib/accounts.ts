@@ -40,6 +40,8 @@ export type AccountFields = {
   openingBalance: number
   /** What is paid in here may give some income tax back. Only for investments. */
   tax?: 'pension' | 'life'
+  /** The day of the opening balance: "2026-03-05". Only for cash, where no statement says it. */
+  since?: string
 }
 
 export type Account = AccountFields & {
@@ -51,6 +53,8 @@ export type Account = AccountFields & {
   noStatements?: boolean
   /** What stands for this account in statements, learned from imports and transfers. */
   knownAs?: KnownName[]
+  /** When people last counted the cash, and what Moneta did not know of: negative is money that was missing. */
+  counted?: { date: string; difference: number }
 }
 
 export type KnownName = { id: number; text: string; from: 'statement' | 'transfer' }

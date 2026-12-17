@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import { formatDate, formatMoney } from '@/lib/format'
 import { transferKind } from '@/lib/savings'
-import type { Transaction, TransferTarget } from '@/lib/transactions'
+import { paymentName, type Transaction, type TransferTarget } from '@/lib/transactions'
 
 type Props = {
   transaction: Transaction
@@ -33,7 +33,7 @@ export function TransferSheet({ open, onClose, ...form }: Props & { open: boolea
 
 function TransferForm({ transaction, accounts, people, onFind, onSave }: Props) {
   const { t, i18n } = useTranslation()
-  const { amount, transfer, who, description, account } = transaction
+  const { amount, transfer, account } = transaction
   const money = (cents: number) => formatMoney(cents, i18n.language)
   const out = amount < 0
 
@@ -84,7 +84,7 @@ function TransferForm({ transaction, accounts, people, onFind, onSave }: Props) 
   return (
     <SheetForm onSubmit={save} submit={t('common.save')}>
       <div>
-        <p className="text-lg wrap-break-word">{who || description || t('transactions.noName')}</p>
+        <p className="text-lg wrap-break-word">{paymentName(transaction, t)}</p>
         <p className="text-4xl font-light tracking-tight tabular-nums">{money(Math.abs(amount))}</p>
         <p className="mt-2 text-sm text-muted-foreground">
           {nameOf(account)} · {formatDate(transaction.date, i18n.language)}

@@ -79,7 +79,7 @@ export function ImportForm(props: Props) {
           error={tried && !account ? t('imports.accountChoose') : undefined}
           options={[
             ...accounts
-              .filter((a) => !a.archived)
+              .filter((a) => !a.archived && a.type !== 'cash') // no bank knows about cash
               .map((a) => ({ value: a.id, label: accountName(a, people, t), icon: <AccountIcon type={a.type} /> })),
             { value: ADD, label: t('accounts.add'), icon: <PlusIcon aria-hidden /> },
           ]}

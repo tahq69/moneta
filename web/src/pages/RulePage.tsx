@@ -49,7 +49,7 @@ import {
   tagNames,
 } from '@/lib/rules'
 import { type Tag, tagColor, type TagFields } from '@/lib/tags'
-import type { Transaction, TransferTarget } from '@/lib/transactions'
+import { paymentName, type Transaction, type TransferTarget } from '@/lib/transactions'
 import { useAnswer } from '@/lib/useAnswer'
 import { usePages } from '@/lib/usePages'
 import { usePhone } from '@/lib/usePhone'
@@ -180,7 +180,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTa
   const wording = { t, language: i18n.language, accountOf, debtOf, seriesOf, tagOf: (id: number) => tagOf(id)?.name }
   const given = isNew ? seriesName.trim() || undefined : resultName(result, (id) => views.get(id)?.name, wording)
   const otherOf = ({ transfer }: Transaction) => transfer && resultName({ transfer: transfer.with }, () => undefined, wording)
-  const payee = payment && (payment.who || payment.description || t('transactions.noName'))
+  const payee = payment && paymentName(payment, t)
   const changes = preview ? countChanges(preview, extras) : 0
   const lost = preview?.matches.filter((m) => m.group === 'lost').length ?? 0
   const empty = conditions.length === 0

@@ -6,6 +6,7 @@
   "imports": {
     "#.storybook/a11y": "./.storybook/a11y.ts",
     "#.storybook/fakeApi": "./.storybook/fakeApi.ts",
+    "#.storybook/fakeCash": "./.storybook/fakeCash.ts",
     "#.storybook/fakeComputer": "./.storybook/fakeComputer.ts",
     "#.storybook/fakeDebts": "./.storybook/fakeDebts.ts",
     "#.storybook/fakeHousehold": "./.storybook/fakeHousehold.ts",

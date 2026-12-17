@@ -46,6 +46,13 @@ export type Transaction = {
   seriesBy?: { source: 'manual' } | { source: 'rule'; id: number; rule: string }
   /** Moneta added this side of a transfer itself: its account has no statements. */
   mirror?: boolean
+  /** People wrote it down themselves: it was paid in cash. They can change everything about it. */
+  own?: boolean
+  /**
+   * It is the difference that a count of the cash found, and this is what was counted. It changes by itself when a
+   * payment from before the count comes later.
+   */
+  counted?: number
   /** Who chose the category or the transfer. "match": Moneta saw that two payments belong together. */
   by?: { source: 'manual' } | { source: 'match' } | { source: 'rule'; id: number; rule: string }
   /** What else it is about. They change nothing about the category, and a transfer can have them too. */
@@ -153,6 +160,13 @@ export function otherSide({ with: to, other }: Transfer, silent = false): OtherS
   if (to === 'outside') return 'outside'
   if (other === undefined) return 'waiting'
   return silent ? 'added' : 'joined'
+}
+
+/** What a payment is called. The bank gives no name to some, and cash needs none. */
+export function paymentName({ who, description, own, counted, amount }: Transaction, t: TFunction): string {
+  if (who || description) return who || description || ''
+  if (counted !== undefined) return t('cash.counting')
+  return own ? t(amount > 0 ? 'cash.received' : 'cash.nameless') : t('transactions.noName')
 }
 
 /** How many filters are on. The month is always there, so it does not count. */

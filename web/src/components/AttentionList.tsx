@@ -1,4 +1,5 @@
 import {
+  BanknoteIcon,
   CalendarX2Icon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -32,6 +33,7 @@ const ICONS: Record<Exclude<Attention['kind'], 'unsorted' | 'transfers'>, Lucide
   balance: ScaleIcon,
   backup: ShieldAlertIcon,
   old: HistoryIcon,
+  cash: BanknoteIcon,
   loan: FileQuestionMarkIcon,
   price: TagIcon,
   stopped: CalendarX2Icon,
@@ -85,6 +87,8 @@ export function AttentionList({ items, today, accountOf, onOpen }: Props) {
         return [t('transactions.unsorted', { count: item.count }), t('attention.unsortedHint')]
       case 'transfers':
         return [t('transfers.checks', { count: item.count }), t('transfers.checksHint')]
+      case 'cash':
+        return [t('cash.withdrawals', { count: item.count }), t('cash.withdrawalsHint')]
       case 'loan':
         return [t('debts.unknown', { reference: item.reference }), item.lender]
       case 'recurring':

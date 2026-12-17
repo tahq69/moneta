@@ -1,4 +1,4 @@
-import { ChevronRightIcon, CircleCheckIcon, CopyCheckIcon, FileDownIcon, ReceiptTextIcon, SearchXIcon } from 'lucide-react'
+import { BanknoteIcon, ChevronRightIcon, CircleCheckIcon, CopyCheckIcon, FileDownIcon, PlusIcon, ReceiptTextIcon, SearchXIcon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -8,7 +8,7 @@ import { Columns } from '@/components/Columns'
 import { DebtPaymentSheet } from '@/components/DebtPaymentSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
-import { CategoryMark, TransferMark } from '@/components/Mark'
+import { CategoryMark, Mark, TransferMark } from '@/components/Mark'
 import { MonthPicker } from '@/components/MonthPicker'
 import { MonthSummary } from '@/components/MonthSummary'
 import { SeriesPaymentSheet } from '@/components/SeriesPaymentSheet'
@@ -22,6 +22,8 @@ import { type TransactionActions, TransactionMenu } from '@/components/Transacti
 import { TransactionRow } from '@/components/TransactionRow'
 import { TransactionSheet } from '@/components/TransactionSheet'
 import { TransferSheet } from '@/components/TransferSheet'
+import { useCash } from '@/components/useCash'
+import { WithdrawalsSheet } from '@/components/WithdrawalsSheet'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -34,6 +36,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { type Account, accountName, type Person } from '@/lib/accounts'
+import { type CashTools, walletsOf } from '@/lib/cash'
 import { type Category, useCategories } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDay, formatMoney } from '@/lib/format'
@@ -49,6 +52,7 @@ import {
   type MonthSummary as Summary,
   otherSide,
   PAGE_SIZE,
+  paymentName,
   type PairCheck,
   type Transaction,
   type TransactionFields,
@@ -79,6 +83,8 @@ type Data = {
   recent: number[]
   /** Payments of the month that may be transfers: Moneta is not sure. */
   checks: PairCheck[]
+  /** Cash that was taken out this month, when it is not clear whose wallet it went to. */
+  withdrawals: Transaction[]
   /** The name of the rule in the filters. */
   rule?: string
   tags: Tag[]
@@ -105,6 +111,10 @@ type Actions = {
   /** Both sides are payments like any other again. */
   onNotTransfer: (transaction: Transaction) => Promise<Undoable>
   onAnswer: (check: PairCheck, other?: Transaction) => Promise<Undoable>
+  /** The wallet the cash went to. Without one nobody follows it. */
+  onWithdrawal: (withdrawal: Transaction, wallet?: number) => Promise<Undoable>
+  /** What people write down themselves. */
+  cash: Omit<CashTools, 'categories' | 'recent'>
   onDebt: (transaction: Transaction, debt: DebtLink) => Promise<Undoable>
   /** It is a payment like any other again. */
   onNotDebt: (transaction: Transaction) => Promise<Undoable>
@@ -137,18 +147,19 @@ type Props = Actions & {
 export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />
-  if (data.months.length === 0) return <NoPayments onOpenImport={props.onOpenImport} />
+  if (data.months.length === 0) return <NoPayments {...data} cash={props.cash} onOpenImport={props.onOpenImport} />
   return <Transactions {...data} {...props} />
 }
 
 function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
   const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
-  const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, ...others } = rest
+  const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, withdrawals, onWithdrawal, cash: tools, ...others } = rest
   const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, onTag, onNewTag, onOpenTag, onTax, ...data } = others
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const { transactions, count, sum, month, summary, categories, recent, debts, series, tags, accounts, people } = data
   const views = useCategories(categories)
+  const cash = useCash({ ...tools, categories, recent }, accounts, people)
   /** Wages are never a part of the tax refund. Money back from a doctor is: it makes the sum smaller. */
   const taxOf = ({ category }: Transaction) =>
     categories.find((c) => c.id === category)?.kind === 'income'
@@ -180,6 +191,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
   })
   const [taxing, setTaxing] = useState<{ open: boolean; transaction?: Transaction; time: number }>({ open: false, time: 0 })
   const [checking, setChecking] = useState(false)
+  const [asking, setAsking] = useState(false)
   const [tagging, setTagging] = useState<{ open: boolean; payments: number[]; button: HTMLElement | null }>({
     open: false,
     payments: [],
@@ -194,7 +206,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
   useTint(typeof chosen === 'number' ? views.get(chosen)?.color : tag && tagColor(tag))
 
   const money = (cents: number) => formatMoney(cents, i18n.language)
-  const nameOf = ({ who, description }: Transaction) => who || description || t('transactions.noName')
+  const nameOf = (transaction: Transaction) => paymentName(transaction, t)
   const accountOf = (id: number) => {
     const account = accounts.find((a) => a.id === id)
     return account ? accountName(account, people, t) : ''
@@ -202,11 +214,15 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
   const debtOf = ({ debt }: Transaction) => debt && debts.find((d) => d.id === debt.id)
   const seriesOf = (id?: number) => series.find((s) => s.id === id)
   const wording = { t, accountOf, debtOf: (id: number) => debts.find((d) => d.id === id)?.name ?? '' }
-  const otherOf = ({ transfer: moved }: Transaction) =>
-    moved && {
+  const otherOf = ({ transfer: moved, counted }: Transaction) => {
+    if (!moved) return undefined
+    // More cash than Moneta knew of: it came from an account whose statement is not here yet.
+    if (counted !== undefined) return { name: t('cash.fromUnknown'), side: 'waiting' as const }
+    return {
       name: moved.with === 'outside' ? t('transfers.outside') : accountOf(moved.with),
       side: otherSide(moved, accounts.find((a) => a.id === moved.with)?.noStatements),
     }
+  }
   const all = month === 'all'
   // Only what is on the page: nobody should change a payment without seeing it.
   const possible = transactions.filter((x) => !x.mirror).map((x) => x.id)
@@ -282,6 +298,14 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
       } catch (problem) {
         toast.error((problem as Error).message)
       }
+    },
+    onEdit: (transaction) => {
+      closeSheet()
+      cash.change(transaction)
+    },
+    onDelete: (transaction) => {
+      closeSheet()
+      void cash.remove(transaction)
     },
     onMakeRule,
     onOpenRule,
@@ -365,6 +389,18 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           recent={recent}
           tags={tags}
           count={count}
+          action={
+            <Button
+              size={phone ? 'icon' : 'default'}
+              aria-haspopup="dialog"
+              aria-label={phone ? t('cash.one') : undefined}
+              className={phone ? 'size-11!' : 'h-11!'}
+              onClick={() => cash.pay(walletsOf(accounts, people).find((a) => a.id === filters.account)?.id)}
+            >
+              <PlusIcon aria-hidden className={phone ? 'size-5' : undefined} />
+              {!phone && t('cash.one')}
+            </Button>
+          }
         />
         {summary.unsorted > 0 && chosen !== 'none' && (
           <ListRow
@@ -382,6 +418,19 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             detail={t('transfers.checksHint')}
             end={<ChevronRightIcon aria-hidden className="size-5" />}
             onClick={() => setChecking(true)}
+          />
+        )}
+        {withdrawals.length > 0 && (
+          <ListRow
+            mark={
+              <Mark>
+                <BanknoteIcon strokeWidth={1.5} />
+              </Mark>
+            }
+            title={t('cash.withdrawals', { count: withdrawals.length })}
+            detail={t('cash.withdrawalsHint')}
+            end={<ChevronRightIcon aria-hidden className="size-5" />}
+            onClick={() => setAsking(true)}
           />
         )}
         {countFilters(filters) > 0 && count > 0 && (
@@ -450,7 +499,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
                     onOpen={open}
                     tick={several && { on, onTick: transaction.mirror ? undefined : () => pick([id], !on) }}
                     menu={
-                      phone ? undefined : several || transaction.mirror ? null : (
+                      phone ? undefined : several || transaction.mirror || transaction.counted !== undefined ? null : (
                         <TransactionMenu
                           transaction={transaction}
                           name={nameOf(transaction)}
@@ -604,6 +653,24 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           }}
         />
       )}
+      <WithdrawalsSheet
+        open={asking}
+        onClose={() => setAsking(false)}
+        withdrawals={withdrawals}
+        accounts={accounts}
+        people={people}
+        categoryOf={(id) => (id === undefined ? undefined : views.get(id))}
+        onAnswer={async (withdrawal, wallet) => {
+          try {
+            const { undo } = await onWithdrawal(withdrawal, wallet)
+            const name = nameOf(withdrawal)
+            tell(wallet ? t('transfers.saved', { name, account: accountOf(wallet) }) : t('cash.notFollowedNow', { name }), undo)
+          } catch (problem) {
+            toast.error((problem as Error).message)
+          }
+        }}
+      />
+      {cash.sheets}
       <PairChecksSheet
         open={checking}
         onClose={() => setChecking(false)}
@@ -668,18 +735,28 @@ function Nothing({ done, onAllMonths, onClear }: NothingProps) {
   )
 }
 
-function NoPayments({ onOpenImport }: Pick<Actions, 'onOpenImport'>) {
+type NoPaymentsProps = Pick<Actions, 'onOpenImport' | 'cash'> & Pick<Data, 'categories' | 'recent' | 'accounts' | 'people'>
+
+function NoPayments({ onOpenImport, cash: tools, categories, recent, accounts, people }: NoPaymentsProps) {
   const { t } = useTranslation()
+  const cash = useCash({ ...tools, categories, recent }, accounts, people)
   return (
     <Blank
       icon={<ReceiptTextIcon aria-hidden />}
       title={t('transactions.empty')}
       text={t('transactions.emptyHint')}
     >
-      <Button onClick={onOpenImport}>
-        <FileDownIcon aria-hidden />
-        {t('transactions.openImport')}
-      </Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={onOpenImport}>
+          <FileDownIcon aria-hidden />
+          {t('transactions.openImport')}
+        </Button>
+        <Button variant="secondary" onClick={() => cash.pay()}>
+          <PlusIcon aria-hidden />
+          {t('cash.one')}
+        </Button>
+      </div>
+      {cash.sheets}
     </Blank>
   )
 }

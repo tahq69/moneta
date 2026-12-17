@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, ReceiptEuroIcon, RepeatIcon, SparklesIcon, StickyNoteIcon, TagIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, PencilIcon, ReceiptEuroIcon, RepeatIcon, SparklesIcon, StickyNoteIcon, TagIcon, Trash2Icon, Undo2Icon, UnlinkIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -28,6 +28,9 @@ export type TransactionActions = {
   onNotSeries: (transaction: Transaction) => void
   /** Says whether the state gives tax back for it. Missing: this place does not ask. */
   onTax?: (transaction: Transaction) => void
+  /** Changes the amount, the day or the name. Only for what people wrote down themselves. */
+  onEdit?: (transaction: Transaction) => void
+  onDelete?: (transaction: Transaction) => void
 }
 
 type Props = TransactionActions & {
@@ -43,8 +46,8 @@ export function TransactionMenu({ transaction, name, onOpen, onTags, ...actions 
   const { t } = useTranslation()
   const button = useRef<HTMLButtonElement>(null)
   const tagging = useRef(false)
-  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt, onSeries, onNotSeries, onTax } = actions
-  const { amount, by, transfer, debt, series } = transaction
+  const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt, onSeries, onNotSeries, onTax, onEdit, onDelete } = actions
+  const { amount, by, transfer, debt, series, own } = transaction
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,6 +67,12 @@ export function TransactionMenu({ transaction, name, onOpen, onTags, ...actions 
           onTags?.(button.current!)
         }}
       >
+        {own && onEdit && (
+          <DropdownMenuItem onSelect={() => onEdit(transaction)}>
+            <PencilIcon />
+            {t('cash.change')}
+          </DropdownMenuItem>
+        )}
         {by?.source === 'rule' ? (
           <DropdownMenuItem onSelect={() => onOpenRule(by.id)}>
             <ListChecksIcon />
@@ -134,6 +143,12 @@ export function TransactionMenu({ transaction, name, onOpen, onTags, ...actions 
           <StickyNoteIcon />
           {t(transaction.note ? 'transactions.editNote' : 'transactions.addNote')}
         </DropdownMenuItem>
+        {own && onDelete && (
+          <DropdownMenuItem onSelect={() => onDelete(transaction)}>
+            <Trash2Icon />
+            {t('cash.delete')}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -6,7 +6,7 @@ import { Message } from '@/components/Message'
 import { RadioList } from '@/components/RadioList'
 import { Button } from '@/components/ui/button'
 import { formatDate, formatMoney } from '@/lib/format'
-import type { PairCheck, Transaction } from '@/lib/transactions'
+import { type PairCheck, paymentName, type Transaction } from '@/lib/transactions'
 
 type Props = {
   /** Those that still wait for an answer. */
@@ -55,7 +55,7 @@ function Check({ check, accountOf, onAnswer }: Pick<Props, 'accountOf' | 'onAnsw
   }
 
   return (
-    <section aria-label={`${payment.who || payment.description || t('transactions.noName')}, ${amount}`} className="flex flex-col gap-4">
+    <section aria-label={`${paymentName(payment, t)}, ${amount}`} className="flex flex-col gap-4">
       <p className="text-3xl font-light tracking-tight tabular-nums">{amount}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3">
         <Side label={t('transfers.from')} account={accountOf(payment.account)} about={about(payment)} />

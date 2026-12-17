@@ -70,8 +70,19 @@ const TAX: Record<string, TaxRule> = { Doctors: 'health', Children: 'ask' }
 
 const own: Category = { id: 201, names: { lv: 'Makšķerēšana' }, kind: 'spending', icon: 'shapes', color: 7, payments: 0, rules: 0 }
 
+/** What a count of the cash found, and nobody remembers. */
+const notRecorded: Category = {
+  id: 202,
+  names: { en: 'Cash, not recorded', lv: 'Skaidra nauda, nav pierakstīta', ru: 'Наличные, не записано' },
+  kind: 'spending',
+  icon: 'coins',
+  color: 7,
+  payments: 0,
+  rules: 0,
+}
+
 /** The last one was made by the family and has a name in one language only. */
-export const categories: Category[] = [...plant(SPENDING, 'spending', 1), ...plant(INCOME, 'income', 101), own]
+export const categories: Category[] = [...plant(SPENDING, 'spending', 1), notRecorded, ...plant(INCOME, 'income', 101), own]
   .map((c) =>
     ['Groceries', 'Fuel', 'Internet', 'Utilities', 'Salary', 'Pharmacy'].includes(c.names.en ?? '') ? { ...c, rules: c.names.en === 'Groceries' ? 2 : 1 } : c,
   )

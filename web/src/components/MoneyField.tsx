@@ -11,13 +11,16 @@ type Props = {
   compact?: boolean
   /** What else is wrong with it: an amount that is needed, for example. */
   error?: string
+  /** It is never below zero, so phones can show a keyboard with digits only. */
+  digits?: boolean
+  autoFocus?: boolean
   /** Cents. Undefined: the text is not an amount, and the field says so. An empty field is 0. */
   value: number | undefined
   onValueChange: (cents: number | undefined) => void
 }
 
 /** An amount in euros. People can type it any way they are used to; it is tidied when they leave the field. */
-export function MoneyField({ label, hint, compact, error, value, onValueChange }: Props) {
+export function MoneyField({ label, hint, compact, error, digits, autoFocus, value, onValueChange }: Props) {
   const { t, i18n } = useTranslation()
   const write = (cents: number) => formatAmount(cents, i18n.language)
   const [text, setText] = useState(value ? write(value) : '')
@@ -30,6 +33,8 @@ export function MoneyField({ label, hint, compact, error, value, onValueChange }
       error={value === undefined ? t('accounts.amountInvalid', { example: write(123456) }) : error}
       required={false}
       autoComplete="off"
+      autoFocus={autoFocus}
+      inputMode={digits ? 'decimal' : undefined}
       className="tabular-nums"
       value={text}
       onValueChange={(next) => {

@@ -20,6 +20,8 @@ export type Attention =
   | { kind: 'unsorted'; count: number }
   /** Payments that may be transfers between own accounts. */
   | { kind: 'transfers'; count: number }
+  /** Cash that was taken out, when it is not clear whose wallet it went to. */
+  | { kind: 'cash'; count: number }
   /** The number of a contract that no debt has. */
   | { kind: 'loan'; reference: string; lender: string }
   /** Recurring payments with another amount than before. */
@@ -41,6 +43,7 @@ const ORDER: Attention['kind'][] = [
   'old',
   'unsorted',
   'transfers',
+  'cash',
   'loan',
   'price',
   'stopped',

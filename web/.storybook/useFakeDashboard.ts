@@ -27,6 +27,8 @@ type Options = {
   imports: ReturnType<typeof useFakeImports>
   rules: ReturnType<typeof useFakeRules>
   computer: ReturnType<typeof useFakeComputer>
+  /** How many withdrawals wait for an answer. */
+  withdrawals: number
   /** Saving is refused with this message. */
   refuse?: string
 }
@@ -36,7 +38,7 @@ const OLD = 14 // days without a new payment
 const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 
 /** What the other lists mean for the days ahead, and what needs people. Stands in for the server. */
-export function useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, computer, refuse }: Options) {
+export function useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, computer, withdrawals, refuse }: Options) {
   const [left, setLeft] = useState<number[]>([]) // accounts that people left out
   const all = [...payments.transactions, ...payments.older, ...olderDebtPayments].toSorted((a, b) => b.date.localeCompare(a.date))
 
@@ -114,6 +116,7 @@ export function useFakeDashboard({ today, accounts, payments, debts, series, sav
     const counts: [Exclude<Attention['kind'], 'below' | 'late' | 'balance' | 'backup' | 'old' | 'loan'>, number][] = [
       ['unsorted', whole.summary.unsorted],
       ['transfers', whole.checks.length],
+      ['cash', withdrawals],
       ['price', changed('price')],
       ['stopped', changed('stopped')],
       ['savings', savings.data.savings.hints.length],

@@ -18,7 +18,7 @@ import {
   type SeriesKind,
   stepDate,
 } from '@/lib/recurring'
-import type { Transaction } from '@/lib/transactions'
+import { paymentName, type Transaction } from '@/lib/transactions'
 
 type Props = {
   transaction: Transaction
@@ -139,7 +139,7 @@ function Head({ transaction, account }: Pick<Props, 'transaction' | 'account'>) 
   const { who, description, date, amount } = transaction
   return (
     <div>
-      <p className="text-lg wrap-break-word">{who || description || t('transactions.noName')}</p>
+      <p className="text-lg wrap-break-word">{paymentName(transaction, t)}</p>
       <p className={`text-4xl font-light tracking-tight tabular-nums ${amount > 0 ? 'text-positive' : ''}`}>
         {amount > 0 && '+'}
         {formatMoney(amount, i18n.language)}

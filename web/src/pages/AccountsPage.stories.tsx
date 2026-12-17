@@ -90,3 +90,22 @@ export const ForgetName = meta.story({
     await screen.findByText('Moneta knows it by')
   },
 })
+
+/** Cash is an account too. From here people write down what they paid, and count what is there. */
+export const Cash = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Cash/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Count the cash' }))
+    await userEvent.type(await screen.findByLabelText('How much is there really?'), '62,50')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Jānis Cash: €62.50 counted.')
+    await waitFor(() => expect(canvas.getByRole('button', { name: /^Cash/ })).toHaveTextContent('€62.50'))
+  },
+})
+export const CashOnPhone = meta.story({
+  globals: { viewport: { value: 'phone' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Cash/ }))
+    await screen.findByRole('button', { name: 'Count the cash' })
+  },
+})
