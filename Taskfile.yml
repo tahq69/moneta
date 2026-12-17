@@ -31,6 +31,16 @@ tasks:
     cmds:
       - "{{.GOTOOL}} air"
 
+  dev:reset:
+    desc: Delete the data of the dev server (./data), so the next start shows the first-run wizard. Stop the app first
+    cmds:
+      # The database goes first: while the app has it open nothing is deleted.
+      - >-
+        powershell -NoProfile -Command "if (Test-Path data) {
+        try { Remove-Item data/moneta.db* -Force -ErrorAction Stop; Remove-Item data -Recurse -Force -ErrorAction Stop }
+        catch { Write-Host 'The dev app is still running. Stop it, then try again.'; exit 1 } };
+        Write-Host 'The dev data is gone. Start the app again to see the first-run wizard.'"
+
   dev:web:
     desc: Vite dev server only (forwards /api to :8080)
     cmds:

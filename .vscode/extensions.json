@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "task.vscode-task",
+    "golang.go",
+    "oxc.oxc-vscode",
+    "bradlc.vscode-tailwindcss",
+    "vitest.explorer"
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "run: app (dev)",
+      "detail": "Go API on :8080 with live reload + Vite on :5173. Open http://localhost:5173",
+      "type": "shell",
+      "command": "task dev",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "run" }
+    },
+    {
+      "label": "run: storybook",
+      "detail": "Every component, block and page with fake data. Open http://localhost:6006",
+      "type": "shell",
+      "command": "task storybook",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "run" }
+    },
+    {
+      "label": "run: api only",
+      "detail": "Go API with live reload on :8080",
+      "type": "shell",
+      "command": "task dev:api",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "run" }
+    },
+    {
+      "label": "run: web only",
+      "detail": "Vite dev server on :5173 (forwards /api to :8080)",
+      "type": "shell",
+      "command": "task dev:web",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "run" }
+    },
+    {
+      "label": "dev: reset data",
+      "detail": "Deletes ./data (database, backups, key) so the next start shows the first-run wizard. Stop the app first",
+      "type": "shell",
+      "command": "task dev:reset",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "setup",
+      "detail": "pnpm install + Go modules and tools",
+      "type": "shell",
+      "command": "task setup",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "gen",
+      "detail": "Regenerate sqlc code and API types. Run after API, query or migration changes",
+      "type": "shell",
+      "command": "task gen",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "test",
+      "detail": "Go tests + Vitest, incl. every Storybook story in light and dark",
+      "type": "shell",
+      "command": "task test",
+      "problemMatcher": [],
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "lint",
+      "detail": "go vet, golangci-lint, oxlint, tsc",
+      "type": "shell",
+      "command": "task lint",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "fmt",
+      "detail": "gofumpt + goimports",
+      "type": "shell",
+      "command": "task fmt",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "build",
+      "detail": "bin/moneta.exe (GUI program, UI embedded)",
+      "type": "shell",
+      "command": "task build",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "build: console",
+      "detail": "bin/moneta-console.exe (keeps a console for logs)",
+      "type": "shell",
+      "command": "task build:console",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "e2e",
+      "detail": "Playwright end-to-end tests in Edge, desktop and phone size",
+      "type": "shell",
+      "command": "task e2e",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "check",
+      "detail": "Everything CI runs. Must pass before a commit",
+      "type": "shell",
+      "command": "task check",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "smoke",
+      "detail": "Install, update and uninstall \"Moneta Test\" with real installers",
+      "type": "shell",
+      "command": "task smoke",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "task list",
+      "detail": "Show every task in the Taskfile",
+      "type": "shell",
+      "command": "task --list",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    }
+  ]
+}
