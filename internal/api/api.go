@@ -17,6 +17,7 @@ import (
 type Deps struct {
 	Version  string
 	Auth     *service.Auth
+	Accounts *service.Accounts
 	Sessions *session.Manager
 	Updates  *update.Updater
 }
@@ -28,6 +29,8 @@ func Register(a huma.API, d Deps) {
 	registerHealth(a, d)
 	registerSession(a, d)
 	registerProfile(a, d)
+	registerPeople(a, d)
+	registerAccounts(a, d)
 	registerUpdate(a, d)
 }
 

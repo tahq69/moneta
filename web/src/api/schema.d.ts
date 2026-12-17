@@ -4,6 +4,59 @@
  */
 
 export interface paths {
+    "/api/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All accounts of the household, archived ones too */
+        get: operations["list-accounts"];
+        put?: never;
+        /** Add an account */
+        post: operations["create-account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an account */
+        put: operations["update-account"];
+        post?: never;
+        /** Delete an account */
+        delete: operations["delete-account"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{id}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Archive an account, or bring it back */
+        put: operations["archive-account"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -16,6 +69,42 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone in the household, with and without a login */
+        get: operations["list-people"];
+        put?: never;
+        /** Add someone to the household */
+        post: operations["add-person"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change someone's name or login */
+        put: operations["update-person"];
+        post?: never;
+        /** Remove someone who owns no accounts */
+        delete: operations["remove-person"];
         options?: never;
         head?: never;
         patch?: never;
@@ -83,8 +172,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** First run: create the household and its first user, and log in */
+        /** First run: create the household with its people and accounts, and log in */
         post: operations["set-up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** First run: restore a backup file instead; everybody logs in afterwards */
+        post: operations["restore-first-run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -146,6 +252,93 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Account: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Account.json
+             */
+            readonly $schema?: string;
+            /** @description Hidden from pickers and totals; the history stays */
+            archived: boolean;
+            /**
+             * Format: int64
+             * @description Cents: the opening balance and every payment since
+             */
+            balance: number;
+            /** @description Empty for cash */
+            bank: string;
+            hasPayments: boolean;
+            /** Format: int64 */
+            id: number;
+            /** @description Tells two accounts with the same owner, bank and type apart */
+            label: string;
+            /**
+             * Format: int64
+             * @description Cents; negative when money is owed
+             */
+            openingBalance: number;
+            /**
+             * Format: int64
+             * @description The person who owns it; missing when the household shares it
+             */
+            owner?: number;
+            /**
+             * Format: date
+             * @description Cash only, and needed there: the day of the opening balance
+             */
+            since?: string;
+            /**
+             * @description Investment accounts only: what paying in may give back
+             * @enum {string}
+             */
+            tax?: "pension" | "life";
+            /** @enum {string} */
+            type: "checking" | "card" | "savings" | "investment" | "cash" | "loan";
+        };
+        AccountFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/AccountFields.json
+             */
+            readonly $schema?: string;
+            /** @description Empty for cash */
+            bank: string;
+            /** @description Tells two accounts with the same owner, bank and type apart */
+            label: string;
+            /**
+             * Format: int64
+             * @description Cents; negative when money is owed
+             */
+            openingBalance: number;
+            /**
+             * Format: int64
+             * @description The person who owns it; missing when the household shares it
+             */
+            owner?: number;
+            /**
+             * Format: date
+             * @description Cash only, and needed there: the day of the opening balance
+             */
+            since?: string;
+            /**
+             * @description Investment accounts only: what paying in may give back
+             * @enum {string}
+             */
+            tax?: "pension" | "life";
+            /** @enum {string} */
+            type: "checking" | "card" | "savings" | "investment" | "cash" | "loan";
+        };
+        ArchiveAccountInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ArchiveAccountInputBody.json
+             */
+            readonly $schema?: string;
+            archived: boolean;
+        };
         AvailableUpdate: {
             /** @description What is new, in the user's language; can be empty */
             notes: string[];
@@ -237,6 +430,37 @@ export interface components {
             password: string;
             username: string;
         };
+        Person: {
+            /**
+             * Format: int64
+             * @description How many accounts they own, archived ones included
+             */
+            accounts: number;
+            /** @description The login works */
+            active: boolean;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Set when the person has or had a login */
+            username?: string;
+            /** @description The person who is logged in */
+            you: boolean;
+        };
+        PersonFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PersonFields.json
+             */
+            readonly $schema?: string;
+            /** @description The person can log in */
+            login: boolean;
+            name: string;
+            /** @description Empty keeps the password; a new login needs one */
+            password: string;
+            /** @description Needed when login is true */
+            username: string;
+        };
         SessionOutputBody: {
             /**
              * Format: uri
@@ -263,12 +487,13 @@ export interface components {
              * @example https://example.com/api/schemas/SetupInputBody.json
              */
             readonly $schema?: string;
-            displayName: string;
+            /** @description owner is the index of the person in people here, not an id */
+            accounts: components["schemas"]["AccountFields"][];
             householdName: string;
             /** @enum {string} */
             language: "en" | "lv" | "ru";
-            password: string;
-            username: string;
+            /** @description Everyone in the household; the first is the person setting it up, who always gets a login */
+            people: components["schemas"]["PersonFields"][];
         };
         UpdateOutputBody: {
             /**
@@ -325,6 +550,167 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "list-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "archive-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveAccountInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-health": {
         parameters: {
             query?: never;
@@ -342,6 +728,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HealthOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonFields"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonFields"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -528,6 +1036,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "restore-first-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

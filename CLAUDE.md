@@ -50,7 +50,8 @@ cmd/moneta/          main.go: flags (--dev, --addr, --data-dir), `moneta openapi
 internal/api/        Huma handlers, thin: validate → call service → respond. Register in api.Register
 internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA;
                      host and cross-site guards. The API tests live here (helpers_test.go)
-internal/service/    business logic; auth.go now (rules, matching, payoff, forecast … to come)
+internal/service/    business logic: auth.go (first run, logins), people.go, accounts.go (rules, matching, payoff,
+                     forecast … to come)
 internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded
@@ -196,7 +197,9 @@ needs them; don't make empty ones.
   - Format: `import preview from '#.storybook/preview'`, `preview.meta({…})`, `meta.story({…})`.
     Always `export const X = meta.story(…)` or `X.extend(…)`: `export const X = other` is left out of the tests without a word.
   - A page that needs the app's layout and links uses `PageStory` with a `path`. Other answers of the
-    server: `parameters.api`, e.g. `{ 'GET /api/update': fails('…') }`; it is typed by the schema.
+    server: `parameters.api`, e.g. `{ 'GET /api/update': fails('…') }`; it is typed by the schema, and `{id}` in a path
+    matches any id. By default the people and accounts are the family of `fakeHousehold.ts`, and changes last until the
+    story restarts.
   - Stories that call the API or open dialogs get `docs: { story: { inline: false, height } }`.
   - Every story is also a test: it must render, pass its `play` and have no accessibility problems,
     in light and dark. One story file: `pnpm --dir web exec vitest run src/pages/LoginPage.stories.tsx`.

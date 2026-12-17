@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +15,7 @@ import (
 	"moneta/internal/session"
 	"moneta/internal/sqlitedb"
 	"moneta/internal/store"
+	"moneta/internal/store/db"
 	"moneta/internal/update"
 
 	"golang.org/x/crypto/bcrypt"
@@ -60,7 +62,7 @@ func newTestApp(t *testing.T) *testApp {
 	handler := New(Config{
 		UI: ui,
 		Deps: api.Deps{
-			Version: testVersion, Auth: auth, Updates: updates,
+			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Updates: updates,
 			Sessions: session.New(s.Queries, []byte("test secret")),
 		},
 	})
@@ -80,6 +82,32 @@ func (a *testApp) exec(query string, args ...any) {
 	}
 }
 
+// otherHousehold makes a second household with one user, for isolation tests (the
+// first-run setup works only once), and returns a browser logged in as that user.
+func (a *testApp) otherHousehold() *client {
+	a.t.Helper()
+	ctx := a.t.Context()
+	household, err := a.store.CreateHousehold(ctx, db.CreateHouseholdParams{Name: "Other home", Language: "en"})
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	_, err = a.store.CreateUser(ctx, db.CreateUserParams{
+		HouseholdID: household.ID, DisplayName: "Other", Language: "en", Active: true,
+		Username:     sql.NullString{String: "other", Valid: true},
+		PasswordHash: sql.NullString{String: string(hash), Valid: true},
+	})
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	c := a.client()
+	c.login("other", testPassword).want(http.StatusOK)
+	return c
+}
+
 // client is one browser: it keeps its cookies.
 type client struct {
 	app     *testApp
@@ -96,10 +124,15 @@ type response struct {
 	t *testing.T
 }
 
+// do sends a request. A body of []byte is sent as a file, anything else as JSON.
 func (c *client) do(method, path string, body any) *response {
 	c.app.t.Helper()
 	var buf bytes.Buffer
-	if body != nil {
+	contentType := "application/json"
+	if raw, ok := body.([]byte); ok {
+		buf.Write(raw)
+		contentType = "application/octet-stream"
+	} else if body != nil {
 		if err := json.NewEncoder(&buf).Encode(body); err != nil {
 			c.app.t.Fatal(err)
 		}
@@ -107,7 +140,7 @@ func (c *client) do(method, path string, body any) *response {
 	req := httptest.NewRequestWithContext(c.app.t.Context(), method, "http://127.0.0.1:47800"+path, &buf)
 	req.Header = c.header.Clone()
 	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Content-Type", contentType)
 	}
 	for _, cookie := range c.cookies {
 		req.AddCookie(cookie)

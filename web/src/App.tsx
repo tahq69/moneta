@@ -3,13 +3,13 @@ import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useSession } from '@/api/session'
+import { useEnterApp, useRestoreFirstRun, useSession, useSetUp } from '@/api/session'
 import { FormError } from '@/components/FormError'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { setLanguage, storedLanguage } from '@/lib/i18n'
+import { type Language, setLanguage, storedLanguage } from '@/lib/i18n'
 import { LoginPage } from '@/pages/LoginPage'
-import { SetupPage } from '@/pages/SetupPage'
+import { setupBody, SetupWizard } from '@/pages/SetupWizard'
 import { router as appRouter } from '@/router'
 
 // Decides between the first run, the login and the app. The address stays as it is, so
@@ -52,7 +52,22 @@ export default function App({ router = appRouter }: { router?: typeof appRouter 
       </main>
     )
   }
-  if (session.data.setupRequired) return <SetupPage />
+  if (session.data.setupRequired) return <FirstRun router={router} />
   if (!user) return <LoginPage />
   return <RouterProvider router={router} />
+}
+
+/** The first-run wizard on the server. The rules join it with M4 (`packs`, `categories`). */
+function FirstRun({ router }: { router: typeof appRouter }) {
+  const { i18n } = useTranslation()
+  const setUp = useSetUp()
+  const restore = useRestoreFirstRun()
+  const enter = useEnterApp()
+  return (
+    <SetupWizard
+      onFinish={(answers) => setUp.mutateAsync(setupBody(answers, i18n.language as Language))}
+      onRestore={(file) => restore.mutateAsync(file)}
+      onOpen={(to) => void router.navigate({ to }).then(enter)}
+    />
+  )
 }

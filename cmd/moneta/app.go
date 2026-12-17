@@ -71,7 +71,7 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *a
 	updates := newUpdater(dir, h.quit)
 	srv := &http.Server{
 		Handler: server.New(server.Config{Deps: api.Deps{
-			Version: version, Auth: auth, Sessions: session.New(st.Queries, secret), Updates: updates,
+			Version: version, Auth: auth, Accounts: service.NewAccounts(st), Sessions: session.New(st.Queries, secret), Updates: updates,
 		}}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),

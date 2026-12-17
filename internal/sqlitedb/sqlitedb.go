@@ -27,19 +27,27 @@ func OpenReadOnly(path string) (*sql.DB, error) {
 }
 
 func open(path string, query url.Values) (*sql.DB, error) {
-	abs, err := filepath.Abs(path)
+	dsn, err := URI(path, query)
 	if err != nil {
-		return nil, fmt.Errorf("resolving the database path: %w", err)
+		return nil, err
 	}
-	// A file: URL, so folders with spaces, Cyrillic, % or # in their names work.
-	p := filepath.ToSlash(abs)
-	if !strings.HasPrefix(p, "/") {
-		p = "/" + p // C:/… → /C:/…
-	}
-	dsn := url.URL{Scheme: "file", Path: p, RawQuery: query.Encode()}
-	db, err := sql.Open("sqlite", dsn.String())
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("opening the database: %w", err)
 	}
 	return db, nil
+}
+
+// URI names a database file for SQLite: a file: URL, so folders with spaces, Cyrillic,
+// % or # in their names work.
+func URI(path string, query url.Values) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolving the database path: %w", err)
+	}
+	p := filepath.ToSlash(abs)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p // C:/… → /C:/…
+	}
+	return (&url.URL{Scheme: "file", Path: p, RawQuery: query.Encode()}).String(), nil
 }

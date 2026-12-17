@@ -1,6 +1,177 @@
 {
   "components": {
     "schemas": {
+      "Account": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Account.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "archived": {
+            "description": "Hidden from pickers and totals; the history stays",
+            "type": "boolean"
+          },
+          "balance": {
+            "description": "Cents: the opening balance and every payment since",
+            "format": "int64",
+            "type": "integer"
+          },
+          "bank": {
+            "description": "Empty for cash",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "hasPayments": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "label": {
+            "description": "Tells two accounts with the same owner, bank and type apart",
+            "maxLength": 30,
+            "type": "string"
+          },
+          "openingBalance": {
+            "description": "Cents; negative when money is owed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "owner": {
+            "description": "The person who owns it; missing when the household shares it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "since": {
+            "description": "Cash only, and needed there: the day of the opening balance",
+            "format": "date",
+            "type": "string"
+          },
+          "tax": {
+            "description": "Investment accounts only: what paying in may give back",
+            "enum": [
+              "pension",
+              "life"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "checking",
+              "card",
+              "savings",
+              "investment",
+              "cash",
+              "loan"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "balance",
+          "archived",
+          "hasPayments",
+          "bank",
+          "type",
+          "label",
+          "openingBalance"
+        ],
+        "type": "object"
+      },
+      "AccountFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/AccountFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bank": {
+            "description": "Empty for cash",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "label": {
+            "description": "Tells two accounts with the same owner, bank and type apart",
+            "maxLength": 30,
+            "type": "string"
+          },
+          "openingBalance": {
+            "description": "Cents; negative when money is owed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "owner": {
+            "description": "The person who owns it; missing when the household shares it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "since": {
+            "description": "Cash only, and needed there: the day of the opening balance",
+            "format": "date",
+            "type": "string"
+          },
+          "tax": {
+            "description": "Investment accounts only: what paying in may give back",
+            "enum": [
+              "pension",
+              "life"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "checking",
+              "card",
+              "savings",
+              "investment",
+              "cash",
+              "loan"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bank",
+          "type",
+          "label",
+          "openingBalance"
+        ],
+        "type": "object"
+      },
+      "ArchiveAccountInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ArchiveAccountInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archived"
+        ],
+        "type": "object"
+      },
       "AvailableUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -192,6 +363,82 @@
         ],
         "type": "object"
       },
+      "Person": {
+        "additionalProperties": false,
+        "properties": {
+          "accounts": {
+            "description": "How many accounts they own, archived ones included",
+            "format": "int64",
+            "type": "integer"
+          },
+          "active": {
+            "description": "The login works",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "description": "Set when the person has or had a login",
+            "type": "string"
+          },
+          "you": {
+            "description": "The person who is logged in",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "active",
+          "you",
+          "accounts"
+        ],
+        "type": "object"
+      },
+      "PersonFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PersonFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "login": {
+            "description": "The person can log in",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "password": {
+            "description": "Empty keeps the password; a new login needs one",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "username": {
+            "description": "Needed when login is true",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "login",
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
       "SessionOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -244,9 +491,13 @@
             "readOnly": true,
             "type": "string"
           },
-          "displayName": {
-            "maxLength": 100,
-            "type": "string"
+          "accounts": {
+            "description": "owner is the index of the person in people here, not an id",
+            "items": {
+              "$ref": "#/components/schemas/AccountFields"
+            },
+            "maxItems": 100,
+            "type": "array"
           },
           "householdName": {
             "maxLength": 100,
@@ -260,21 +511,21 @@
             ],
             "type": "string"
           },
-          "password": {
-            "maxLength": 200,
-            "type": "string"
-          },
-          "username": {
-            "maxLength": 100,
-            "type": "string"
+          "people": {
+            "description": "Everyone in the household; the first is the person setting it up, who always gets a login",
+            "items": {
+              "$ref": "#/components/schemas/PersonFields"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
           }
         },
         "required": [
           "language",
           "householdName",
-          "displayName",
-          "username",
-          "password"
+          "people",
+          "accounts"
         ],
         "type": "object"
       },
@@ -400,6 +651,216 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/accounts": {
+      "get": {
+        "operationId": "list-accounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Account"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "All accounts of the household, archived ones too",
+        "tags": [
+          "accounts"
+        ]
+      },
+      "post": {
+        "operationId": "create-account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add an account",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}": {
+      "delete": {
+        "operationId": "delete-account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete an account",
+        "tags": [
+          "accounts"
+        ]
+      },
+      "put": {
+        "operationId": "update-account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change an account",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}/archived": {
+      "put": {
+        "operationId": "archive-account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveAccountInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Archive an account, or bring it back",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "get-health",
@@ -428,6 +889,150 @@
         "summary": "Health and version",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/people": {
+      "get": {
+        "operationId": "list-people",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Person"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Everyone in the household, with and without a login",
+        "tags": [
+          "people"
+        ]
+      },
+      "post": {
+        "operationId": "add-person",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add someone to the household",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/people/{id}": {
+      "delete": {
+        "operationId": "remove-person",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove someone who owns no accounts",
+        "tags": [
+          "people"
+        ]
+      },
+      "put": {
+        "operationId": "update-person",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change someone's name or login",
+        "tags": [
+          "people"
         ]
       }
     },
@@ -633,7 +1238,43 @@
             "description": "Error"
           }
         },
-        "summary": "First run: create the household and its first user, and log in",
+        "summary": "First run: create the household with its people and accounts, and log in",
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/setup/restore": {
+      "post": {
+        "operationId": "restore-first-run",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "First run: restore a backup file instead; everybody logs in afterwards",
         "tags": [
           "session"
         ]

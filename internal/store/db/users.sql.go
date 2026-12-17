@@ -7,20 +7,38 @@ package db
 
 import (
 	"context"
+	"database/sql"
 )
 
+const countOwnedAccounts = `-- name: CountOwnedAccounts :one
+SELECT count(*) FROM accounts WHERE owner_id = ? AND household_id = ?
+`
+
+type CountOwnedAccountsParams struct {
+	OwnerID     sql.NullInt64
+	HouseholdID int64
+}
+
+func (q *Queries) CountOwnedAccounts(ctx context.Context, arg CountOwnedAccountsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countOwnedAccounts, arg.OwnerID, arg.HouseholdID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (household_id, username, display_name, password_hash, language, last_seen_version)
-VALUES (?, ?, ?, ?, ?, ?)
+INSERT INTO users (household_id, username, display_name, password_hash, language, active, last_seen_version)
+VALUES (?, ?, ?, ?, ?, ?, ?)
 RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at
 `
 
 type CreateUserParams struct {
 	HouseholdID     int64
-	Username        string
+	Username        sql.NullString
 	DisplayName     string
-	PasswordHash    string
+	PasswordHash    sql.NullString
 	Language        string
+	Active          bool
 	LastSeenVersion string
 }
 
@@ -31,6 +49,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.DisplayName,
 		arg.PasswordHash,
 		arg.Language,
+		arg.Active,
 		arg.LastSeenVersion,
 	)
 	var i User
@@ -48,6 +67,23 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const deletePerson = `-- name: DeletePerson :execrows
+DELETE FROM users WHERE id = ? AND household_id = ?
+`
+
+type DeletePersonParams struct {
+	ID          int64
+	HouseholdID int64
+}
+
+func (q *Queries) DeletePerson(ctx context.Context, arg DeletePersonParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deletePerson, arg.ID, arg.HouseholdID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const getUser = `-- name: GetUser :one
@@ -83,8 +119,105 @@ SELECT id, household_id, username, display_name, password_hash, language, theme,
 `
 
 // Login only: the household is not known yet.
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
+func (q *Queries) GetUserByUsername(ctx context.Context, username sql.NullString) (User, error) {
 	row := q.db.QueryRowContext(ctx, getUserByUsername, username)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.HouseholdID,
+		&i.Username,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.Language,
+		&i.Theme,
+		&i.Active,
+		&i.SessionVersion,
+		&i.LastSeenVersion,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const listPeople = `-- name: ListPeople :many
+SELECT users.id, users.household_id, users.username, users.display_name, users.password_hash, users.language, users.theme, users.active, users.session_version, users.last_seen_version, users.created_at, (SELECT count(*) FROM accounts a WHERE a.owner_id = users.id) AS accounts
+FROM users
+WHERE users.household_id = ?
+ORDER BY users.id
+`
+
+type ListPeopleRow struct {
+	User     User
+	Accounts int64
+}
+
+// Everyone in the household, with how many accounts they own (archived ones too).
+func (q *Queries) ListPeople(ctx context.Context, householdID int64) ([]ListPeopleRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPeople, householdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPeopleRow
+	for rows.Next() {
+		var i ListPeopleRow
+		if err := rows.Scan(
+			&i.User.ID,
+			&i.User.HouseholdID,
+			&i.User.Username,
+			&i.User.DisplayName,
+			&i.User.PasswordHash,
+			&i.User.Language,
+			&i.User.Theme,
+			&i.User.Active,
+			&i.User.SessionVersion,
+			&i.User.LastSeenVersion,
+			&i.User.CreatedAt,
+			&i.Accounts,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updatePerson = `-- name: UpdatePerson :one
+UPDATE users SET
+    display_name    = ?1,
+    username        = ?2,
+    password_hash   = coalesce(?3, password_hash),
+    session_version = session_version + (?3 IS NOT NULL),
+    active          = ?4
+WHERE id = ?5 AND household_id = ?6
+RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at
+`
+
+type UpdatePersonParams struct {
+	DisplayName     string
+	Username        sql.NullString
+	NewPasswordHash sql.NullString
+	Active          bool
+	ID              int64
+	HouseholdID     int64
+}
+
+// Name and login of a person, changed by anyone in the household. A new password ends the
+// person's sessions everywhere; so does switching the login off (session check: active).
+func (q *Queries) UpdatePerson(ctx context.Context, arg UpdatePersonParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, updatePerson,
+		arg.DisplayName,
+		arg.Username,
+		arg.NewPasswordHash,
+		arg.Active,
+		arg.ID,
+		arg.HouseholdID,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -109,7 +242,7 @@ RETURNING id, household_id, username, display_name, password_hash, language, the
 `
 
 type UpdateUserPasswordParams struct {
-	PasswordHash string
+	PasswordHash sql.NullString
 	ID           int64
 	HouseholdID  int64
 }

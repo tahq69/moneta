@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { usePeople, usePeopleActions } from '@/api/accounts'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PanelSection } from '@/components/PanelSection'
 import { PeopleEditor } from '@/components/PeopleEditor'
@@ -16,7 +17,21 @@ type Props = {
   onRemove: (person: Person) => Promise<unknown>
 }
 
-// Designed in Storybook (Pages/Members). M1 connects it to the API and to its place in router.tsx.
+/** Settings → Members on the server. */
+export function Members() {
+  const people = usePeople()
+  const { save, remove } = usePeopleActions()
+  return (
+    <MembersPage
+      people={people.data}
+      error={people.error?.message}
+      onRetry={() => void people.refetch()}
+      onSave={save}
+      onRemove={remove}
+    />
+  )
+}
+
 export function MembersPage({ people, error, onRetry, onSave, onRemove }: Props) {
   const { t } = useTranslation()
 

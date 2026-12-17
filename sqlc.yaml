@@ -11,3 +11,5 @@ sql:
         overrides:
           - column: users.active
             go_type: bool
+          - column: accounts.archived
+            go_type: bool

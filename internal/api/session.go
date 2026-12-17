@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 
@@ -19,7 +20,7 @@ type User struct {
 }
 
 func toUser(u db.User) User {
-	return User{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, Language: u.Language, Theme: u.Theme}
+	return User{ID: u.ID, Username: u.Username.String, DisplayName: u.DisplayName, Language: u.Language, Theme: u.Theme}
 }
 
 type UserOutput struct{ Body User }
@@ -35,12 +36,18 @@ type SessionOutput struct {
 
 type SetupInput struct {
 	Body struct {
-		Language      string `json:"language" enum:"en,lv,ru"`
-		HouseholdName string `json:"householdName" maxLength:"100"`
-		DisplayName   string `json:"displayName" maxLength:"100"`
-		Username      string `json:"username" maxLength:"100"`
-		Password      string `json:"password" maxLength:"200"`
+		Language      string          `json:"language" enum:"en,lv,ru"`
+		HouseholdName string          `json:"householdName" maxLength:"100"`
+		People        []PersonFields  `json:"people" nullable:"false" minItems:"1" maxItems:"20" doc:"Everyone in the household; the first is the person setting it up, who always gets a login"`
+		Accounts      []AccountFields `json:"accounts" nullable:"false" maxItems:"100" doc:"owner is the index of the person in people here, not an id"`
 	}
+}
+
+// A household's database is a few megabytes; this leaves room for many years.
+const maxBackupBytes = 200 << 20
+
+type RestoreInput struct {
+	RawBody []byte `contentType:"application/octet-stream" doc:"The backup file (moneta-….db)"`
 }
 
 type LoginInput struct {
@@ -80,20 +87,33 @@ func registerSession(a huma.API, d Deps) {
 		OperationID: "set-up",
 		Method:      http.MethodPost,
 		Path:        "/api/setup",
-		Summary:     "First run: create the household and its first user, and log in",
+		Summary:     "First run: create the household with its people and accounts, and log in",
 		Tags:        tags,
 	}), func(ctx context.Context, in *SetupInput) (*UserOutput, error) {
-		user, err := d.Auth.Setup(ctx, service.SetupInput{
-			Language:      in.Body.Language,
-			HouseholdName: in.Body.HouseholdName,
-			DisplayName:   in.Body.DisplayName,
-			Username:      in.Body.Username,
-			Password:      in.Body.Password,
-		})
+		setup := service.SetupInput{Language: in.Body.Language, HouseholdName: in.Body.HouseholdName}
+		for _, p := range in.Body.People {
+			setup.People = append(setup.People, p.input())
+		}
+		for _, account := range in.Body.Accounts {
+			setup.Accounts = append(setup.Accounts, accountInput(account))
+		}
+		user, err := d.Auth.Setup(ctx, setup)
 		if err != nil {
 			return nil, err
 		}
 		return startSession(ctx, d, user)
+	})
+
+	huma.Register(a, public(huma.Operation{
+		OperationID:   "restore-first-run",
+		Method:        http.MethodPost,
+		Path:          "/api/setup/restore",
+		Summary:       "First run: restore a backup file instead; everybody logs in afterwards",
+		Tags:          tags,
+		DefaultStatus: http.StatusNoContent,
+		MaxBodyBytes:  maxBackupBytes,
+	}), func(ctx context.Context, in *RestoreInput) (*struct{}, error) {
+		return nil, d.Auth.Restore(ctx, bytes.NewReader(in.RawBody))
 	})
 
 	huma.Register(a, public(huma.Operation{

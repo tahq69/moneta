@@ -31,6 +31,14 @@ var (
 	ErrPasswordTooLong      = &Error{KindInvalid, "error.password_too_long"}
 	ErrUsernameRequired     = &Error{KindInvalid, "error.username_required"}
 	ErrNameRequired         = &Error{KindInvalid, "error.name_required"}
+	ErrUsernameTaken        = &Error{KindConflict, "error.username_taken"}
+	ErrOwnLogin             = &Error{KindInvalid, "error.own_login"}
+	ErrPersonHasAccounts    = &Error{KindConflict, "error.person_has_accounts"}
+	ErrBankRequired         = &Error{KindInvalid, "error.bank_required"}
+	ErrAccountNameTaken     = &Error{KindConflict, "error.account_name_taken"}
+	ErrDateInvalid          = &Error{KindInvalid, "error.date_invalid"}
+	ErrNotABackup           = &Error{KindInvalid, "error.not_a_backup"}
+	ErrBackupTooNew         = &Error{KindInvalid, "error.backup_too_new"}
 	ErrUpdateCheckFailed    = &Error{KindUnavailable, "error.update_check_failed"}
 	ErrUpdateFailed         = &Error{KindUnavailable, "error.update_failed"}
 	ErrUpdateRunning        = &Error{KindConflict, "error.update_running"}

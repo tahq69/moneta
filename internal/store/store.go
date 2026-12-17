@@ -44,7 +44,8 @@ func (e *MigrationError) Unwrap() error { return e.Err }
 // Store is the open database.
 type Store struct {
 	*db.Queries
-	sql *sql.DB
+	sql  *sql.DB
+	file string
 }
 
 // Open opens the database file, creating it if needed, and brings its schema up to
@@ -61,7 +62,7 @@ func open(ctx context.Context, file, backupDir string, schema fs.FS) (*Store, er
 	if err := migrate(ctx, conn, file, backupDir, schema); err != nil {
 		return nil, errors.Join(err, conn.Close())
 	}
-	return &Store{Queries: db.New(conn), sql: conn}, nil
+	return &Store{Queries: db.New(conn), sql: conn, file: file}, nil
 }
 
 func (s *Store) Close() error { return s.sql.Close() }

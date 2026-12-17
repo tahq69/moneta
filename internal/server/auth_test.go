@@ -1,6 +1,7 @@
 package server
 
 import (
+	"database/sql"
 	"net/http"
 	"strings"
 	"testing"
@@ -18,10 +19,14 @@ const testPassword = "parole-пароль"
 
 func validSetup() obj {
 	return obj{
-		"language": "lv", "householdName": "Test home", "displayName": "Anna",
-		"username": "Анна", "password": testPassword,
+		"language": "lv", "householdName": "Test home",
+		"people":   []obj{{"name": "Anna", "login": true, "username": "Анна", "password": testPassword}},
+		"accounts": []obj{},
 	}
 }
+
+// me is the first person of a setup body, the one setting it up.
+func me(body obj) obj { return body["people"].([]obj)[0] }
 
 type sessionBody struct {
 	SetupRequired   bool
@@ -61,7 +66,7 @@ func TestFirstRun(t *testing.T) {
 	if s.SetupRequired || s.User == nil || s.User.DisplayName != "Anna" || s.User.Language != "lv" || s.DefaultLanguage != "lv" {
 		t.Fatalf("after setup: %+v", s)
 	}
-	user, err := app.store.GetUserByUsername(t.Context(), "анна")
+	user, err := app.store.GetUserByUsername(t.Context(), sql.NullString{String: "анна", Valid: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,21 +80,25 @@ func TestFirstRun(t *testing.T) {
 
 func TestSetupRejectsBadInput(t *testing.T) {
 	tests := []struct {
-		field, value, wantKey string
+		name    string
+		change  func(body obj)
+		wantKey string
 	}{
-		{"householdName", "  ", "error.name_required"},
-		{"displayName", "", "error.name_required"},
-		{"username", " ", "error.username_required"},
-		{"username", "anna b", "error.username_required"},
-		{"password", "короткі", "error.password_too_short"}, // 7 letters, 14 bytes
-		{"password", strings.Repeat("ж", 37), "error.password_too_long"},
-		{"language", "de", "error.invalid_input"},
+		{"no household name", func(b obj) { b["householdName"] = "  " }, "error.name_required"},
+		{"no name", func(b obj) { me(b)["name"] = "" }, "error.name_required"},
+		{"no username", func(b obj) { me(b)["username"] = " " }, "error.username_required"},
+		{"space in username", func(b obj) { me(b)["username"] = "anna b" }, "error.username_required"},
+		{"first person without a login", func(b obj) { me(b)["login"] = false; me(b)["password"] = "" }, "error.password_too_short"},
+		{"short password", func(b obj) { me(b)["password"] = "короткі" }, "error.password_too_short"}, // 7 letters, 14 bytes
+		{"long password", func(b obj) { me(b)["password"] = strings.Repeat("ж", 37) }, "error.password_too_long"},
+		{"other language", func(b obj) { b["language"] = "de" }, "error.invalid_input"},
+		{"nobody", func(b obj) { b["people"] = []obj{} }, "error.invalid_input"},
 	}
 	app := newTestApp(t)
 	for _, tt := range tests {
-		t.Run(tt.field+"="+tt.value, func(t *testing.T) {
+		t.Run(tt.name, func(t *testing.T) {
 			body := validSetup()
-			body[tt.field] = tt.value
+			tt.change(body)
 			got := app.client().do(http.MethodPost, "/api/setup", body).want(http.StatusUnprocessableEntity).detail()
 			if want := i18n.T("en", tt.wantKey); got != want {
 				t.Fatalf("detail = %q, want %q", got, want)
@@ -223,7 +232,7 @@ func TestInternalErrorsHideDetails(t *testing.T) {
 // Every operation needs a login unless it is on this list. New operations are covered
 // without touching the test.
 func TestOperationsNeedLogin(t *testing.T) {
-	wantPublic := map[string]bool{"get-health": true, "get-session": true, "set-up": true, "log-in": true, "log-out": true}
+	wantPublic := map[string]bool{"get-health": true, "get-session": true, "set-up": true, "restore-first-run": true, "log-in": true, "log-out": true}
 	app := newTestApp(t)
 	app.setUp()
 	stranger := app.client()

@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"slices"
 	"strings"
-	"unicode"
+	"sync"
 	"unicode/utf8"
 
 	"moneta/internal/i18n"
@@ -33,6 +35,7 @@ type Auth struct {
 	OnSetup func(language string)
 
 	store     *store.Store
+	firstRun  sync.Mutex // one setup or restore at a time
 	version   string
 	cost      int
 	dummyHash []byte
@@ -73,37 +76,48 @@ func (a *Auth) DefaultLanguage(ctx context.Context) (string, error) {
 	return lang, nil
 }
 
+// SetupInput holds the answers of the first-run wizard (spec §3.1).
 type SetupInput struct {
 	Language      string
 	HouseholdName string
-	DisplayName   string
-	Username      string
-	Password      string
+	// Everyone in the household. The first is the person setting it up, who logs in.
+	People []PersonInput
+	// Owner is the index of the owner in People here, not an id; nil means shared.
+	Accounts []AccountInput
 }
 
-// Setup creates the household and its first user in one transaction. It works only
-// once, on an empty database.
+// Setup creates the household, its people and accounts in one transaction: all of the
+// wizard's answers are saved, or none. It works only once, on an empty database.
 func (a *Auth) Setup(ctx context.Context, in SetupInput) (db.User, error) {
 	var user db.User
-	if !i18n.Supported(in.Language) {
+	if !i18n.Supported(in.Language) || len(in.People) == 0 {
 		return user, ErrInvalidInput
 	}
 	householdName, err := cleanName(in.HouseholdName)
 	if err != nil {
 		return user, err
 	}
-	displayName, err := cleanName(in.DisplayName)
-	if err != nil {
-		return user, err
+	people := make([]person, len(in.People))
+	for i, p := range in.People {
+		if i == 0 {
+			p.Login = true
+		}
+		if people[i], err = a.checkPerson(p); err != nil {
+			return user, err
+		}
 	}
-	username := normalizeUsername(in.Username)
-	if username == "" || strings.ContainsFunc(username, unicode.IsSpace) {
-		return user, ErrUsernameRequired
+	accounts := make([]AccountInput, len(in.Accounts))
+	for i, account := range in.Accounts {
+		if account.Owner != nil && (*account.Owner < 0 || *account.Owner >= int64(len(people))) {
+			return user, ErrInvalidInput
+		}
+		if accounts[i], err = account.clean(); err != nil {
+			return user, err
+		}
 	}
-	hash, err := a.hash(in.Password)
-	if err != nil {
-		return user, err
-	}
+
+	a.firstRun.Lock()
+	defer a.firstRun.Unlock()
 	err = a.store.Tx(ctx, func(q *db.Queries) error {
 		n, err := q.CountHouseholds(ctx)
 		if err != nil {
@@ -116,17 +130,24 @@ func (a *Auth) Setup(ctx context.Context, in SetupInput) (db.User, error) {
 		if err != nil {
 			return fmt.Errorf("creating the household: %w", err)
 		}
-		user, err = q.CreateUser(ctx, db.CreateUserParams{
-			HouseholdID:  household.ID,
-			Username:     username,
-			DisplayName:  displayName,
-			PasswordHash: hash,
-			Language:     in.Language,
-			// A new user has nothing to catch up on.
-			LastSeenVersion: a.version,
-		})
-		if err != nil {
-			return fmt.Errorf("creating the first user: %w", err)
+		ids := make([]int64, len(people))
+		for i, p := range people {
+			added, err := a.addPerson(ctx, q, household, p)
+			if err != nil {
+				return err
+			}
+			if i == 0 {
+				user = added
+			}
+			ids[i] = added.ID
+		}
+		for _, account := range accounts {
+			if account.Owner != nil {
+				account.Owner = &ids[*account.Owner]
+			}
+			if _, err := saveAccount(ctx, q, household.ID, 0, account); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -136,9 +157,41 @@ func (a *Auth) Setup(ctx context.Context, in SetupInput) (db.User, error) {
 	return user, err
 }
 
+// Restore puts a backup in place of the empty database of the first run. Everybody logs
+// in afterwards with the logins in the backup.
+func (a *Auth) Restore(ctx context.Context, backup io.Reader) error {
+	a.firstRun.Lock()
+	defer a.firstRun.Unlock()
+	required, err := a.SetupRequired(ctx)
+	if err != nil {
+		return err
+	}
+	if !required {
+		return ErrAlreadySetUp
+	}
+	err = a.store.ReplaceWith(ctx, backup)
+	switch {
+	case errors.Is(err, store.ErrNotMoneta):
+		slog.WarnContext(ctx, "the file to restore is not a backup", "err", err)
+		return ErrNotABackup
+	case errors.Is(err, store.ErrNewerSchema):
+		return ErrBackupTooNew
+	case err != nil:
+		return fmt.Errorf("restoring a backup: %w", err)
+	}
+	language, err := a.DefaultLanguage(ctx)
+	if err != nil {
+		return err
+	}
+	if a.OnSetup != nil {
+		a.OnSetup(language)
+	}
+	return nil
+}
+
 // Login checks a username and password. The answer never says which one was wrong.
 func (a *Auth) Login(ctx context.Context, username, password string) (db.User, error) {
-	user, err := a.store.GetUserByUsername(ctx, normalizeUsername(username))
+	user, err := a.store.GetUserByUsername(ctx, nullString(normalizeUsername(username)))
 	if errors.Is(err, sql.ErrNoRows) {
 		// Take the same time as a real check, so names cannot be guessed by timing.
 		_ = bcrypt.CompareHashAndPassword(a.dummyHash, passwordBytes(password))
@@ -147,7 +200,7 @@ func (a *Auth) Login(ctx context.Context, username, password string) (db.User, e
 	if err != nil {
 		return db.User{}, fmt.Errorf("finding the user: %w", err)
 	}
-	ok, err := matches(user.PasswordHash, password)
+	ok, err := a.matches(user.PasswordHash, password)
 	if err != nil {
 		return db.User{}, err
 	}
@@ -215,7 +268,7 @@ func (a *Auth) UpdateProfile(ctx context.Context, user db.User, in ProfileInput)
 // ChangePassword also ends the user's sessions everywhere; the caller starts a new one
 // for the returned user.
 func (a *Auth) ChangePassword(ctx context.Context, user db.User, current, next string) (db.User, error) {
-	ok, err := matches(user.PasswordHash, current)
+	ok, err := a.matches(user.PasswordHash, current)
 	if err != nil {
 		return db.User{}, err
 	}
@@ -227,7 +280,7 @@ func (a *Auth) ChangePassword(ctx context.Context, user db.User, current, next s
 		return db.User{}, err
 	}
 	updated, err := a.store.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{
-		PasswordHash: hash, ID: user.ID, HouseholdID: user.HouseholdID,
+		PasswordHash: nullString(hash), ID: user.ID, HouseholdID: user.HouseholdID,
 	})
 	if err != nil {
 		return db.User{}, fmt.Errorf("saving the password: %w", err)
@@ -250,12 +303,18 @@ func (a *Auth) hash(password string) (string, error) {
 	return string(hash), nil
 }
 
-func matches(hash, password string) (bool, error) {
+// matches checks a password. Someone who never had a login has no hash and never matches;
+// the check still takes the time of a real one.
+func (a *Auth) matches(hash sql.NullString, password string) (bool, error) {
 	b := passwordBytes(password)
 	if len(b) > maxPasswordBytes {
 		return false, nil // bcrypt compares only the first 72 bytes
 	}
-	err := bcrypt.CompareHashAndPassword([]byte(hash), b)
+	if !hash.Valid {
+		_ = bcrypt.CompareHashAndPassword(a.dummyHash, b)
+		return false, nil
+	}
+	err := bcrypt.CompareHashAndPassword([]byte(hash.String), b)
 	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 		return false, nil
 	}
@@ -279,3 +338,6 @@ func cleanName(s string) (string, error) {
 	}
 	return s, nil
 }
+
+// nullString stores "" as NULL.
+func nullString(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }

@@ -40,13 +40,11 @@
     "debts": "Jūsu aizdevumi un plāns, kā tos atmaksāt ātrāk.",
     "savings": "Jūsu uzkrājumi un to pieaugums.",
     "recurring": "Maksājumi, kas atkārtojas: abonementi, īre, alga.",
-    "accounts": "Jūsu bankas konti, kartes un skaidrā nauda.",
     "import": "Ielādējiet savas bankas konta izrakstus.",
     "categories": "Grupas, kurās tiek iedalīti jūsu izdevumi.",
     "rules": "Kā Moneta šķiro maksājumus jūsu vietā.",
     "tags": "Jūsu pašu birkas, piemēram, ceļojums vai bērns.",
     "importProfiles": "Kā nolasīt katras bankas failus.",
-    "members": "Jūsu ģimenes locekļi.",
     "backups": "Jūsu budžeta kopijas drošībai.",
     "reports": "Cik kopā izmaksāja ceļojums, auto vai bērns."
   },
@@ -67,13 +65,10 @@
     "logout": "Iziet"
   },
   "setup": {
-    "title": "Laipni lūdzam Moneta",
-    "intro": "Izveidojiet savu lietotāju. Viss paliek šajā datorā.",
     "householdName": "Jūsu mājsaimniecības nosaukums",
     "householdHint": "Piemēram, uzvārds.",
     "displayName": "Jūsu vārds",
-    "usernameHint": "Ar to jūs pieslēgsieties. Bez atstarpēm.",
-    "submit": "Sākt"
+    "usernameHint": "Ar to jūs pieslēgsieties. Bez atstarpēm."
   },
   "password": {
     "hint": "Vismaz 8 rakstzīmes. Pierakstiet to: paroli nevar atjaunot.",

@@ -4,7 +4,9 @@ import { AboutMoneta } from '@/components/AboutMoneta'
 import { AppLayout } from '@/components/AppLayout'
 import { SECTIONS } from '@/lib/nav'
 import { EmptyPage } from '@/pages/EmptyPage'
+import { Accounts } from '@/pages/AccountsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { Members } from '@/pages/settings/MembersPage'
 import { ProfilePage } from '@/pages/settings/ProfilePage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 
@@ -50,7 +52,7 @@ const routeTree = root.addChildren([
   section('/savings', 'savings'),
   section('/recurring', 'recurring'),
   section('/reports', 'reports'),
-  section('/accounts', 'accounts'),
+  createRoute({ getParentRoute: () => root, path: '/accounts', component: Accounts, staticData: { title: 'nav.accounts' } }),
   section('/import', 'import'),
   settings.addChildren([
     createRoute({
@@ -65,7 +67,7 @@ const routeTree = root.addChildren([
     settingsSection('/rules', 'rules'),
     settingsSection('/tags', 'tags'),
     settingsSection('/import-profiles', 'importProfiles'),
-    settingsSection('/members', 'members'),
+    createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
     createRoute({ getParentRoute: () => settings, path: '/profile', component: ProfilePage }),
     settingsSection('/backups', 'backups'),
   ]),

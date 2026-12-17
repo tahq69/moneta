@@ -1,4 +1,5 @@
-import type { paths } from '@/api/schema'
+import { accounts as familyAccounts, people as family } from '#.storybook/fakeHousehold'
+import type { components, paths } from '@/api/schema'
 import type { Session, Theme, User } from '@/api/session'
 import type { Language } from '@/lib/i18n'
 
@@ -43,6 +44,87 @@ const VERSION = '0.1.0'
 export const loggedOut: Session = { setupRequired: false, version: VERSION, defaultLanguage: 'en' }
 export const firstRun: Session = { setupRequired: true, version: VERSION }
 
+type Schemas = components['schemas']
+
+/** The id at the end of an address such as /api/accounts/3. */
+const idOf = (request: Request) => Number(new URL(request.url).pathname.split('/').at(-1))
+
+/** The invented family of fakeHousehold.ts as the server would send it. Changes last until the story restarts. */
+function household() {
+  let people: Schemas['Person'][] = family.map((p) => ({
+    id: p.id,
+    name: p.name,
+    username: p.username ?? '',
+    active: !!p.active,
+    you: !!p.you,
+    accounts: familyAccounts.filter((a) => a.owner === p.id).length,
+  }))
+  let accounts: Schemas['Account'][] = familyAccounts.map((a) => ({
+    id: a.id,
+    owner: a.owner === 'shared' ? undefined : a.owner,
+    bank: a.bank,
+    type: a.type,
+    label: a.label,
+    openingBalance: a.openingBalance,
+    tax: a.tax,
+    since: a.since,
+    balance: a.balance,
+    archived: a.archived,
+    hasPayments: a.hasPayments,
+  }))
+  const counted = () =>
+    (people = people.map((p) => ({ ...p, accounts: accounts.filter((a) => a.owner === p.id).length })))
+  const saved = async (request: Request, old?: Schemas['Account']) => {
+    const fields = (await request.json()) as Schemas['AccountFields']
+    const account = {
+      ...fields,
+      id: old?.id ?? Math.max(0, ...accounts.map((a) => a.id)) + 1,
+      balance: (old?.balance ?? 0) - (old?.openingBalance ?? 0) + fields.openingBalance,
+      archived: old?.archived ?? false,
+      hasPayments: old?.hasPayments ?? false,
+    }
+    accounts = old ? accounts.map((a) => (a.id === old.id ? account : a)) : [...accounts, account]
+    counted()
+    return Response.json(account)
+  }
+  const person = async (request: Request, id?: number) => {
+    const { name, login, username } = (await request.json()) as Schemas['PersonFields']
+    const old = people.find((p) => p.id === id)
+    const changed = { name, active: login, username: login ? username : (old?.username ?? '') }
+    people = old
+      ? people.map((p) => (p === old ? { ...p, ...changed } : p))
+      : [...people, { id: Math.max(...people.map((p) => p.id)) + 1, you: false, accounts: 0, ...changed }]
+    return new Response(null, { status: 204 })
+  }
+  const answers: Answers = {
+    'GET /api/people': () => Response.json(people),
+    'POST /api/people': (request) => person(request),
+    'PUT /api/people/{id}': (request) => person(request, idOf(request)),
+    'DELETE /api/people/{id}': (request) => {
+      people = people.filter((p) => p.id !== idOf(request))
+      return new Response(null, { status: 204 })
+    },
+    'GET /api/accounts': () => Response.json(accounts),
+    'POST /api/accounts': (request) => saved(request),
+    'PUT /api/accounts/{id}': (request) =>
+      saved(
+        request,
+        accounts.find((a) => a.id === idOf(request)),
+      ),
+    'PUT /api/accounts/{id}/archived': async (request) => {
+      const { archived } = (await request.json()) as { archived: boolean }
+      accounts = accounts.map((a) => (a.id === idOf(request) ? { ...a, archived } : a))
+      return new Response(null, { status: 204 })
+    },
+    'DELETE /api/accounts/{id}': (request) => {
+      accounts = accounts.filter((a) => a.id !== idOf(request))
+      counted()
+      return new Response(null, { status: 204 })
+    },
+  }
+  return answers
+}
+
 /** Anna is logged in. Changes to the profile and the login are remembered until the story restarts. */
 function defaultAnswers(language: Language, theme: Theme): Answers {
   const anna: User = { id: 1, username: 'anna', displayName: 'Anna', language, theme }
@@ -53,6 +135,8 @@ function defaultAnswers(language: Language, theme: Theme): Answers {
     'GET /api/session': () => Response.json({ setupRequired: false, version: VERSION, user } satisfies Session),
     'POST /api/session': logIn,
     'POST /api/setup': logIn,
+    'POST /api/setup/restore': null,
+    ...household(),
     'DELETE /api/session': () => {
       user = undefined
       return new Response(null, { status: 204 })
@@ -77,7 +161,11 @@ export function installFakeApi(answers: Answers = {}, language: Language, theme:
     if (!pathname.startsWith('/api/')) return realFetch(input, init)
 
     const operation = `${request.method} ${pathname}`
-    const answer = all[operation as Operation]
+    // An exact answer, or one for a path with {id} in it.
+    const key = (Object.keys(all) as Operation[]).find(
+      (o) => o === operation || new RegExp('^' + o.replace(/\{[^}]+\}/g, '[^/]+') + '$').test(operation),
+    )
+    const answer = key && all[key]
     if (answer === undefined) return fails(`No fake answer for ${operation}, see .storybook/fakeApi.ts`, 501)(request)
     if (typeof answer === 'function') return answer(request)
     return answer === null ? new Response(null, { status: 204 }) : Response.json(answer)

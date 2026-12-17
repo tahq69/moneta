@@ -4,6 +4,24 @@
 
 package db
 
+import (
+	"database/sql"
+)
+
+type Account struct {
+	ID             int64
+	HouseholdID    int64
+	OwnerID        sql.NullInt64
+	Bank           string
+	Type           string
+	Label          string
+	OpeningBalance int64
+	Since          sql.NullString
+	Tax            sql.NullString
+	Archived       bool
+	CreatedAt      string
+}
+
 type Household struct {
 	ID        int64
 	Name      string
@@ -21,9 +39,9 @@ type Session struct {
 type User struct {
 	ID              int64
 	HouseholdID     int64
-	Username        string
+	Username        sql.NullString
 	DisplayName     string
-	PasswordHash    string
+	PasswordHash    sql.NullString
 	Language        string
 	Theme           string
 	Active          bool

@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
 import { AccountSheet } from '@/components/AccountSheet'
 import { Columns } from '@/components/Columns'
 import { ListRow } from '@/components/ListRow'
@@ -34,9 +35,10 @@ type Actions = {
   onSave: (fields: AccountFields, account?: Account) => Promise<unknown>
   onArchive: (account: Account, archived: boolean) => Promise<unknown>
   onDelete: (account: Account) => Promise<unknown>
-  onForget: (account: Account, name: KnownName) => Promise<unknown>
-  /** Writing down and counting cash, from the account it is in. */
-  cash: CashTools
+  /** Comes with the import (M2), which learns the names. */
+  onForget?: (account: Account, name: KnownName) => Promise<unknown>
+  /** Writing down and counting cash, from the account it is in. Comes with the payments in cash. */
+  cash?: CashTools
 }
 type Props = Actions & {
   /** Undefined while it is being loaded. */
@@ -45,16 +47,39 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Accounts). M1 connects it to the API and to its place in router.tsx.
-export function AccountsPage({ data, error, onRetry, ...actions }: Props) {
-  if (error) return <LoadFailed message={error} onRetry={onRetry} />
-  if (!data) return <Loading />
-  return <Accounts {...data} {...actions} />
+/** The page of accounts on the server. Cash payments join it when their API exists. */
+export function Accounts() {
+  const accounts = useAccounts()
+  const people = usePeople()
+  const { save, archive, remove } = useAccountActions()
+  const failed = accounts.error ?? people.error
+  return (
+    <AccountsPage
+      data={accounts.data && people.data && { accounts: accounts.data, people: people.data }}
+      error={failed?.message}
+      onRetry={() => void Promise.all([accounts.refetch(), people.refetch()])}
+      onSave={save}
+      onArchive={archive}
+      onDelete={remove}
+    />
+  )
 }
 
-function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget, cash: tools }: Data & Actions) {
+export function AccountsPage({ data, error, onRetry, cash, ...actions }: Props) {
+  if (error) return <LoadFailed message={error} onRetry={onRetry} />
+  if (!data) return <Loading />
+  return cash ? <WithCash tools={cash} {...data} {...actions} /> : <AccountList {...data} {...actions} />
+}
+
+type AccountsProps = Data & Omit<Actions, 'cash'> & { cash?: ReturnType<typeof useCash>; today?: string }
+
+function WithCash({ tools, ...props }: Omit<AccountsProps, 'cash' | 'today'> & { tools: CashTools }) {
+  const cash = useCash(tools, props.accounts, props.people)
+  return <AccountList {...props} cash={cash} today={tools.today} />
+}
+
+function AccountList({ accounts, people, onSave, onArchive, onDelete, onForget, cash, today }: AccountsProps) {
   const { t } = useTranslation()
-  const cash = useCash(tools, accounts, people)
   const [chosen, setChosen] = useState<Account['owner']>()
   // The account stays while the sheet slides out.
   const [sheet, setSheet] = useState<{ open: boolean; account?: Account }>({ open: false })
@@ -100,7 +125,7 @@ function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget, cas
   const editor = (
     <>
     <AccountSheet
-      today={tools.today}
+      today={today}
       open={sheet.open}
       onClose={close}
       people={people}
@@ -120,17 +145,26 @@ function Accounts({ accounts, people, onSave, onArchive, onDelete, onForget, cas
         close()
         void remove(account)
       }}
-      onForget={(account, name) => void onForget(account, name).catch((problem: Error) => toast.error(problem.message))}
-      onPay={({ id }) => {
-        close()
-        cash.pay(id)
-      }}
-      onCount={({ id }) => {
-        close()
-        cash.count(id)
-      }}
+      onForget={
+        onForget &&
+        ((account, name) => void onForget(account, name).catch((problem: Error) => toast.error(problem.message)))
+      }
+      onPay={
+        cash &&
+        (({ id }) => {
+          close()
+          cash.pay(id)
+        })
+      }
+      onCount={
+        cash &&
+        (({ id }) => {
+          close()
+          cash.count(id)
+        })
+      }
     />
-    {cash.sheets}
+    {cash?.sheets}
     </>
   )
 

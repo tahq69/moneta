@@ -19,11 +19,37 @@ function useSetUser() {
     queryClient.setQueryData<Session>(SESSION_KEY, (old) => old && { ...old, setupRequired: false, user })
 }
 
+/**
+ * The first run. The answer logs in, but the session is not changed yet: the wizard shows its last
+ * page first, and `useEnterApp` lets the app take over when people leave it.
+ */
 export function useSetUp() {
   return useMutation({
     mutationFn: (body: Schemas['SetupInputBody']) => unwrap(api.POST('/api/setup', { body })),
-    onSuccess: useSetUser(),
   })
+}
+
+/** The first run with a backup instead. Afterwards everybody logs in with the logins in it. */
+export function useRestoreFirstRun() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const bytes = await file.arrayBuffer()
+      return unwrap(
+        api.POST('/api/setup/restore', {
+          // The bytes as they are; the generated type says string for any bytes.
+          body: bytes as unknown as string,
+          bodySerializer: (body) => body as unknown as ArrayBuffer,
+          headers: { 'Content-Type': 'application/octet-stream' },
+        }),
+      )
+    },
+  })
+}
+
+/** Leaves the first run: asks the server who is logged in, which shows the app or the login. */
+export function useEnterApp() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: SESSION_KEY })
 }
 
 export function useLogIn() {

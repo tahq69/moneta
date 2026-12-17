@@ -40,13 +40,11 @@
     "debts": "Your loans and a plan to pay them off faster.",
     "savings": "Your savings and how they grow.",
     "recurring": "Payments that repeat: subscriptions, rent, salary.",
-    "accounts": "Your bank accounts, cards and cash.",
     "import": "Bring in statements from your bank.",
     "categories": "The groups your spending is sorted into.",
     "rules": "How Moneta sorts payments for you.",
     "tags": "Your own labels, such as a trip or a child.",
     "importProfiles": "How to read the files from each bank.",
-    "members": "The people in your household.",
     "backups": "Copies of your budget, to keep it safe.",
     "reports": "What a trip, the car or a child cost, all together."
   },
@@ -67,13 +65,10 @@
     "logout": "Log out"
   },
   "setup": {
-    "title": "Welcome to Moneta",
-    "intro": "Create your login. Everything stays on this computer.",
     "householdName": "Name of your household",
     "householdHint": "For example, the family name.",
     "displayName": "Your name",
-    "usernameHint": "You will use it to log in. No spaces.",
-    "submit": "Start"
+    "usernameHint": "You will use it to log in. No spaces."
   },
   "password": {
     "hint": "At least 8 characters. Write it down: there is no way to recover it.",

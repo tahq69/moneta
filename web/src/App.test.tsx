@@ -63,6 +63,35 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome to Moneta' })).toBeInTheDocument()
   })
 
+  it('sends a backup to restore as it is, and shows the login afterwards', async () => {
+    // The first run until the backup is in place, then the login.
+    let restored = false
+    const requests: Request[] = []
+    vi.stubGlobal('fetch', async (request: Request) => {
+      requests.push(request)
+      const { pathname } = new URL(request.url)
+      if (pathname === '/api/setup/restore') {
+        restored = true
+        return new Response(null, { status: 204 })
+      }
+      return Response.json({ setupRequired: !restored, version: '1.2.3' })
+    })
+    show()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Restore from a backup/ }))
+    const bytes = new Uint8Array([0x53, 0x51, 0x4c, 0x00, 0xff])
+    fireEvent.change(await screen.findByLabelText('Backup file'), {
+      target: { files: [new File([bytes], 'moneta-20260305-100000-daily.db')] },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+    expect(await screen.findByLabelText('Username')).toBeInTheDocument()
+
+    const sent = requests.find((r) => new URL(r.url).pathname === '/api/setup/restore')
+    expect(sent?.headers.get('Content-Type')).toBe('application/octet-stream')
+    expect(new Uint8Array(await sent!.arrayBuffer())).toEqual(bytes)
+  })
+
   it("shows the login in the household's language", async () => {
     fakeApi({ 'GET /api/session': session({ defaultLanguage: 'lv' }) })
     show()

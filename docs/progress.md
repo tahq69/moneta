@@ -10,6 +10,9 @@ inside the app and finds the data again. What is left needs a public GitHub repo
 question 14): the CI and release workflows have never run on GitHub, and no version is published.
 Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 
+**M1 People and accounts**: the first-run wizard, Settings → Members and the page of accounts work on the server,
+with restore from a backup in the first run. Left: a look at the real app at both widths and in both themes.
+
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
@@ -78,9 +81,10 @@ and later install v0.0.2 over it without losing anything.
 
 - [x] Screens in Storybook on invented data: Pages/Accounts, Pages/Members, Pages/First-run wizard
 - [x] Names of accounts (`accountName` in `web/src/lib/accounts.ts`), with a warning when two would be the same
-- [ ] Migration, queries, service and API: persons, accounts, balances; the wizard's answers in one transaction
-- [ ] Restore from a backup file in the first run
-- [ ] Connect the screens, replace `SetupPage` with `SetupWizard`, e2e
+- [x] Migration, queries, service and API: persons, accounts, balances; the wizard's answers in one transaction
+- [x] Restore from a backup file in the first run
+- [x] Connect the screens, replace `SetupPage` with `SetupWizard`, e2e
+- [ ] Check the screens at desktop and phone width in both themes in the real app (Storybook covers them on fake data)
 
 ### M2 Import engine and profiles (spec §11)
 
@@ -355,6 +359,11 @@ the owner's confirmation.
 | 2026-12-17 | The row of a count is worked out again when something from before it is added. A payment of the same day counts as one from before (assumed, confirm later) | A forgotten payment or a late statement must not change what was counted |
 | 2026-12-17 | A cash account has a day on which it starts. Withdrawals from before stay in their category (assumed, confirm later) | That money is in the opening balance already |
 | 2026-12-17 | The fee of a transfer counts as spent, in "Bank fees" (assumed, confirm later) | The 1.50 of a cash machine is gone, although the 50 are not |
+| 2026-12-17 | A person is a row of `users` whose login is optional (no username and password hash). Accounts shared by the household have no owner (spec §3, "whichever is simpler") | One table for people and logins; a child is a person who never logged in |
+| 2026-12-17 | A person who owns accounts cannot be removed; nobody can switch off or remove their own login (assumed, confirm later) | Accounts must keep an owner, and a household must not lock itself out |
+| 2026-12-17 | Two accounts with the same owner, bank, type and label are refused; letter case does not count, in any alphabet (spec §4.2) | The screen already warns; the server makes sure |
+| 2026-12-17 | Restoring in the first run copies the backup into the open database and updates it to this version, without a restart. Only files with a household are taken; afterwards everybody logs in with the logins in the backup (assumed, confirm later) | One way for every place that restores; a file that is not a budget must not become an empty one |
+| 2026-12-17 | Until M4 the first-run wizard ends with the accounts, whose button says "Finish" (spec §11 M1) | The step for rules has nothing to show yet |
 
 ## Open questions still waiting for the owner
 
@@ -368,7 +377,12 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the
   day. The real one uses "Started Date" (see Decisions).
-- M1: the first-run step (`SetupPage`, `service.Auth.Setup`) grows into the wizard of spec §3.1.
+- M2/M3: the balance of an account is its opening balance until there are payments; `service.Accounts.List` adds them up
+  when the table of payments exists. `hasPayments` is false until then, so any account can be deleted.
+- M4: the step "Starter rules" of the first-run wizard shows itself when `FirstRun` in `web/src/App.tsx` passes
+  `packs` and `categories`; `setupBody` then needs the picks.
+- M5: "Moneta knows it by" (`knownAs`, forget) has no API yet; `AccountsPage` leaves the list out without `onForget`.
+- Payments in cash (§5.5): `AccountsPage` shows the buttons for cash only when it gets `cash`.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are
   kept forever until then.

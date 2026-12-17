@@ -15,6 +15,7 @@ import { TogglePill } from '@/components/TogglePill'
 import { WizardFrame } from '@/components/WizardFrame'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
+import type { components } from '@/api/schema'
 import { type Account, type AccountFields, accountName, BANKS, type Person, type PersonFields } from '@/lib/accounts'
 import type { Category } from '@/lib/categories'
 import { type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/i18n'
@@ -38,6 +39,40 @@ const TINTS: Partial<Record<Step, string>> = {
 
 const ME = 1 // the id of the first person until everything is saved
 
+/** Everyone in the household, the person setting it up first. */
+const everyoneIn = ({ me, people }: Answers): Person[] => [
+  { id: ME, name: me.name, username: me.username, active: true, you: true },
+  ...people,
+]
+
+/** What the server needs for the first run. Owners of accounts are places in `people` there. */
+export function setupBody(answers: Answers, language: Language): components['schemas']['SetupInputBody'] {
+  const { me, people, accounts, householdName } = answers
+  const ids = everyoneIn(answers).map((p) => p.id)
+  return {
+    language,
+    householdName,
+    people: [
+      { name: me.name, login: true, username: me.username, password: me.password },
+      ...people.map(({ name, active, username, password }) => ({
+        name,
+        login: !!active,
+        username: active ? (username ?? '') : '',
+        password: active ? password : '',
+      })),
+    ],
+    accounts: accounts.map(({ owner, bank, type, label, openingBalance, tax, since }) => ({
+      owner: owner === 'shared' ? undefined : ids.indexOf(owner),
+      bank,
+      type,
+      label,
+      openingBalance,
+      tax,
+      since,
+    })),
+  }
+}
+
 export type Answers = {
   householdName: string
   me: { name: string; username: string; password: string }
@@ -58,9 +93,12 @@ const nothing: Answers = {
 }
 
 type Props = {
-  /** What rules can be added, and the categories they need. They come with Moneta, so they are here at once. */
-  packs: Pack[]
-  categories: Category[]
+  /**
+   * What rules can be added, and the categories they need. They come with Moneta, so they are here at once.
+   * Without them there is no step for rules (until M4), and the accounts are the last step.
+   */
+  packs?: Pack[]
+  categories?: Category[]
   /** Writes everything at once; until then nothing is saved (docs/spec.md §3.1). */
   onFinish: (answers: Answers) => Promise<unknown>
   onRestore: (file: File) => Promise<unknown>
@@ -70,24 +108,22 @@ type Props = {
   answers?: Partial<Answers>
 }
 
-// The first run. Designed in Storybook (Pages/First-run wizard); when its API exists in M1, it takes
-// the place of SetupPage. Until M4 has the rules, leave the step 'rules' out of STEPS.
+// The first run (docs/spec.md §3.1). Nothing is saved until the last step.
 export function SetupWizard({ packs, categories, onFinish, onRestore, onOpen, at = 'language', answers: start }: Props) {
   const { t } = useTranslation()
   const { page: step, move, show } = usePages<Step>(at)
   const [answers, setAnswers] = useState<Answers>({ ...nothing, ...start })
   const change = (next: Partial<Answers>) => setAnswers((old) => ({ ...old, ...next }))
-  const everyone: Person[] = [
-    { id: ME, name: answers.me.name, username: answers.me.username, active: true, you: true },
-    ...answers.people,
-  ]
+  const everyone = everyoneIn(answers)
+  const steps = packs ? STEPS : STEPS.filter((s) => s !== 'rules')
 
   // Restoring belongs to the question "new or restore"; the last pages come after all steps.
-  const index = STEPS.findIndex((s) => s === (step === 'restore' ? 'start' : step))
-  const number = index < 0 ? STEPS.length + 1 : index + 1
-  const go = (by: 1 | -1) => show(STEPS[index + by], by)
+  const index = steps.findIndex((s) => s === (step === 'restore' ? 'start' : step))
+  const number = index < 0 ? steps.length + 1 : index + 1
+  const finish = (rules?: Picks) => onFinish({ ...answers, rules }).then(() => show('done'))
+  const go = (by: 1 | -1) => (index + by === steps.length ? finish() : show(steps[index + by], by))
   const nav = { onBack: () => go(-1), onNext: () => go(1) }
-  const part = { answers, everyone, change, ...nav }
+  const part = { answers, everyone, change, last: index === steps.length - 1, ...nav }
   const texts = step === 'restored' ? ['wizard.restore.doneTitle', 'wizard.restore.doneText'] : [`wizard.${step}.title`, `wizard.${step}.text`]
 
   return (
@@ -97,7 +133,7 @@ export function SetupWizard({ packs, categories, onFinish, onRestore, onOpen, at
       title={t(texts[0])}
       text={t(texts[1])}
       step={number}
-      count={STEPS.length}
+      count={steps.length}
       tint={TINTS[step]}
       languages={step !== 'language'}
     >
@@ -111,13 +147,8 @@ export function SetupWizard({ packs, categories, onFinish, onRestore, onOpen, at
       {step === 'people' && <PeopleStep {...part} />}
       {step === 'banks' && <BanksStep {...part} />}
       {step === 'accounts' && <AccountsStep {...part} />}
-      {step === 'rules' && (
-        <RulesStep
-          {...part}
-          packs={packs}
-          categories={categories}
-          onNext={(rules: Picks) => onFinish({ ...answers, rules }).then(() => show('done'))}
-        />
+      {step === 'rules' && packs && (
+        <RulesStep {...part} packs={packs} categories={categories ?? []} onNext={finish} />
       )}
       {step === 'done' && (
         <>
@@ -132,6 +163,8 @@ export function SetupWizard({ packs, categories, onFinish, onRestore, onOpen, at
 type StepProps = {
   answers: Answers
   everyone: Person[]
+  /** The step that saves everything. */
+  last: boolean
   change: (next: Partial<Answers>) => void
   onBack: () => void
   onNext: () => unknown
@@ -389,7 +422,7 @@ function RulesStep({ answers, change, packs, categories, onBack, onNext }: Rules
   )
 }
 
-function AccountsStep({ answers, everyone, change, onBack, onNext }: StepProps) {
+function AccountsStep({ answers, everyone, change, last, onBack, onNext }: StepProps) {
   const { t } = useTranslation()
   const { accounts, banks } = answers
   const [open, setOpen] = useState(false)
@@ -413,7 +446,11 @@ function AccountsStep({ answers, everyone, change, onBack, onNext }: StepProps) 
   }
 
   return (
-    <StepForm onBack={onBack} onNext={onNext} submit={accounts.length ? undefined : t('common.skip')}>
+    <StepForm
+      onBack={onBack}
+      onNext={onNext}
+      submit={last ? t('wizard.finish') : accounts.length ? undefined : t('common.skip')}
+    >
       <div>
         {accounts.length > 0 && (
           <ul className="mb-6">
