@@ -16,9 +16,9 @@ on the menu, the header and all existing pages; the screens of M1 (accounts, mem
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
 makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
 plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one), M8 (dashboard,
-the days ahead, suggestions of rules) and M9 (backups, phone access, "What is new"). They take their data as props and are not in the app yet: their
+the days ahead, suggestions of rules), M9 (backups, phone access, "What is new") and M11 (tags, what they cost). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the functions behind the pages, beginning with M1; or the screens of the later pages (M11 tags, M12 tax refund, M13 bank
+the functions behind the pages, beginning with M1; or the screens of the later pages (M12 tax refund, M13 bank
 connection).
 
 ## Milestones
@@ -38,7 +38,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M8 | Dashboard and forecast | M | ◐ |
 | M9 | Backups, phone access, polish | M | ◐ |
 | M10 | (optional) Move data from v1 | M | ☐ |
-| M11 | Tags | M | ☐ |
+| M11 | Tags | M | ◐ |
 | M12 | Tax refund report | M | ☐ |
 | M13 | (optional) Bank connection | L | ☐ |
 
@@ -186,6 +186,17 @@ and later install v0.0.2 over it without losing anything.
 - [ ] Connect the screens (`GeneralPage` replaces `AboutMoneta` in `router.tsx`), e2e
 - [ ] Performance check with several years of rows; a day of use from a real phone
 
+### M11 Tags (spec §11)
+
+- [x] Screens in Storybook on invented data: Pages/Reports (what each tag cost), Pages/Tag report (one tag by category and
+  by month, for all time, a year or any days), Pages/Tags in Settings (new, name, colour, archive, delete)
+- [x] Tags on the pages that exist: chips and a filter in Transactions, tags for one payment or for several at once,
+  in the sheet of a payment, and in rules (beside a category, or as the only thing a rule does)
+- [ ] Tags and tags of payments in the database, with who added them and which ones were taken away by hand
+- [ ] `add_tags` in the rules engine: on import, on "apply", in the preview
+- [ ] The report, API: the shapes the screens expect are in `web/src/lib/tags.ts`
+- [ ] Connect the screens, e2e
+
 ## Decisions
 
 Answers to the spec's open questions (§12) and other choices. Mark assumptions that still need
@@ -303,6 +314,15 @@ the owner's confirmation.
 | 2026-12-16 | Bank connection: the key is encrypted on the PC and never in backups; on a new PC people add it again | Owner decision. Backups may be in OneDrive |
 | 2026-12-16 | Bank connection: all banks that Enable Banking has for Latvia are offered; those that were not tried say so | Owner decision |
 | 2026-12-16 | The day of a payment in a Revolut file is "Started Date", the day of paying (spec §10.2, M2) | Owner decision. The bank connection gives the same day; "Completed Date" is usually one day later |
+| 2026-12-17 | Reports is a section of the menu. It shows what each tag cost; the tax refund (M12) joins it. Settings → Tags is only for names, colours and the archive (assumed, confirm later) | "How much did the vacation cost" is one press from anywhere |
+| 2026-12-17 | What a tag cost = what was spent less what came back (a returned deposit, a refund). Both are shown (assumed, confirm later) | A deposit that came back did not cost anything |
+| 2026-12-17 | Transfers can have a tag, but the report does not count them; payments of debts count | Spec §7.9; the same as everywhere else |
+| 2026-12-17 | A rule can do nothing but add tags. Such a rule never competes with others, so its place in the list does not matter (assumed, confirm later) | "Everything from the music school is for Mia", whatever the category is |
+| 2026-12-17 | Tags of a rule also reach payments that were sorted by hand. A tag that people take away is not added again by a rule (assumed, confirm later) | The choice by hand was about the category; taking a tag away is a choice too |
+| 2026-12-17 | Rules of recurring payments add no tags (assumed, confirm later) | They have a page of their own with what they cost |
+| 2026-12-17 | "Choose several" in Transactions is for tags only, and only for what is on the page; a button chooses a whole day (assumed, confirm later) | Nobody should change a payment without seeing it; a trip is a few whole days |
+| 2026-12-17 | A tag is archived when it is over, and deleted when it was a mistake. Deleting keeps the payments, can be taken back, and removes rules that would do nothing without it (assumed, confirm later) | The vacation of last year should not be offered any more, but still be known |
+| 2026-12-17 | "vacation" and "Vacation " are the same name. A tag made while choosing gets the colour that is used least (assumed, confirm later) | Two tags for one thing would split what it cost |
 
 ## Open questions still waiting for the owner
 

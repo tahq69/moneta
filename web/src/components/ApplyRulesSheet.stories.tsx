@@ -1,6 +1,7 @@
 import { expect, fn, screen, waitFor } from 'storybook/test'
 
 import { debtViews } from '#.storybook/fakeDebts'
+import { tags } from '#.storybook/fakeTags'
 import { categories, category, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
@@ -78,5 +79,19 @@ export const NotChecked = meta.story({
   args: { onCheck: () => Promise.reject(new Error('Cannot reach Moneta. Start it again from the Start menu, then try again.')) },
   play: async () => {
     await screen.findByRole('alert')
+  },
+})
+
+/** Payments that only get a tag, whoever chose their category. */
+export const Tags = meta.story({
+  args: {
+    tags,
+    onCheck: () =>
+      Promise.resolve([{ id: 16, name: 'Sunny Days, Music School +1 → Mia', tags: [3], payments: of('Sunny Days Kindergarten', 'Little Feet Shoes') }]),
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole('button', { name: /→ Mia/ }))
+    await screen.findByText(/Little Feet Shoes/)
+    await screen.findByRole('button', { name: 'Change 2 payments' })
   },
 })

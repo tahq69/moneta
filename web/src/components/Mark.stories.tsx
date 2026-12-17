@@ -1,7 +1,8 @@
 import { debtViews } from '#.storybook/fakeDebts'
+import { tags } from '#.storybook/fakeTags'
 import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
-import { AccountIcon, CategoryMark, DebtMark, Mark, PersonMark, SeriesMark } from '@/components/Mark'
+import { AccountIcon, CategoryMark, DebtMark, Mark, PersonMark, SeriesMark, TagMark } from '@/components/Mark'
 import { ACCOUNT_TYPES } from '@/lib/accounts'
 import { viewCategories } from '@/lib/categories'
 
@@ -52,6 +53,17 @@ export const Recurring = meta.story({
       <SeriesMark category={viewCategories(categories, 'en').get(1)} />
       <SeriesMark kind="move" />
       <SeriesMark />
+    </div>
+  ),
+})
+
+export const Tags = meta.story({
+  render: () => (
+    <div className="flex flex-wrap gap-3">
+      {tags.map((tag) => (
+        <TagMark key={tag.id} tag={tag} />
+      ))}
+      <TagMark />
     </div>
   ),
 })

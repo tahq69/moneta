@@ -300,3 +300,53 @@ export const ChangeARecurringOne = meta.story({
     await expect(canvas.queryByRole('button', { name: 'Give a category' })).not.toBeInTheDocument()
   },
 })
+
+/** "Let a rule add it", from the page of a tag: the category of the payments stays as it is. */
+export const OnlyTags = meta.story({
+  args: { path: '/rules/new?tag=2' },
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole('button', { name: 'Only add tags' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Words' }), 'old town')
+    await canvas.findByText(/payments will get “Car”$/)
+    await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
+    await screen.findByText(/^The rule is ready/)
+  },
+})
+export const OnlyTagsOnPhone = meta.story({
+  args: { path: '/rules/new?tag=2' },
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Words' }), 'old town')
+    await userEvent.click(canvas.getByRole('button', { name: 'Continue' }))
+    await canvas.findByRole('heading', { name: /payments will get “Car”$/ })
+  },
+})
+
+/** A category and a tag from one rule. The tag also reaches the payments that were sorted by hand. */
+export const AlsoTags = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText('2 payments will go to “Cafes and restaurants”')
+    await userEvent.click(canvas.getByRole('button', { name: 'Add a tag' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Christmas' }))
+    await userEvent.keyboard('{Escape}')
+    await canvas.findByText(/payments will also get “Christmas”, whoever chose their category/)
+  },
+})
+
+/** Without a tag it would do nothing. */
+export const TagsMissing = meta.story({
+  args: { path: '/rules/new' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Only add tags' }))
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Words' }), 'old town')
+    await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
+    await canvas.findByText('Choose the tags these payments get.')
+  },
+})
+
+export const ChangeATagRule = meta.story({
+  args: { path: '/rules/16' },
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Remove “Mia”' })
+  },
+})

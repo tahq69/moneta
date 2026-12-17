@@ -1,4 +1,5 @@
-import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, RepeatIcon, SparklesIcon, StickyNoteIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, EllipsisIcon, HandCoinsIcon, ListChecksIcon, RepeatIcon, SparklesIcon, StickyNoteIcon, TagIcon, Undo2Icon, UnlinkIcon } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -27,21 +28,40 @@ export type TransactionActions = {
   onNotSeries: (transaction: Transaction) => void
 }
 
-type Props = TransactionActions & { transaction: Transaction; name: string; onOpen: () => void }
+type Props = TransactionActions & {
+  transaction: Transaction
+  name: string
+  onOpen: () => void
+  /** Opens the list of tags at this button. */
+  onTags?: (button: HTMLElement) => void
+}
 
 /** The "…" of a row. On phones the same actions are in the sheet of the payment. */
-export function TransactionMenu({ transaction, name, onOpen, ...actions }: Props) {
+export function TransactionMenu({ transaction, name, onOpen, onTags, ...actions }: Props) {
   const { t } = useTranslation()
+  const button = useRef<HTMLButtonElement>(null)
+  const tagging = useRef(false)
   const { onMakeRule, onOpenRule, onRelease, onTransfer, onNotTransfer, onDebt, onNotDebt, onSeries, onNotSeries } = actions
   const { amount, by, transfer, debt, series } = transaction
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t('transactions.more', { name })} className="relative">
+        <Button ref={button} variant="ghost" size="icon" aria-label={t('transactions.more', { name })} className="relative">
           <EllipsisIcon aria-hidden className="size-5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" collisionPadding={16} className="w-72">
+      <DropdownMenuContent
+        align="end"
+        collisionPadding={16}
+        className="w-72"
+        // The list of tags takes the focus once this one is gone. Before, it would lose it again at once.
+        onCloseAutoFocus={(e) => {
+          if (!tagging.current) return
+          tagging.current = false
+          e.preventDefault()
+          onTags?.(button.current!)
+        }}
+      >
         {by?.source === 'rule' ? (
           <DropdownMenuItem onSelect={() => onOpenRule(by.id)}>
             <ListChecksIcon />
@@ -94,6 +114,12 @@ export function TransactionMenu({ transaction, name, onOpen, ...actions }: Props
           <DropdownMenuItem onSelect={() => onRelease(transaction)}>
             <Undo2Icon />
             {t('transactions.release')}
+          </DropdownMenuItem>
+        )}
+        {onTags && (
+          <DropdownMenuItem onSelect={() => (tagging.current = true)}>
+            <TagIcon />
+            {t('tags.choose')}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={onOpen}>

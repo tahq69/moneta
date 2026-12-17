@@ -422,3 +422,81 @@ export const PaymentsOfARecurringOne = meta.story({
     await canvas.findByText('Payments of “Internet”')
   },
 })
+
+/** Everything with one tag, in its light. What it cost altogether is one press away. */
+export const OneTag = meta.story({
+  args: { path: '/transactions?tag=2&month=all' },
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText('With the tag “Car”')
+    await userEvent.click(await canvas.findByRole('button', { name: 'See what it cost' }))
+    await canvas.findByRole('heading', { name: 'Car' })
+  },
+})
+export const OneTagOnPhone = meta.story({
+  args: { path: '/transactions?tag=2&month=all' },
+  globals: onPhone,
+  play: async ({ canvas }) => {
+    await canvas.findByText('With the tag “Car”')
+  },
+})
+
+/** A tag for several payments at once. The message can take it back. */
+export const TagSeveral = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Choose several' }))
+    const bar = within(await canvas.findByRole('region', { name: 'Several payments' }))
+    await expect(bar.getByRole('button', { name: 'Tags' })).toBeDisabled()
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Old Town Bistro' }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Cinema Riverside' }))
+    await bar.findByText('2 payments chosen')
+    await userEvent.click(bar.getByRole('button', { name: 'Tags' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Christmas' }))
+    await screen.findByText('“Christmas” added to 2 payments.')
+    await waitFor(() => expect(canvas.getAllByText('Christmas')).toHaveLength(2))
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(canvas.queryByText('Christmas')).not.toBeInTheDocument())
+  },
+})
+export const TagSeveralOnPhone = meta.story({
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Choose several' }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Old Town Bistro' }))
+    await canvas.findByText('1 payment chosen')
+  },
+})
+
+/** A trip is often a few whole days. */
+export const WholeDay = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Choose several' }))
+    const [first] = await canvas.findAllByRole('button', { name: 'The whole day' })
+    await userEvent.click(first)
+    await canvas.findByRole('button', { name: 'Not this day' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Choose all here' }))
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'The whole day' })).not.toBeInTheDocument())
+  },
+})
+
+/** One payment, from its "…". A tag that does not exist yet is made by writing its name. */
+export const NewTag = meta.story({
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Old Town Bistro”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Choose tags' }))
+    await userEvent.type(await screen.findByRole('combobox', { name: 'Search, or write a new one' }), 'Anniversary')
+    await userEvent.click(await screen.findByRole('option', { name: 'Create “Anniversary”' }))
+    await screen.findByText('“Anniversary” added to 1 payment.')
+  },
+})
+
+export const TagNotSaved = meta.story({
+  args: { refuse: 'The tag was not saved. Please try again.' },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'More for “Old Town Bistro”' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Choose tags' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Christmas' }))
+    await screen.findByText('The tag was not saved. Please try again.')
+  },
+})

@@ -48,9 +48,9 @@ export const ChangeOrder = meta.story({
     const handle = await canvas.findByRole('button', { name: 'Move “Fuel Stop → Fuel”' })
     handle.focus()
     await userEvent.keyboard(' ')
-    await screen.findByText(/is taken. It is number 2 of 15/)
+    await screen.findByText(/is taken. It is number 2 of 16/)
     await userEvent.keyboard('{ArrowUp}')
-    await screen.findByText(/is now number 1 of 15/)
+    await screen.findByText(/is now number 1 of 16/)
     await userEvent.keyboard(' ')
     await waitFor(() => expect(order()[0]).toMatch(/^Fuel Stop/))
   },
@@ -192,6 +192,25 @@ export const Debts = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Debts' }))
     await canvas.findByRole('button', { name: /^Harbour Leasing → Car leasing/ })
+    await waitFor(() => expect(canvas.queryByRole('button', { name: /^Corner Shop/ })).not.toBeInTheDocument())
+  },
+})
+
+/** Rules that add tags: some give a category too, and some do nothing else. */
+export const Tags = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'With tags' }))
+    await waitFor(() => expect(canvas.queryByRole('button', { name: /^Corner Shop/ })).not.toBeInTheDocument())
+    await canvas.findByRole('button', { name: /^Fuel Stop → Fuel.*Car/ })
+    await userEvent.click(canvas.getByRole('button', { name: /→ Mia/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Rule' }))
+    await sheet.findByText('Get these tags')
+  },
+})
+export const TagsOnPhone = meta.story({
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'With tags' }))
     await waitFor(() => expect(canvas.queryByRole('button', { name: /^Corner Shop/ })).not.toBeInTheDocument())
   },
 })

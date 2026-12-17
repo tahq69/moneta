@@ -29,15 +29,27 @@ export type Condition =
 
 /**
  * What happens with the payments that fit: they get a category, or are transfers, or pay a debt, or belong to a
- * recurring payment ("new": one that is made together with the rule). Only one of them.
+ * recurring payment ("new": one that is made together with the rule). Only one of them. Tags are different: they can
+ * come with any of these, or alone, and every rule that fits adds its own.
  */
-export type Result = { category?: number; transfer?: TransferTarget; debt?: DebtResult; series?: number | 'new' }
+export type Result = {
+  category?: number
+  transfer?: TransferTarget
+  debt?: DebtResult
+  series?: number | 'new'
+  tags?: number[]
+}
 /** Which debt the payments pay, and what is in them. */
 export type DebtResult = { to: DebtTarget; part: DebtPart }
 
 export type ResultKind = keyof Result
-export const kindOf = ({ series, debt, transfer }: Result): ResultKind =>
-  series !== undefined ? 'series' : debt ? 'debt' : transfer === undefined ? 'category' : 'transfer'
+/** "tags": it decides nothing else, so it never stands in the way of another rule. */
+export const kindOf = ({ series, debt, transfer, category, tags }: Result): ResultKind => {
+  if (series !== undefined) return 'series'
+  if (debt) return 'debt'
+  if (transfer !== undefined) return 'transfer'
+  return category === undefined && tags?.length ? 'tags' : 'category'
+}
 
 /** What people decide about a rule. All conditions must fit. */
 export type RuleDraft = Result & {
@@ -80,6 +92,8 @@ export type Preview = {
   /** How many payments were looked at, the newest first. */
   checked: number
   matches: Match[]
+  /** For a rule that gives tags with something else: the payments that get them, also those that were sorted by hand. */
+  tagged?: number[]
   /** For a rule about a recurring payment: how often it seems to come. Missing: nobody can tell yet. */
   pattern?: Pattern
 }
@@ -104,6 +118,10 @@ export function groupOf({ group, rule }: Match, { manual, before }: Pick<Extras,
 /** How many payments saving the rule changes. */
 export const countChanges = ({ matches }: Preview, extras: Extras) =>
   matches.filter((m) => groupOf(m, extras) === 'change' && !extras.except.includes(m.transaction.id)).length
+
+/** How many payments also get the tags of the rule. */
+export const countTagged = ({ tagged = [] }: Preview, { except }: Pick<Extras, 'except'>) =>
+  tagged.filter((id) => !except.includes(id)).length
 
 /** What running all rules again would change: the payments that a rule gets, as they are now. */
 export type RuleChanges = Result & { id: number; name: string; payments: Transaction[] }
@@ -268,6 +286,7 @@ export type Wording = {
   debtOf: (id: number) => string
   /** Only where rules of recurring payments are. */
   seriesOf?: (id: number) => string
+  tagOf?: (id: number) => string | undefined
 }
 
 const short = (words: string[], count: number) =>
@@ -299,11 +318,17 @@ export const describeRule = ({ conditions }: Pick<RuleDraft, 'conditions'>, word
     .map((c) => describeCondition(c, wording, count))
     .join(' · ')
 
-/** What the payments of a rule get, in words: the name of the category, the other account, the debt or the recurring payment. */
+/** The names of tags: "Car, Mia". */
+export const tagNames = (tags: number[] = [], tagOf: Wording['tagOf']) => tags.flatMap((id) => tagOf?.(id) ?? []).join(', ')
+
+/**
+ * What the payments of a rule get, in words: the name of the category, the other account, the debt or the recurring
+ * payment. Its tags are only named when they are all it gives.
+ */
 export function resultName(
-  { category, transfer, debt, series }: Result,
+  { category, transfer, debt, series, tags }: Result,
   nameOf: (category: number) => string | undefined,
-  { t, accountOf, debtOf, seriesOf }: Pick<Wording, 't' | 'accountOf' | 'debtOf' | 'seriesOf'>,
+  { t, accountOf, debtOf, seriesOf, tagOf }: Pick<Wording, 't' | 'accountOf' | 'debtOf' | 'seriesOf' | 'tagOf'>,
 ): string | undefined {
   if (series !== undefined) return series === 'new' ? undefined : seriesOf?.(series)
   if (debt) {
@@ -312,7 +337,7 @@ export function resultName(
   }
   if (transfer === 'outside') return t('transfers.outside')
   if (transfer !== undefined) return accountOf(transfer)
-  return category === undefined ? undefined : nameOf(category)
+  return category === undefined ? tagNames(tags, tagOf) || undefined : nameOf(category)
 }
 
 /** Its own name, or what it looks for and what it gives: "Corner Shop → Groceries". */

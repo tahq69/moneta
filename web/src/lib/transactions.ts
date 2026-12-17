@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import { formatMoney } from '@/lib/format'
+import type { TagLink } from '@/lib/tags'
 
 // What the page of transactions shows (docs/spec.md §5, §7.8). The page gets these as props; when the
 // API of M3 exists, its generated types replace the ones here. The server filters and adds up.
@@ -46,6 +47,8 @@ export type Transaction = {
   mirror?: boolean
   /** Who chose the category or the transfer. "match": Moneta saw that two payments belong together. */
   by?: { source: 'manual' } | { source: 'match' } | { source: 'rule'; id: number; rule: string }
+  /** What else it is about. They change nothing about the category, and a transfer can have them too. */
+  tags?: TagLink[]
   note?: string
   /** The statement it came with. */
   file?: string
@@ -53,7 +56,10 @@ export type Transaction = {
   raw?: [name: string, value: string][]
 }
 
-export type TransactionFields = Pick<Transaction, 'category' | 'note'>
+export type TransactionFields = Pick<Transaction, 'category' | 'note'> & {
+  /** All of them. Those that a rule put there and that stay are still from the rule. */
+  tags?: number[]
+}
 
 export const DIRECTIONS = ['out', 'in'] as const
 /** Transfers are neither money in nor money out. What pays back a debt is money out, and can be looked for alone. */
@@ -72,6 +78,7 @@ export type Filters = {
   debt?: number
   /** Only those of this recurring payment. Its page links here. */
   series?: number
+  tag?: number
   search?: string
 }
 
@@ -123,6 +130,7 @@ export function readFilters(search: Record<string, unknown>): Filters {
     rule: id(search.rule),
     debt: id(search.debt),
     series: id(search.series),
+    tag: id(search.tag),
     search: text || undefined,
   }
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))

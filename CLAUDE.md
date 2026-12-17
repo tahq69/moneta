@@ -176,12 +176,14 @@ needs them; don't make empty ones.
   `BalanceChart` with `DebtYears` as its table. Recurring payments: `DueCalendar` (a month), `PeriodDots` (how regular),
   `AmountChart` (how much each time; the list beside it is its table). `MoneyRing` is the ring of the dashboard and, as
   `MonthSummary`, of a month. The days ahead: `ForecastChart` with the `ForecastRow`s beside it as its table
-  (`@/lib/forecast` works out balances by day). An address for the camera is a `QrCode`. Something new that needs people is a kind of `Attention`
+  (`@/lib/forecast` works out balances by day). An address for the camera is a `QrCode`. Tags are `TagChips` on a row, a `TagsField` in a form, one `TagPicker` for a
+  list of rows; a tag is made and changed with `useTagSheet`. What something cost by month is `MonthBars` (with its own table). Several rows at once: `tick` of `TransactionRow` and a `SelectionBar`. Something new that needs people is a kind of `Attention`
   (`@/lib/dashboard`), shown by `AttentionList`. "in 3 days" is `formatInDays`, "today, 08:12" is `formatWhen`, "2.4 MB" is `formatSize`. The app says "recurring payment", the code `series`. An answer that is asked again while people type: `useAnswer`.
 - Pages whose API does not exist yet take data and actions as props; `.storybook/PrototypeStory.tsx` runs them on
   the invented family of `.storybook/fakeHousehold.ts`, the statements of `fakeStatements.ts`, the payments of
   `fakeTransactions.ts` (transfers have ids from 201), the rules of `fakeRules.ts`, the savings of `fakeSavings.ts`, the debts of `fakeDebts.ts` (with a simple payoff plan) and the recurring payments of
   `fakeSeries.ts` (with older payments, ids from 5001). `today` of `PrototypeStory` is the last day that has happened.
+  `fakeTags.ts` has the tags and older payments with them (ids from 7001), `useFakeTags.ts` adds up what they cost.
   `fakeTransfers.ts` joins and frees the two sides of a transfer. `useFakeDashboard.ts` works out the days ahead and what
   needs people from all of them. `useFakeComputer.ts` (`fakeComputer.ts`) has the backups, the phone access and the releases;
   `onPhone` of `PrototypeStory` is a person on a phone at home.

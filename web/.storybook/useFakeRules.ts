@@ -9,6 +9,7 @@ import {
   type Done,
   type Extras,
   groupOf,
+  kindOf,
   type Match,
   moveItem,
   type Pack,
@@ -24,17 +25,19 @@ import {
   ruleName,
   type RuleSuggestion,
 } from '@/lib/rules'
+import type { Tag } from '@/lib/tags'
 import type { DebtLink, Transaction } from '@/lib/transactions'
 
 import { packs as somePacks, rules as someRules } from './fakeRules'
 import { link, sideFor } from './fakeTransfers'
-import type { useFakeTransactions } from './useFakeTransactions'
+import { addTags, setTags, type useFakeTransactions } from './useFakeTransactions'
 
 type Options = {
   rules?: Rule[]
   packs?: Pack[]
   payments: ReturnType<typeof useFakeTransactions>
   debts: Debt[]
+  tags: Tag[]
   accounts: Account[]
   people: Person[]
   /** Saving is refused with this message. */
@@ -70,10 +73,16 @@ export function debtFor(x: Transaction, debts: Debt[], { to, part }: DebtResult)
 }
 
 /** Rules and their actions, on a list that lives as long as the story. Stands in for the server. */
-export function useFakeRules({ rules: some = someRules, packs: ready = somePacks, payments, debts, accounts, people, refuse }: Options) {
+export function useFakeRules({ rules: some = someRules, packs: ready = somePacks, payments, debts, tags, accounts, people, refuse }: Options) {
   const { t, i18n } = useTranslation()
   const { transactions, setTransactions } = payments
-  const [saved, setRules] = useState(some)
+  const [kept, setRules] = useState(some)
+  // A tag that was deleted is gone from the rules too, and so is a rule that gave nothing else. Undo brings both back.
+  const saved = kept.flatMap((rule) => {
+    if (!rule.tags) return [rule]
+    const left = rule.tags.filter((id) => tags.some((tag) => tag.id === id))
+    return left.length || kindOf(rule) !== 'tags' ? [{ ...rule, tags: left.length ? left : undefined }] : []
+  })
   const [packs, setPacks] = useState(ready)
   const [dismissed, setDismissed] = useState<string[]>([])
 
@@ -87,12 +96,14 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
       return account ? accountName(account, people, t) : ''
     }
     const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
-    const wording = { t, language: i18n.language, accountOf, debtOf }
+    const wording = { t, language: i18n.language, accountOf, debtOf, tagOf: (id: number) => tags.find((tag) => tag.id === id)?.name }
     return ruleName(rule, resultName(rule, categoryOf, wording), wording)
   }
-  const isBy = (x: Transaction, id: number) => x.by?.source === 'rule' && x.by.id === id
+  const isBy = ({ by }: Pick<Transaction, 'by'>, id: number) => by?.source === 'rule' && by.id === id
+  const isTaggedBy = (x: Transaction, id: number) => !!x.tags?.some((tag) => isBy(tag, id))
   const rules = saved.map((rule) => {
-    const days = transactions.filter((x) => isBy(x, rule.id)).map((x) => x.date)
+    const isOwn = kindOf(rule) === 'tags' ? isTaggedBy : isBy
+    const days = transactions.filter((x) => isOwn(x, rule.id)).map((x) => x.date)
     return { ...rule, payments: days.length, last: days.sort().at(-1) }
   })
   /** It has this already. */
@@ -101,7 +112,7 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     return transfer === undefined ? category !== undefined && x.category === category : x.transfer?.with === transfer
   }
   const decide = (x: Transaction, list: Rule[]) =>
-    list.find((r) => r.on && fits(x, r.conditions) && (!r.debt || (x.amount < 0 && debtFor(x, debts, r.debt))))
+    list.find((r) => r.on && kindOf(r) !== 'tags' && fits(x, r.conditions) && (!r.debt || (x.amount < 0 && debtFor(x, debts, r.debt))))
   /** The payments after one of them got this, or nothing. */
   function hand(list: Transaction[], id: number, { category, transfer, debt }: Result, by?: Transaction['by']) {
     const to = debt ? debtFor(list.find((x) => x.id === id)!, debts, debt) : transfer
@@ -117,6 +128,14 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     return next
   }
 
+  const giveTags = (x: Transaction, rule: Rule) =>
+    rule.tags && fits(x, rule.conditions) ? addTags(x, rule.tags, { source: 'rule', id: rule.id, rule: nameOf(rule) }) : x
+  /** Its tags are off again: they were never chosen by hand, so other rules may still add them. */
+  const dropTags = (x: Transaction, id: number, keep: number[] = []) => {
+    const left = x.tags?.filter((tag) => !isBy(tag, id) || keep.includes(tag.id))
+    return left?.length === x.tags?.length ? x : { ...x, tags: left?.length ? left : undefined }
+  }
+
   /** The rules that go before a new one: the family's own. A changed one stays at its place. */
   function before(old?: Rule) {
     const place = saved.findIndex((r) => (old ? r.id === old.id : r.pack))
@@ -124,6 +143,13 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
   }
   function matches(draft: RuleDraft, old?: Rule): Match[] {
     const earlier = before(old)
+    if (kindOf(draft) === 'tags') {
+      return transactions.flatMap((x): Match[] => {
+        if (!fits(x, draft.conditions)) return old && isTaggedBy(x, old.id) ? [{ transaction: x, group: 'lost' }] : []
+        if (draft.tags!.every((id) => x.tags?.some((tag) => tag.id === id))) return [{ transaction: x, group: 'same' }]
+        return addTags(x, draft.tags!, { source: 'manual' }) === x ? [] : [{ transaction: x, group: 'change' }]
+      })
+    }
     return transactions.flatMap((transaction): Match[] => {
       const { by } = transaction
       // Money that came in pays no debt back.
@@ -164,14 +190,15 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     if (refuse) throw new Error(refuse)
   }
   /** Puts everything in place, with a way back. */
-  function put(nextRules: Rule[], changes = new Map<number, Rule | undefined>()): Done {
+  function put(nextRules: Rule[], changes = new Map<number, Rule | undefined>(), retag = (x: Transaction) => x): Done {
+    const other = transactions.filter((x) => !changes.has(x.id) && retag(x) !== x).length
     setRules(nextRules)
-    setTransactions(give(transactions, changes))
+    setTransactions(give(transactions, changes).map(retag))
     return {
-      changed: changes.size,
+      changed: changes.size + other,
       undo: async () => {
         await soon()
-        setRules(saved)
+        setRules(kept)
         setTransactions(transactions)
       },
     }
@@ -193,7 +220,9 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
     },
     async onPreview(draft: RuleDraft, old?: Rule): Promise<Preview> {
       await soon()
-      return { checked: transactions.length, matches: matches(draft, old) }
+      const gets = (x: Transaction) => fits(x, draft.conditions) && addTags(x, draft.tags!, { source: 'manual' }) !== x
+      const tagged = draft.tags && kindOf(draft) !== 'tags' ? transactions.filter(gets).map((x) => x.id) : undefined
+      return { checked: transactions.length, matches: matches(draft, old), tagged }
     },
     async onSave(draft: RuleDraft, extras: Extras, old?: Rule) {
       await answer()
@@ -206,16 +235,23 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
       }
       const others = saved.filter((r) => r.id !== rule.id)
       const place = Math.min(before(old).length, ...extras.before.map((id) => others.findIndex((r) => r.id === id)))
-      const changes = matches(draft, old).flatMap((match): [number, Rule | undefined][] => {
+      const retag = (x: Transaction) => {
+        const left = dropTags(x, rule.id, fits(x, rule.conditions) ? rule.tags : [])
+        return extras.except.includes(x.id) ? left : giveTags(left, rule)
+      }
+      const changes = kindOf(rule) === 'tags' ? [] : matches(draft, old).flatMap((match): [number, Rule | undefined][] => {
         const { id } = match.transaction
         if (match.group === 'lost') return [[id, decide(match.transaction, others)]]
         return groupOf(match, extras) === 'change' && !extras.except.includes(id) ? [[id, rule]] : []
       })
-      return put([...others.slice(0, place), rule, ...others.slice(place)], new Map(changes))
+      return put([...others.slice(0, place), rule, ...others.slice(place)], new Map(changes), retag)
     },
     async onOnly({ id }: Transaction, result: Result) {
       await answer()
-      setTransactions(hand(transactions, id, result, { source: 'manual' }))
+      const { tags: more = [] } = result
+      const next = kindOf(result) === 'tags' ? transactions : hand(transactions, id, result, { source: 'manual' })
+      const tagsOf = (x: Transaction) => [...new Set([...(x.tags ?? []).map((tag) => tag.id), ...more])]
+      setTransactions(next.map((x) => (x.id === id && more.length ? setTags(x, tagsOf(x)) : x)))
       return {
         changed: 1,
         undo: async () => {
@@ -245,10 +281,17 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         await answer()
         const others = saved.filter((r) => r.id !== id)
         const own = transactions.filter((x) => isBy(x, id))
-        if (clear) return put(others, new Map(own.map((x) => [x.id, decide(x, others)])))
-        const done = put(others)
-        setTransactions(transactions.map((x) => (isBy(x, id) ? { ...x, by: { source: 'manual' } } : x)))
-        return done
+        if (clear) {
+          const retag = (x: Transaction) =>
+            isTaggedBy(x, id) ? others.filter((r) => r.on).reduce(giveTags, dropTags(x, id)) : x
+          return put(others, new Map(own.map((x) => [x.id, decide(x, others)])), retag)
+        }
+        const byHand = { source: 'manual' as const }
+        return put(others, undefined, (x) => {
+          if (!isBy(x, id) && !isTaggedBy(x, id)) return x
+          const tags = x.tags?.map((tag) => (isBy(tag, id) ? { ...tag, by: byHand } : tag))
+          return { ...x, tags, by: isBy(x, id) ? byHand : x.by }
+        })
       },
       async onDismiss({ key }: RuleSuggestion) {
         await answer()
@@ -284,14 +327,17 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         await soon()
         const changes = changesOfAll()
         return saved.flatMap((rule) => {
-          const own = changes.filter((c) => c.rule.id === rule.id).map((c) => c.x)
-          const { category, transfer, debt } = rule
-          return own.length ? [{ id: rule.id, name: nameOf(rule), category, transfer, debt, payments: own }] : []
+          const gets = (x: Transaction) =>
+            changes.some((c) => c.rule.id === rule.id && c.x === x) || (rule.on && giveTags(x, rule) !== x)
+          const own = transactions.filter(gets)
+          const { category, transfer, debt, tags: more } = rule
+          return own.length ? [{ id: rule.id, name: nameOf(rule), category, transfer, debt, tags: more, payments: own }] : []
         })
       },
       async onApplyAll() {
         await answer()
-        return put(saved, new Map(changesOfAll().map(({ x, rule }) => [x.id, rule])))
+        const retag = (x: Transaction) => saved.filter((r) => r.on).reduce(giveTags, x)
+        return put(saved, new Map(changesOfAll().map(({ x, rule }) => [x.id, rule])), retag)
       },
     },
   }

@@ -1,4 +1,4 @@
-import { ChevronRightIcon, CircleCheckIcon, FileDownIcon, ReceiptTextIcon, SearchXIcon } from 'lucide-react'
+import { ChevronRightIcon, CircleCheckIcon, CopyCheckIcon, FileDownIcon, ReceiptTextIcon, SearchXIcon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -14,6 +14,8 @@ import { MonthSummary } from '@/components/MonthSummary'
 import { SeriesPaymentSheet } from '@/components/SeriesPaymentSheet'
 import { PairChecksSheet } from '@/components/PairChecksSheet'
 import { Panel } from '@/components/Panel'
+import { SelectionBar } from '@/components/SelectionBar'
+import { TagPicker } from '@/components/TagPicker'
 import { TransactionFilters } from '@/components/TransactionFilters'
 import { type TransactionActions, TransactionMenu } from '@/components/TransactionMenu'
 import { TransactionRow } from '@/components/TransactionRow'
@@ -36,6 +38,7 @@ import type { Debt } from '@/lib/debts'
 import { formatDay, formatMoney } from '@/lib/format'
 import type { Series, SeriesFields, SeriesGuess } from '@/lib/recurring'
 import { type Done, type Result, resultName } from '@/lib/rules'
+import { nextColor, type Tag, tagColor, type TagFields, tagsOn } from '@/lib/tags'
 import {
   byDay,
   countFilters,
@@ -76,6 +79,7 @@ type Data = {
   checks: PairCheck[]
   /** The name of the rule in the filters. */
   rule?: string
+  tags: Tag[]
   debts: Debt[]
   series: Series[]
   accounts: Account[]
@@ -110,6 +114,11 @@ type Actions = {
   onSeries: (transaction: Transaction, to: number | SeriesFields, alike: boolean) => Promise<Done>
   onNotSeries: (transaction: Transaction) => Promise<Undoable>
   onOpenSeries: (series: number) => void
+  /** Gives these payments a tag, or takes it away. */
+  onTag: (payments: number[], tag: number, on: boolean) => Promise<Undoable>
+  onNewTag: (fields: TagFields) => Promise<Tag>
+  /** What the tag cost. */
+  onOpenTag: (tag: number) => void
 }
 type Props = Actions & {
   /** They are the search part of the address (see readFilters). */
@@ -131,10 +140,10 @@ export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
 function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
   const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
   const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, ...others } = rest
-  const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, ...data } = others
+  const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, onTag, onNewTag, onOpenTag, ...data } = others
   const { t, i18n } = useTranslation()
   const phone = usePhone()
-  const { transactions, count, sum, month, summary, categories, recent, debts, series, accounts, people } = data
+  const { transactions, count, sum, month, summary, categories, recent, debts, series, tags, accounts, people } = data
   const views = useCategories(categories)
   // What is open stays while it slides out, and every opening starts afresh.
   const [sheet, setSheet] = useState<{ open: boolean; transaction?: Transaction; time: number }>({
@@ -158,9 +167,18 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     time: 0,
   })
   const [checking, setChecking] = useState(false)
+  const [tagging, setTagging] = useState<{ open: boolean; payments: number[]; button: HTMLElement | null }>({
+    open: false,
+    payments: [],
+    button: null,
+  })
+  /** Ids of those that are chosen. Undefined: people do not choose several. */
+  const [several, setSeveral] = useState<number[]>()
   const [loadingMore, setLoadingMore] = useState(false)
   const chosen = filters.category ?? (filters.kind === 'debt' && !filters.debt ? 'debts' : undefined)
-  useTint(typeof chosen === 'number' ? views.get(chosen)?.color : undefined)
+  const tagOf = (id?: number) => tags.find((tag) => tag.id === id)
+  const tag = tagOf(filters.tag)
+  useTint(typeof chosen === 'number' ? views.get(chosen)?.color : tag && tagColor(tag))
 
   const money = (cents: number) => formatMoney(cents, i18n.language)
   const nameOf = ({ who, description }: Transaction) => who || description || t('transactions.noName')
@@ -177,6 +195,13 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
       side: otherSide(moved, accounts.find((a) => a.id === moved.with)?.noStatements),
     }
   const all = month === 'all'
+  // Only what is on the page: nobody should change a payment without seeing it.
+  const possible = transactions.filter((x) => !x.mirror).map((x) => x.id)
+  const picked = several?.filter((id) => possible.includes(id)) ?? []
+  const pick = (ids: number[], on: boolean) =>
+    setSeveral(on ? [...new Set([...picked, ...ids])] : picked.filter((id) => !ids.includes(id)))
+  const taggedNow = transactions.filter((x) => tagging.payments.includes(x.id))
+  const { all: onAll, some: onSome } = tagsOn(taggedNow)
   const clear = () => onFilters({ month: filters.month })
 
   async function choose(transaction: Transaction, category?: number) {
@@ -260,6 +285,23 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     },
   }
 
+  async function changeTag(id: number, on: boolean, name = tagOf(id)?.name) {
+    try {
+      const { undo } = await onTag(tagging.payments, id, on)
+      tell(t(on ? 'tags.added' : 'tags.removed', { name, count: tagging.payments.length }), undo)
+    } catch (problem) {
+      toast.error((problem as Error).message)
+    }
+  }
+  async function createTag(name: string) {
+    try {
+      const { id } = await onNewTag({ name, color: nextColor(tags) })
+      await changeTag(id, true, name)
+    } catch (problem) {
+      toast.error((problem as Error).message)
+    }
+  }
+
   async function more() {
     setLoadingMore(true)
     try {
@@ -308,6 +350,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           people={people}
           categories={categories}
           recent={recent}
+          tags={tags}
           count={count}
         />
         {summary.unsorted > 0 && chosen !== 'none' && (
@@ -334,13 +377,21 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
               {data.rule && <span className="block">{t('transactions.byRule', { rule: data.rule })}</span>}
               {filters.debt && <span className="block">{t('debts.paymentsOf', { name: wording.debtOf(filters.debt) })}</span>}
               {filters.series && <span className="block">{t('recurring.paymentsOf', { name: seriesOf(filters.series)?.name })}</span>}
+              {tag && <span className="block">{t('tags.paymentsWith', { name: tag.name })}</span>}
               {filters.kind === 'transfer' && !filters.account
                 ? t('transfers.found', { count })
                 : `${t('transactions.found', { count })} · ${money(sum)}`}
             </p>
-            <Button variant="ghost" className="max-md:-ml-4.5 md:-mr-4" onClick={clear}>
-              {t('transactions.showAll')}
-            </Button>
+            <div className="flex flex-wrap max-md:-ml-4.5 md:-mr-4 md:shrink-0">
+              {tag && (
+                <Button variant="ghost" onClick={() => onOpenTag(tag.id)}>
+                  {t('tags.openReport')}
+                </Button>
+              )}
+              <Button variant="ghost" onClick={clear}>
+                {t('transactions.showAll')}
+              </Button>
+            </div>
           </div>
         )}
         {count === 0 && (
@@ -350,14 +401,28 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             onClear={clear}
           />
         )}
-        {byDay(transactions).map(({ date, transactions: day }) => (
+        {byDay(transactions).map(({ date, transactions: day }, i) => (
           <section key={date} aria-label={formatDay(date, i18n.language, all)}>
-            <h2 className="mb-1 text-sm text-muted-foreground">{formatDay(date, i18n.language, all)}</h2>
+            <div className={`mb-1 flex items-center justify-between gap-4 ${several || i === 0 ? 'min-h-9' : ''}`}>
+              <h2 className="text-sm text-muted-foreground">{formatDay(date, i18n.language, all)}</h2>
+              {several ? (
+                <WholeDay day={day.filter((x) => !x.mirror).map((x) => x.id)} chosen={picked} onPick={pick} />
+              ) : (
+                i === 0 && (
+                  <Button variant="ghost" className="-mr-4 max-md:-my-1" onClick={() => setSeveral([])}>
+                    <CopyCheckIcon aria-hidden />
+                    {t('transactions.severalStart')}
+                  </Button>
+                )
+              )}
+            </div>
             <ul>
               {day.map((transaction) => {
                 const choosing = picker.open && picker.transaction?.id === transaction.id
                 const open = () => setSheet((s) => ({ open: true, transaction, time: s.time + 1 }))
                 const other = otherOf(transaction)
+                const { id } = transaction
+                const on = picked.includes(id)
                 return (
                   <TransactionRow
                     key={transaction.id}
@@ -367,12 +432,19 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
                     debt={debtOf(transaction)}
                     whole={other && !filters.account}
                     account={filters.account || accounts.length < 2 ? undefined : accountOf(transaction.account)}
+                    tags={transaction.tags?.flatMap((link) => tagOf(link.id) ?? [])}
                     choosing={choosing}
                     onOpen={open}
+                    tick={several && { on, onTick: transaction.mirror ? undefined : () => pick([id], !on) }}
                     menu={
-                      !phone &&
-                      !transaction.mirror && (
-                        <TransactionMenu transaction={transaction} name={nameOf(transaction)} onOpen={open} {...actions} />
+                      phone ? undefined : several || transaction.mirror ? null : (
+                        <TransactionMenu
+                          transaction={transaction}
+                          name={nameOf(transaction)}
+                          onOpen={open}
+                          onTags={(button) => setTagging({ open: true, payments: [id], button })}
+                          {...actions}
+                        />
                       )
                     }
                     onChooseCategory={(button) => setPicker({ open: !choosing, transaction, button })}
@@ -388,7 +460,34 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
             {t('common.showMore', { count: Math.min(PAGE_SIZE, count - transactions.length) })}
           </Button>
         )}
+        {several && (
+          <SelectionBar
+            count={picked.length}
+            onAll={picked.length < possible.length ? () => pick(possible, true) : undefined}
+            tagging={tagging.open}
+            onTags={(button) => setTagging({ open: !tagging.open, payments: picked, button })}
+            onClose={() => {
+              setSeveral(undefined)
+              setTagging((old) => ({ ...old, open: false }))
+            }}
+          />
+        )}
       </Panel>
+      <TagPicker
+        open={tagging.open}
+        onClose={() => setTagging((old) => ({ ...old, open: false }))}
+        anchor={tagging.button}
+        tags={tags}
+        value={onAll}
+        some={onSome}
+        about={
+          taggedNow.length === 1
+            ? `${nameOf(taggedNow[0])} · ${money(taggedNow[0].amount)}`
+            : t('transactions.severalCount', { count: tagging.payments.length })
+        }
+        onToggle={(id, on) => void changeTag(id, on)}
+        onCreate={(name) => void createTag(name)}
+      />
       <CategoryPicker
         open={picker.open}
         onClose={() => setPicker((old) => ({ ...old, open: false }))}
@@ -414,6 +513,8 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           onOpenSeries={onOpenSeries}
           categories={categories}
           recent={recent}
+          tags={tags}
+          onNewTag={onNewTag}
           {...actions}
           onSave={async (fields) => {
             await onSave(sheet.transaction!, fields)
@@ -491,6 +592,20 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
         }}
       />
     </Columns>
+  )
+}
+
+type WholeDayProps = { day: number[]; chosen: number[]; onPick: (ids: number[], on: boolean) => void }
+
+/** Chooses all payments of a day, or none of them. A trip is often a few whole days. */
+function WholeDay({ day, chosen, onPick }: WholeDayProps) {
+  const { t } = useTranslation()
+  const all = day.every((id) => chosen.includes(id))
+  if (day.length < 2) return null
+  return (
+    <Button variant="ghost" className="-mr-4 max-md:-my-1" onClick={() => onPick(day, !all)}>
+      {t(all ? 'transactions.severalDayOff' : 'transactions.severalDay')}
+    </Button>
   )
 }
 

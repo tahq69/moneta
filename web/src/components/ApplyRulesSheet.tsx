@@ -13,12 +13,14 @@ import type { CategoryView } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDate, formatMoney } from '@/lib/format'
 import type { RuleChanges } from '@/lib/rules'
+import type { Tag } from '@/lib/tags'
 import type { Transaction } from '@/lib/transactions'
 
 type Props = {
   categories: Map<number, CategoryView>
   accountOf: (id: number) => string
   debts: Debt[]
+  tags?: Tag[]
   /** What would change; nothing is saved. */
   onCheck: () => Promise<RuleChanges[]>
   onApply: () => Promise<unknown>
@@ -34,7 +36,7 @@ export function ApplyRulesSheet({ open, onClose, ...form }: Props & { open: bool
   )
 }
 
-function Changes({ onCheck, onApply, ...names }: Props) {
+function Changes({ onCheck, onApply, tags, ...names }: Props) {
   const { t } = useTranslation()
   const [changes, setChanges] = useState<RuleChanges[]>()
   const [error, setError] = useState<string>()
@@ -79,15 +81,15 @@ function Changes({ onCheck, onApply, ...names }: Props) {
       <p className="text-muted-foreground">{t('rules.applyHint')}</p>
       <ul>
         {changes.map((change) => (
-          <RuleLine key={change.id} {...change} {...names} />
+          <RuleLine key={change.id} {...change} {...names} allTags={tags} />
         ))}
       </ul>
     </SheetForm>
   )
 }
 
-function RuleLine(props: RuleChanges & Pick<Props, 'categories' | 'accountOf' | 'debts'>) {
-  const { name, category, payments, categories, accountOf, debts } = props
+function RuleLine(props: RuleChanges & Pick<Props, 'categories' | 'accountOf' | 'debts'> & { allTags?: Tag[] }) {
+  const { name, category, payments, categories, accountOf, debts, allTags } = props
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const now = ({ category: own, transfer: moved, debt: paid }: Transaction) => {
@@ -103,6 +105,7 @@ function RuleLine(props: RuleChanges & Pick<Props, 'categories' | 'accountOf' | 
             result={props}
             category={category === undefined ? undefined : categories.get(category)}
             debts={debts}
+            tags={allTags}
           />
         }
         title={name}

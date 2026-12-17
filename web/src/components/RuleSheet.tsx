@@ -5,11 +5,13 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormSheet } from '@/components/FormSheet'
 import { ResultMark } from '@/components/Mark'
 import { SwitchField } from '@/components/SwitchField'
+import { TagChips } from '@/components/TagChip'
 import { Button } from '@/components/ui/button'
 import type { CategoryView } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDate } from '@/lib/format'
 import { describeCondition, kindOf, resultName, type Rule, ruleName, type Wording } from '@/lib/rules'
+import type { Tag } from '@/lib/tags'
 
 type Props = {
   rule: Rule
@@ -17,6 +19,7 @@ type Props = {
   accountOf: Wording['accountOf']
   seriesOf?: Wording['seriesOf']
   debts: Debt[]
+  tags?: Tag[]
   /** It is the first one already. */
   first?: boolean
   onToggle: (on: boolean) => void
@@ -33,19 +36,21 @@ const WORDS = {
   transfer: { then: 'rules.thenTransfer', has: 'rules.deleteTransfers', clear: 'rules.deleteUndo', keep: 'rules.deleteOnly' },
   debt: { then: 'rules.thenDebt', has: 'rules.deleteDebts', clear: 'rules.deleteDebtsUndo', keep: 'rules.deleteDebtsKeep' },
   series: { then: 'rules.thenSeries', has: 'rules.deleteSeries', clear: 'rules.deleteSeriesUndo', keep: 'rules.deleteSeriesKeep' },
+  tags: { then: 'rules.thenTags', has: 'rules.deleteTags', clear: 'rules.deleteTagsUndo', keep: 'rules.deleteTagsKeep' },
 } as const
 
 /** One rule in words, and everything that can be done with it. */
 export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; onClose: () => void }) {
-  const { rule, category, accountOf, seriesOf, debts, first, onToggle, onChange, onFirst, onOpenPayments, onDelete } = props
+  const { rule, category, accountOf, seriesOf, debts, tags = [], first, onToggle, onChange, onFirst, onOpenPayments, onDelete } = props
   const { t, i18n } = useTranslation()
   const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
-  const wording = { t, language: i18n.language, accountOf, debtOf, seriesOf }
+  const wording = { t, language: i18n.language, accountOf, debtOf, seriesOf, tagOf: (id: number) => tags.find((tag) => tag.id === id)?.name }
   const given = resultName(rule, () => category?.name, wording)
   const name = ruleName(rule, given, wording)
   const used = rule.payments > 0
   const kind = kindOf(rule)
   const words = WORDS[kind]
+  const added = tags.filter((tag) => rule.tags?.includes(tag.id))
 
   return (
     <FormSheet open={open} onClose={onClose} title={t('rules.one')}>
@@ -62,9 +67,15 @@ export function RuleSheet({ open, onClose, ...props }: Props & { open: boolean; 
           </ul>
           <p className="mt-5 mb-2 text-sm text-muted-foreground">{t(words.then)}</p>
           <div className="flex items-center gap-3">
-            <ResultMark result={rule} category={category} debts={debts} />
+            <ResultMark result={rule} category={category} debts={debts} tags={tags} />
             <span className="min-w-0 wrap-break-word">{kind === 'category' ? category?.path : given}</span>
           </div>
+          {kind !== 'tags' && added.length > 0 && (
+            <>
+              <p className="mt-5 mb-2 text-sm text-muted-foreground">{t('rules.thenAlso')}</p>
+              <TagChips tags={added} all />
+            </>
+          )}
         </div>
         <SwitchField label={t('rules.use')} hint={t('rules.useHint')} checked={rule.on} onCheckedChange={onToggle} />
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">

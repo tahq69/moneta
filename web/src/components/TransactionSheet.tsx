@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { CategoryField } from '@/components/CategoryField'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
 import { DebtMark, SeriesMark, TransferMark } from '@/components/Mark'
+import { TagsField } from '@/components/TagsField'
 import type { TransactionActions } from '@/components/TransactionMenu'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -13,6 +14,7 @@ import type { Category } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import type { Series } from '@/lib/recurring'
+import type { Tag, TagFields } from '@/lib/tags'
 import type { OtherSide, Transaction, TransactionFields } from '@/lib/transactions'
 
 type Props = Partial<TransactionActions> & {
@@ -29,10 +31,13 @@ type Props = Partial<TransactionActions> & {
   onOpenSeries?: (series: number) => void
   categories: Category[]
   recent: number[]
+  tags?: Tag[]
+  /** Makes a tag. Missing: this place has no tags. */
+  onNewTag?: (fields: TagFields) => Promise<Tag>
   onSave: (fields: TransactionFields) => Promise<unknown>
 }
 
-/** Everything about one payment. Only the category and the note can be changed: the rest is what the bank says. */
+/** Everything about one payment. Only the category, the tags and the note can be changed: the rest is what the bank says. */
 export function TransactionSheet({ open, onClose, ...form }: Props & { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   return (
@@ -42,11 +47,12 @@ export function TransactionSheet({ open, onClose, ...form }: Props & { open: boo
   )
 }
 
-function TransactionForm({ transaction, account, other, debt, onOpenDebt, series, onOpenSeries, categories, recent, onSave, ...actions }: Props) {
+function TransactionForm({ transaction, account, other, debt, onOpenDebt, series, onOpenSeries, categories, recent, tags = [], onNewTag, onSave, ...actions }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const [category, setCategory] = useState(transaction.category)
   const [note, setNote] = useState(transaction.note ?? '')
+  const [tagged, setTagged] = useState(() => transaction.tags?.map((tag) => tag.id) ?? [])
   const { amount, fee, by, mirror } = transaction
   const money = (cents: number) => formatMoney(cents, i18n.language)
   const name = transaction.who || transaction.description || t('transactions.noName')
@@ -71,6 +77,10 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, series
           ? t(other || debt ? 'transfers.byRule' : 'transactions.byRule', { rule: by.rule })
           : t(other ? 'transfers.byHand' : debt ? 'debts.byHand' : 'transactions.byHand')
       : undefined
+  const ruled = (transaction.tags ?? []).flatMap(({ id, by: who }) => (who.source === 'rule' ? [{ id, rule: who.rule }] : []))
+  const tagHint = ruled.some((tag) => !tagged.includes(tag.id))
+    ? t('tags.notAgain')
+    : [...new Set(ruled.map(({ rule }) => rule))].map((rule) => t('tags.byRule', { rule })).join(' ')
   const button = (Icon: typeof Undo2Icon, label: string, onClick: () => void) => (
     <Button type="button" variant="ghost" onClick={onClick}>
       <Icon aria-hidden />
@@ -98,7 +108,7 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, series
 
   return (
     <SheetForm
-      onSubmit={() => onSave({ category, note: note.trim() || undefined })}
+      onSubmit={() => onSave({ category, note: note.trim() || undefined, ...(onNewTag && { tags: tagged }) })}
       submit={t('common.save')}
       more={
         <>
@@ -195,6 +205,17 @@ function TransactionForm({ transaction, account, other, debt, onOpenDebt, series
           {seriesButton}
           {actions.onNotSeries && button(UnlinkIcon, 'recurring.remove', () => actions.onNotSeries!(transaction))}
         </Instead>
+      )}
+      {onNewTag && !mirror && (
+        <TagsField
+          label={t('tags.optional')}
+          hint={tagHint || undefined}
+          tags={tags}
+          value={tagged}
+          onValueChange={setTagged}
+          onNew={onNewTag}
+          about={`${name} · ${money(amount)}`}
+        />
       )}
       <Field>
         <FieldLabel htmlFor={id}>{t('transactions.noteOptional')}</FieldLabel>

@@ -69,3 +69,14 @@ export const Transfer = meta.story({
     await waitFor(() => expect(args.onNotTransfer).toHaveBeenCalledWith(payment(203)))
   },
 })
+
+/** Opens the list of tags, at the same button. */
+export const WithTags = meta.story({
+  args: { onTags: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'More for “Cinema Riverside”' })
+    await userEvent.click(button)
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Choose tags' }))
+    await waitFor(() => expect(args.onTags).toHaveBeenCalledWith(button))
+  },
+})

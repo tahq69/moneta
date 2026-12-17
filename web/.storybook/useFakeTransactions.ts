@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Category, CategoryFields } from '@/lib/categories'
+import type { TagLink } from '@/lib/tags'
 import {
   type Filters,
   type MonthSummary,
@@ -19,6 +20,8 @@ type Options = {
   transactions?: Transaction[]
   /** Payments from before: only those of one recurring payment are ever listed. */
   older?: Transaction[]
+  /** Payments from before that have tags: only those of one tag are ever listed. */
+  tagged?: Transaction[]
   categories?: Category[]
   /** Saving is refused with this message. */
   refuse?: string
@@ -26,6 +29,25 @@ type Options = {
 
 const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 const total = (list: Transaction[]) => list.reduce((sum, x) => sum + x.amount - (x.fee ?? 0), 0)
+
+/** Tags that were taken off by hand: no rule adds them again. Only the server needs to know. */
+type Remembered = Transaction & { untagged?: number[] }
+
+/** The payment gets these tags from a rule, unless it has them or people took them off. */
+export function addTags(x: Transaction, ids: number[], by: TagLink['by']): Transaction {
+  const { untagged = [] }: Remembered = x
+  const news = ids.filter((id) => !x.tags?.some((tag) => tag.id === id) && !untagged.includes(id))
+  return news.length ? { ...x, tags: [...(x.tags ?? []), ...news.map((id) => ({ id, by }))] } : x
+}
+/** People chose exactly these tags. */
+export function setTags(x: Transaction, ids: number[]): Transaction {
+  const had = x.tags ?? []
+  const gone = had.map((tag) => tag.id).filter((id) => !ids.includes(id))
+  const untagged = [...new Set([...((x as Remembered).untagged ?? []), ...gone])].filter((id) => !ids.includes(id))
+  const tags = ids.map((id): TagLink => had.find((tag) => tag.id === id) ?? { id, by: { source: 'manual' } })
+  const next: Remembered = { ...x, tags: tags.length ? tags : undefined, untagged: untagged.length ? untagged : undefined }
+  return next
+}
 
 /** What the server would say about a month. */
 export function summarize(all: Transaction[], categories: Category[]): MonthSummary {
@@ -54,9 +76,10 @@ export function summarize(all: Transaction[], categories: Category[]): MonthSumm
 }
 
 /** Payments, categories and their actions, on lists that live as long as the story. Stands in for the server. */
-export function useFakeTransactions({ transactions: some = someTransactions, older: before = [], categories: cats = someCategories, refuse }: Options) {
+export function useFakeTransactions({ transactions: some = someTransactions, older: before = [], tagged: earlier = [], categories: cats = someCategories, refuse }: Options) {
   const [transactions, setTransactions] = useState(some)
   const [older, setOlder] = useState(before)
+  const [tagged, setTagged] = useState(earlier)
   const [plain, setCategories] = useState(cats)
   const [recent, setRecent] = useState(() => ['Groceries', 'Fuel', 'Cafes and restaurants'].map(category))
   const [loaded, setLoaded] = useState({ list: '', pages: 1 })
@@ -72,7 +95,8 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
   }
 
   function read(filters: Filters) {
-    const all = filters.series ? [...transactions, ...older].toSorted((a, b) => b.date.localeCompare(a.date)) : transactions
+    const more = filters.tag ? [...older, ...tagged] : filters.series ? older : undefined
+    const all = more ? [...transactions, ...more].toSorted((a, b) => b.date.localeCompare(a.date)) : transactions
     const months = [...new Set(all.map((x) => x.date.slice(0, 7)))].sort()
     const month = filters.month ?? months.at(-1) ?? 'all'
     const inMonth = all.filter((x) => month === 'all' || x.date.startsWith(month))
@@ -91,7 +115,8 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
         (!filters.kind || isKind(x)) &&
         (!filters.debt || x.debt?.id === filters.debt) &&
         (!filters.series || x.series === filters.series) &&
-        (!filters.rule || (x.by?.source === 'rule' && x.by.id === filters.rule)) &&
+        (!filters.tag || x.tags?.some((tag) => tag.id === filters.tag)) &&
+        (!filters.rule || [x, ...(x.tags ?? [])].some(({ by }) => by?.source === 'rule' && by.id === filters.rule)) &&
         (filters.category === undefined || hasCategory(x)) &&
         (!words || [x.who, x.description, x.note, x.reference].some((text) => text?.toLowerCase().includes(words))),
     )
@@ -116,16 +141,29 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
     }
   }
 
-  async function save({ id }: Transaction, fields: Partial<TransactionFields>) {
+  /** Changes payments wherever they are, with a way back. */
+  function change(one: (x: Transaction) => Transaction) {
+    setTransactions((list) => list.map(one))
+    setOlder((list) => list.map(one))
+    setTagged((list) => list.map(one))
+    return {
+      undo: async () => {
+        await soon()
+        setTransactions(transactions)
+        setOlder(older)
+        setTagged(tagged)
+      },
+    }
+  }
+
+  async function save({ id }: Transaction, { tags, ...fields }: Partial<TransactionFields>) {
     await answer()
-    setTransactions((list) =>
-      list.map((x) => {
-        if (x.id !== id) return x
-        const changed = { ...x, ...fields }
-        if (changed.category === x.category) return changed
-        return { ...changed, by: changed.category === undefined ? undefined : { source: 'manual' as const } }
-      }),
-    )
+    change((x) => {
+      if (x.id !== id) return x
+      const changed = { ...(tags ? setTags(x, tags) : x), ...fields }
+      if (changed.category === x.category) return changed
+      return { ...changed, by: changed.category === undefined ? undefined : { source: 'manual' as const } }
+    })
     const used = fields.category
     if (used !== undefined) setRecent((list) => [used, ...list.filter((x) => x !== used)].slice(0, 4))
   }
@@ -152,8 +190,18 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
     setTransactions,
     older,
     setOlder,
+    everything: [...transactions, ...older, ...tagged],
+    change,
     put,
     actions: {
+      async onTag(ids: number[], tag: number, on: boolean) {
+        await answer()
+        return change((x) => {
+          if (!ids.includes(x.id)) return x
+          const others = (x.tags ?? []).map(({ id }) => id).filter((id) => id !== tag)
+          return setTags(x, on ? [...others, tag] : others)
+        })
+      },
       onChoose: (transaction: Transaction, to?: number) => save(transaction, { category: to }),
       onSave: save,
       async onFindSides(payment: Transaction) {

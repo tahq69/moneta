@@ -290,10 +290,12 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots.
   - Recurring payment…, or "Change which one it is" and "It is not recurring" (when it is one). Not for payments of
     debts: they are among the recurring ones by themselves (§7.6)
   - It is not a transfer (when it is one)
+  - Choose tags…
   - Edit note
 - **Bulk selection** (idea): select rows and open the same wizard for all of them (the conditions
-  start empty and the selection is the "matches"). Bulk add or remove tags (§7.9).
-- Tag chips on rows and a tag filter (§7.9).
+  start empty and the selection is the "matches"). First only for tags: "Choose several" puts a tick on every row, a
+  button chooses a whole day or everything on the page, and one tag list adds or removes tags for all of them (§7.9).
+- Tag chips on rows and a tag filter (§7.9). With the filter on, the page leads to what the tag cost.
 - The **month summary** stands beside the list (above it on phones): a ring of what came in, filled with
   what was spent by category, and the same as a list. Choosing a category there filters the payments and
   gives the page its colour; a category with others inside opens them. The other filters do not change it.
@@ -409,7 +411,7 @@ at the bottom with the first four icons, without labels, and "More" for the rest
 - Recurring
 - Accounts
 - Import
-- Reports: tags, tax refund (when built)
+- Reports: what each tag cost, tax refund (when built)
 - Settings: General, Categories, Rules, Tags, Statement formats (the import profiles of §8.1), Members,
   Profile, Backups
 
@@ -627,7 +629,14 @@ Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
 
 ### 6.13 Settings → Tags and the tag report
 
-**New**, see §7.9: rename, colour (from `--series-*`), archive, delete; a report page per tag.
+**New**, see §7.9.
+
+- Settings → Tags: new, rename, colour (from `--series-*`), archive, delete (with undo), "Let a rule add it", how many
+  payments and rules have each tag. A name that exists already is refused, also when it differs only in accents or case.
+- Reports lists the tags with what each cost and its first and last day, the largest first. Archived ones are behind a
+  button.
+- The report of one tag: the whole time, a year, or any days; a ring by category; a chart by month (the last 12; its
+  table has all); the payments. Choosing a category or a month filters the rest. The choices are in the address.
 
 ### 6.14 Tax refund report
 
@@ -648,7 +657,7 @@ Rule
   enabled
   position                  list order = priority; first match wins (per dimension)
   conditions                all of them must fit; several words in one mean "any of them"
-  action                    category | transfer | savings | debt | series
+  action                    category | transfer | savings | debt | series | tags (only add_tags)
   target                    category_id | account_id | debt_id | "debt by reference" | series_id
   debt_part                 principal | interest | both (only for debts)
   add_tags (optional)       tags to add to every match (§7.9); additive, may sit on any rule
@@ -661,7 +670,8 @@ Rule
   series rules are evaluated separately, so one row can get both a category and a series. Within
   a dimension the first matching enabled rule (by position) wins. The rules of a series are shown on its own page, not
   in Settings → Rules. Tags are different: **every**
-  matching rule adds its tags (they add up, nothing "wins").
+  matching rule adds its tags (they add up, nothing "wins"). A rule may also do nothing else (action `tags`): then its
+  position does not matter. Tags reach payments whose category was chosen by hand. Rules of a series add none.
 - Design the engine so that a new kind of effect (tags now, maybe a tax person later) does not
   need a new rule type.
 - **Provenance.** The winning rule's id is stored on the row (`classified_by_rule_id`,
@@ -893,10 +903,13 @@ own: what was paid back and what was interest are shown apart inside it.
   can also create a new tag (same pattern as the category picker); bulk add or remove on
   selected rows; filter Transactions by tag.
 - Rules can add tags (`add_tags`, §7.1). A rule adds tags and never removes a tag the user set by
-  hand. Provenance as for the other dimensions (by hand or by which rule).
+  hand. Provenance as for the other dimensions (by hand or by which rule). A tag that people take away from a payment is
+  remembered, so no rule adds it again.
+- Archived tags are not offered any more; their payments and reports stay. Deleting a tag keeps the payments.
 - Mirror rows are read-only, so they cannot be tagged.
 - **Tag report**: total spent, by category and by month, for a date range. Transfers are left
-  out, as in every report.
+  out, as in every report; payments of debts count. The cost is what was spent less what came back (refunds, a returned
+  deposit), and both are shown.
 - A tag from another household → 404.
 
 ### 7.10 Rule suggestions

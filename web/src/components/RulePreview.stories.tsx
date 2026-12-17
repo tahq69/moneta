@@ -176,3 +176,15 @@ export const ManyPayments = meta.story({
 })
 
 export const NothingFits = meta.story({ args: { preview: { checked: 46, matches: [] } } })
+
+/** A rule that only adds a tag leaves the category alone, so it does not talk about it. */
+export const Tags = meta.story({
+  args: {
+    kind: 'tags',
+    preview: { checked: 46, matches: [...of('Sunny Days Kindergarten', 'change'), ...of('Cinema Riverside', 'change'), ...of('Little Feet Shoes', 'same')] },
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByText(/Cinema Riverside/)
+    await expect(canvas.queryByText(/Now in/)).not.toBeInTheDocument()
+  },
+})

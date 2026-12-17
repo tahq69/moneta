@@ -29,7 +29,7 @@ type Props = {
   onExtras: (extras: Extras) => void
 }
 
-const LOST = { category: 'rules.lostHint', transfer: 'rules.lostTransferHint', debt: 'rules.lostDebtHint', series: 'rules.lostSeriesHint' } as const
+const LOST = { category: 'rules.lostHint', transfer: 'rules.lostTransferHint', debt: 'rules.lostDebtHint', series: 'rules.lostSeriesHint', tags: 'rules.lostTagsHint' } as const
 
 const toggle = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
 
@@ -151,8 +151,8 @@ function Line({ match, kind, categories, otherOf, debtOf, seriesOf, changes, tic
   const id = useId()
   const { who, description, date, amount, category, series } = transaction
   const moves = group !== 'same' && group !== 'lost'
-  // A recurring payment has its category beside it: that does not change.
-  const there = moves && kind !== 'series'
+  // A recurring payment and a tag have the category beside them: that does not change.
+  const there = moves && kind !== 'series' && kind !== 'tags'
   const account = there ? otherOf(transaction) : undefined
   const now = there && category !== undefined ? categories.get(category)?.path : undefined
   const money = (cents: number) => formatMoney(cents, i18n.language)

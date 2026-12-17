@@ -1,5 +1,6 @@
 import type { Category, CategoryKind } from '@/lib/categories'
 import type { CategoryIconName } from '@/lib/categoryIcons'
+import type { TagLink } from '@/lib/tags'
 import type { Transaction } from '@/lib/transactions'
 
 import { recentDebtPayments } from './fakeDebts'
@@ -117,6 +118,32 @@ function chosenBy(who: string): Transaction['by'] {
   const found = SORTED[who]
   return found ? { source: 'rule', id: found[0], rule: found[1] } : { source: 'manual' }
 }
+
+/** Which of them have a tag of fakeTags.ts, by who or, for money that only moved, by the text. The rest by hand. */
+const TAG_OF: Record<string, [tag: number, rule?: [id: number, rule: string]]> = {
+  'Fuel Stop 24': [2, SORTED['Fuel Stop 24']],
+  'Good Garage': [2],
+  'Steady Insurance': [2],
+  'Garages Riverside': [2],
+  'Harbour Leasing': [2],
+  'Sunny Days Kindergarten': [3, [16, 'Sunny Days, Music School +1 → Mia']],
+  'Music School No 3': [3, [16, 'Sunny Days, Music School +1 → Mia']],
+  'Dolphin Pool': [3, [16, 'Sunny Days, Music School +1 → Mia']],
+  'Little Feet Shoes': [3],
+  'Cinema Riverside': [3],
+  'Policy of Mia': [3],
+}
+function tagsOf({ who = '', description = '', mirror }: Transaction): TagLink[] | undefined {
+  const [tag, rule] = TAG_OF[who] ?? TAG_OF[description] ?? []
+  if (!tag || mirror) return undefined
+  return [{ id: tag, by: rule ? { source: 'rule', id: rule[0], rule: rule[1] } : { source: 'manual' } }]
+}
+/** The payments with the tags that the family gave them. */
+export const tagged = (list: Transaction[]) =>
+  list.map((x) => {
+    const tags = x.tags ?? tagsOf(x)
+    return tags ? { ...x, tags } : x
+  })
 
 const november: Row[] = [
   ['11-30', 1, 'Corner Shop', 'Card payment', -44_18, 'Groceries'],
@@ -240,9 +267,12 @@ const build = (rows: Row[], first: number) =>
   })
 
 /** The newest first; on one day transfers and payments of debts come last. */
-export const transactions: Transaction[] = [...build(november, 1), ...build(october, 101), ...moved, ...recentDebtPayments].toSorted((a, b) =>
-  b.date.localeCompare(a.date),
-)
+export const transactions: Transaction[] = tagged([
+  ...build(november, 1),
+  ...build(october, 101),
+  ...moved,
+  ...recentDebtPayments,
+]).toSorted((a, b) => b.date.localeCompare(a.date))
 
 /** The payment with this id. */
 export function payment(id: number) {

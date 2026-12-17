@@ -2,6 +2,7 @@ import { expect, fn, screen, waitFor } from 'storybook/test'
 
 import { debtViews } from '#.storybook/fakeDebts'
 import { series } from '#.storybook/fakeSeries'
+import { tags } from '#.storybook/fakeTags'
 import { categories, category, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionSheet } from '@/components/TransactionSheet'
@@ -148,5 +149,22 @@ export const NotSaved = meta.story({
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
     await screen.findByText('The payment was not saved. Please try again.')
+  },
+})
+
+const withTags = { tags, onNewTag: fn(() => Promise.resolve({ ...tags[0], id: 99, name: 'Trip to Tallinn' })) }
+
+export const WithTags = meta.story({ args: withTags })
+export const WithTagsOnPhone = meta.story({ args: withTags, globals: onPhone })
+
+/** It says which rule added a tag, and that a removed one does not come back. */
+export const TagOfARule = meta.story({
+  args: { ...withTags, transaction: of('Fuel Stop 24') },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText('Added by the rule “Fuel Stop → Fuel”.')
+    await userEvent.click(screen.getByRole('button', { name: 'Remove “Car”' }))
+    await screen.findByText('No rule will add it to this payment again.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(args.onSave).toHaveBeenCalledWith(expect.objectContaining({ tags: [] })))
   },
 })

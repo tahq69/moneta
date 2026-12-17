@@ -49,6 +49,7 @@ const routeTree = root.addChildren([
   section('/debts', 'debts'),
   section('/savings', 'savings'),
   section('/recurring', 'recurring'),
+  section('/reports', 'reports'),
   section('/accounts', 'accounts'),
   section('/import', 'import'),
   settings.addChildren([

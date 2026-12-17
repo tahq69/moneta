@@ -14,6 +14,7 @@ import { RuleSheet } from '@/components/RuleSheet'
 import { RuleSuggestions } from '@/components/RuleSuggestions'
 import { SearchField } from '@/components/SearchField'
 import { SortableList } from '@/components/SortableList'
+import { TagChips } from '@/components/TagChip'
 import { TogglePill } from '@/components/TogglePill'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -36,6 +37,7 @@ import {
   ruleName,
   type RuleSuggestion,
 } from '@/lib/rules'
+import type { Tag } from '@/lib/tags'
 import { usePhone } from '@/lib/usePhone'
 
 type Data = {
@@ -46,6 +48,7 @@ type Data = {
   suggestions: RuleSuggestion[]
   categories: Category[]
   debts: Debt[]
+  tags: Tag[]
   accounts: Account[]
   people: Person[]
 }
@@ -97,9 +100,9 @@ export function RulesPage({ data, error, onRetry, ...actions }: Props) {
   )
 }
 
-const FILTERS = ['all', 'transfers', 'debts', 'unused', 'ready'] as const
+const FILTERS = ['all', 'transfers', 'debts', 'tags', 'unused', 'ready'] as const
 
-function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, people, ...actions }: Data & Actions) {
+function Rules({ rules: saved, packs, suggestions, categories, debts, tags, accounts, people, ...actions }: Data & Actions) {
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const views = useCategories(categories)
@@ -119,7 +122,8 @@ function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, 
     return account ? accountName(account, people, t) : ''
   }
   const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
-  const wording = { t, language: i18n.language, accountOf, debtOf }
+  const tagsOf = (rule: Rule) => tags.filter((tag) => rule.tags?.includes(tag.id))
+  const wording = { t, language: i18n.language, accountOf, debtOf, tagOf: (id: number) => tags.find((tag) => tag.id === id)?.name }
   const givenBy = (rule: Rule) => resultName(rule, (id) => views.get(id)?.name, wording)
   const viewOf = ({ category }: Rule) => (category === undefined ? undefined : views.get(category))
   const nameOf = (rule: Rule) => ruleName(rule, givenBy(rule), wording)
@@ -130,13 +134,14 @@ function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, 
     all: () => true,
     transfers: (rule) => kindOf(rule) === 'transfer',
     debts: (rule) => kindOf(rule) === 'debt',
+    tags: (rule) => tagsOf(rule).length > 0,
     unused: (rule) => rule.payments === 0,
     ready: (rule) => rule.pack !== undefined,
   }
   // Families without such rules do not need to know about them.
-  const filters = FILTERS.filter((value) => (value !== 'transfers' && value !== 'debts') || rules.some(isOf[value]))
+  const filters = FILTERS.filter((value) => !['transfers', 'debts', 'tags'].includes(value) || rules.some(isOf[value]))
   const shown = rules.filter((rule) => {
-    const text = plain([nameOf(rule), describeRule(rule, wording, 99), viewOf(rule)?.words ?? givenBy(rule)].join(' '))
+    const text = plain([nameOf(rule), describeRule(rule, wording, 99), viewOf(rule)?.words ?? givenBy(rule), ...tagsOf(rule).map((tag) => tag.name)].join(' '))
     return words.every((word) => text.includes(word)) && isOf[filter](rule)
   })
   const all = !words.length && filter === 'all'
@@ -212,6 +217,7 @@ function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, 
           category={viewOf(current)}
           accountOf={accountOf}
           debts={debts}
+          tags={tags}
           first={rules[0]?.id === current.id}
           onToggle={(on) => toggle(current, on)}
           onChange={() => actions.onChange(current)}
@@ -244,6 +250,7 @@ function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, 
         categories={views}
         accountOf={accountOf}
         debts={debts}
+        tags={tags}
         onCheck={actions.onCheckAll}
         onApply={async () => {
           const done = await actions.onApplyAll()
@@ -310,15 +317,24 @@ function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, 
         </p>
       ) : (
         <div>
-          <p className="mb-3 text-sm text-pretty text-muted-foreground">{t(all ? 'rules.orderHint' : 'rules.orderFixed')}</p>
+          <p className="mb-3 text-sm text-pretty text-muted-foreground">
+            {t(all ? 'rules.orderHint' : 'rules.orderFixed')}
+            {all && rules.some(isOf.tags) && ` ${t('rules.orderTags')}`}
+          </p>
           <SortableList items={shown} nameOf={nameOf} onMove={place} fixed={!all || rules.length < 2}>
             {(rule) => (
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1 px-3">
                   <ListRow
-                    mark={<ResultMark result={rule} category={viewOf(rule)} debts={debts} />}
+                    mark={<ResultMark result={rule} category={viewOf(rule)} debts={debts} tags={tags} />}
                     title={nameOf(rule)}
-                    detail={<Detail rule={rule} conditions={describeRule(rule, wording, 5)} />}
+                    detail={
+                      <Detail
+                        rule={rule}
+                        conditions={describeRule(rule, wording, 5)}
+                        tags={kindOf(rule) === 'tags' ? [] : tagsOf(rule)}
+                      />
+                    }
                     onClick={() => setSheet({ open: true, rule })}
                   />
                 </div>
@@ -340,8 +356,8 @@ function Rules({ rules: saved, packs, suggestions, categories, debts, accounts, 
   )
 }
 
-/** How much it does; what it looks for only when its name does not say it all. */
-function Detail({ rule, conditions }: { rule: Rule; conditions: string }) {
+/** How much it does and which tags it adds; what it looks for only when its name does not say it all. */
+function Detail({ rule, conditions, tags }: { rule: Rule; conditions: string; tags: Tag[] }) {
   const { t, i18n } = useTranslation()
   const complete = rule.conditions.filter(isComplete)
   const [only] = complete
@@ -356,6 +372,11 @@ function Detail({ rule, conditions }: { rule: Rule; conditions: string }) {
     <>
       {!simple && <span className="block wrap-anywhere">{conditions}</span>}
       <span className="block">{use.filter(Boolean).join(' · ')}</span>
+      {tags.length > 0 && (
+        <span className="mt-1 block text-foreground">
+          <TagChips tags={tags} />
+        </span>
+      )}
     </>
   )
 }

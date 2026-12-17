@@ -17,6 +17,7 @@ import { RulePreview } from '@/components/RulePreview'
 import { SeriesField } from '@/components/SeriesField'
 import { Slide } from '@/components/Slide'
 import { StepTitle } from '@/components/StepTitle'
+import { TagsField } from '@/components/TagsField'
 import { TextField } from '@/components/TextField'
 import { TogglePill } from '@/components/TogglePill'
 import { WordPicker } from '@/components/WordPicker'
@@ -31,6 +32,7 @@ import type { Series } from '@/lib/recurring'
 import {
   type Condition,
   countChanges,
+  countTagged,
   type Done,
   type Extras,
   isComplete,
@@ -44,7 +46,9 @@ import {
   type RuleDraft,
   ruleName,
   startConditions,
+  tagNames,
 } from '@/lib/rules'
+import { type Tag, tagColor, type TagFields } from '@/lib/tags'
 import type { Transaction, TransferTarget } from '@/lib/transactions'
 import { useAnswer } from '@/lib/useAnswer'
 import { usePages } from '@/lib/usePages'
@@ -52,7 +56,7 @@ import { usePhone } from '@/lib/usePhone'
 import { useTint } from '@/lib/useTint'
 
 /** What a rule can do with its payments. */
-const RESULTS: ResultKind[] = ['category', 'transfer', 'debt', 'series']
+const RESULTS: ResultKind[] = ['category', 'transfer', 'debt', 'series', 'tags']
 
 type Data = {
   /** The payment the rule is made from. */
@@ -64,10 +68,12 @@ type Data = {
   transfer?: TransferTarget
   debt?: DebtResult
   series?: number
+  tags?: number[]
   categories: Category[]
   recent: number[]
   debts: Debt[]
   allSeries: Series[]
+  allTags: Tag[]
   accounts: Account[]
   people: Person[]
 }
@@ -77,6 +83,7 @@ type Actions = {
   onSave: (draft: RuleDraft, extras: Extras) => Promise<Done>
   /** Only the payment gets it, without a rule. */
   onOnly: (payment: Transaction, result: Result) => Promise<Done>
+  onNewTag: (fields: TagFields) => Promise<Tag>
   /** Where people came from; also after saving. */
   onBack: () => void
 }
@@ -94,8 +101,8 @@ export function RulePage({ data, error, onRetry, ...actions }: Props) {
   return <RuleWizard {...data} {...actions} />
 }
 
-function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accounts, people, ...props }: Data & Actions) {
-  const { onPreview, onSave, onOnly, onBack, ...start } = props
+function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTags, accounts, people, ...props }: Data & Actions) {
+  const { onPreview, onSave, onOnly, onNewTag, onBack, ...start } = props
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const { page, move, show } = usePages<'rule' | 'check'>('rule')
@@ -125,15 +132,19 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
   const [part, setPart] = useState((rule ?? start).debt?.part ?? usualPart(known))
   const [series, setSeries] = useState((rule ?? start).series ?? payment?.series ?? 'new')
   const [seriesName, setSeriesName] = useState(payment?.who || payment?.description || '')
+  const [tags, setTags] = useState((rule ?? start).tags ?? [])
   const [name, setName] = useState(rule?.name ?? '')
   const [extras, setExtras] = useState<Extras>({ except: [], manual: false, before: [] })
   const [pending, setPending] = useState<'save' | 'only'>()
   const [error, setError] = useState<string>()
+  const tagOf = (id: number) => allTags.find((tag) => tag.id === id)
+  const firstTag = tagOf(tags[0])
   const tints = {
     category: category === undefined ? undefined : views.get(category)?.color,
     transfer: undefined,
     debt: typeof debt === 'number' ? debtColor(debt) : undefined,
     series: undefined,
+    tags: firstTag && tagColor(firstTag),
   }
   useTint(tints[what])
 
@@ -143,8 +154,11 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
     transfer: { transfer: other },
     debt: { debt: debt === undefined ? undefined : { to: debt, part } },
     series: { series },
+    tags: {},
   }
-  const result = results[what]
+  const complete = what === 'tags' || Object.values(results[what]).some((value) => value !== undefined)
+  // Until something else is chosen the tags wait: alone they would be a rule of another kind.
+  const result: Result = complete && what !== 'series' && tags.length ? { ...results[what], tags } : results[what]
   const isNew = what === 'series' && series === 'new'
   const draft: RuleDraft = {
     name: name.trim() || undefined,
@@ -163,7 +177,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
   const view = category === undefined ? undefined : views.get(category)
   const debtOf = (id: number) => debts.find((d) => d.id === id)?.name ?? ''
   const seriesOf = (id: number) => allSeries.find((s) => s.id === id)?.name ?? ''
-  const wording = { t, language: i18n.language, accountOf, debtOf, seriesOf }
+  const wording = { t, language: i18n.language, accountOf, debtOf, seriesOf, tagOf: (id: number) => tagOf(id)?.name }
   const given = isNew ? seriesName.trim() || undefined : resultName(result, (id) => views.get(id)?.name, wording)
   const otherOf = ({ transfer }: Transaction) => transfer && resultName({ transfer: transfer.with }, () => undefined, wording)
   const payee = payment && (payment.who || payment.description || t('transactions.noName'))
@@ -174,11 +188,14 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
   // What "only this payment" gives. Without a rule nobody looks for the contract number later.
   const paid = debt === 'reference' ? known?.id : debt
   const only: Result | undefined = what === 'debt' ? (paid === undefined ? undefined : { debt: { to: paid, part } }) : isNew ? undefined : result
+  const tagged = preview ? countTagged(preview, extras) : 0
+  const hasTags = tags.every((id) => payment?.tags?.some((tag) => tag.id === id))
   const has = {
-    category: category === payment?.category,
-    transfer: other === payment?.transfer?.with,
-    debt: !!payment?.debt && payment.debt.id === paid && partOf(payment) === part,
+    category: category === payment?.category && hasTags,
+    transfer: other === payment?.transfer?.with && hasTags,
+    debt: !!payment?.debt && payment.debt.id === paid && partOf(payment) === part && hasTags,
     series: series === payment?.series,
+    tags: hasTags,
   }
 
   function choose(next: typeof what) {
@@ -240,9 +257,11 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
         ? t('rules.willFit', { count: changes })
         : what === 'transfer'
           ? t('rules.willMove', { count: changes, account: given })
-          : what === 'category' || what === 'series'
-            ? t(what === 'series' ? 'rules.willJoin' : 'rules.willGet', { count: changes, category: given })
-            : t(debt === 'reference' ? 'rules.willPayEach' : 'rules.willPay', { count: changes, debt: given })
+          : what === 'tags'
+            ? t('rules.willTag', { count: changes, tags: given })
+            : what === 'category' || what === 'series'
+              ? t(what === 'series' ? 'rules.willJoin' : 'rules.willGet', { count: changes, category: given })
+              : t(debt === 'reference' ? 'rules.willPayEach' : 'rules.willPay', { count: changes, debt: given })
 
   const form = (
     <div className="flex w-full max-w-md flex-col gap-8">
@@ -327,6 +346,17 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
             onValueChange={(value) => typeof value === 'number' && setCategory(value)}
           />
         )}
+        {/* A recurring payment is followed by itself, so it needs no tag. */}
+        {what !== 'series' && (
+          <TagsField
+            label={t(what === 'tags' ? 'settings.tags' : 'rules.alsoTags')}
+            hint={t(what === 'tags' ? 'rules.tagsHint' : 'rules.alsoTagsHint')}
+            tags={allTags}
+            value={tags}
+            onValueChange={setTags}
+            onNew={onNewTag}
+          />
+        )}
       </section>
       {rule && (
         <TextField
@@ -369,7 +399,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
                     ? t('transfers.saved', { name: payee, account: given })
                     : t('transactions.chosen', {
                         name: payee,
-                        category: what === 'debt' ? resultName(only, () => undefined, wording) : view?.path,
+                        category: what === 'debt' ? resultName(only, () => undefined, wording) : what === 'tags' ? given : view?.path,
                       }),
               )
             }
@@ -389,16 +419,21 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
       ) : empty ? (
         <p className="text-muted-foreground">{t(payment ? 'rules.lookForWords' : 'rules.lookForHint')}</p>
       ) : preview ? (
-        <RulePreview
-          preview={preview}
-          categories={views}
-          kind={what}
-          otherOf={otherOf}
-          debtOf={debtOf}
-          seriesOf={seriesOf}
-          extras={extras}
-          onExtras={setExtras}
-        />
+        <>
+          {tagged > 0 && (
+            <p className="mb-4 text-pretty">{t('rules.alsoTagged', { count: tagged, tags: tagNames(tags, wording.tagOf) })}</p>
+          )}
+          <RulePreview
+            preview={preview}
+            categories={views}
+            kind={what}
+            otherOf={otherOf}
+            debtOf={debtOf}
+            seriesOf={seriesOf}
+            extras={extras}
+            onExtras={setExtras}
+          />
+        </>
       ) : (
         <Rows label={t('rules.checking')} />
       )}
@@ -475,7 +510,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, accou
   )
 }
 
-const NEED = { category: 'rules.needCategory', transfer: 'transfers.need', debt: 'debts.need', series: 'recurring.needName' } as const
+const NEED = { category: 'rules.needCategory', transfer: 'transfers.need', debt: 'debts.need', series: 'recurring.needName', tags: 'rules.needTags' } as const
 
 const same = (a: Condition[], b: Condition[]) => JSON.stringify(a) === JSON.stringify(b)
 

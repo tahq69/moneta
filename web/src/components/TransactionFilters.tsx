@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { SlidersHorizontalIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +10,7 @@ import { SelectField } from '@/components/SelectField'
 import { Button } from '@/components/ui/button'
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import type { Category } from '@/lib/categories'
+import { type Tag, tagsToOffer } from '@/lib/tags'
 import { countFilters, type Filters, KINDS } from '@/lib/transactions'
 import { usePhone } from '@/lib/usePhone'
 
@@ -19,6 +21,8 @@ type Props = {
   people: Person[]
   categories: Category[]
   recent: number[]
+  /** Families without any do not see that they could look for one. */
+  tags?: Tag[]
   /** How many payments the filters leave. */
   count: number
 }
@@ -61,7 +65,7 @@ export function TransactionFilters({ filters, onFilters, count, ...lists }: Prop
           </SheetForm>
         </FormSheet>
       ) : (
-        <div className="grid grid-cols-3 gap-2">{choices}</div>
+        <div className={cn('grid gap-2', lists.tags?.length ? 'grid-cols-4' : 'grid-cols-3')}>{choices}</div>
       )}
     </div>
   )
@@ -69,8 +73,8 @@ export function TransactionFilters({ filters, onFilters, count, ...lists }: Prop
 
 type ChoicesProps = Omit<Props, 'onFilters' | 'count'> & { compact: boolean; onChange: (next: Filters) => void }
 
-function Choices({ filters, onChange, accounts, people, categories, recent, compact }: ChoicesProps) {
-  const { t } = useTranslation()
+function Choices({ filters, onChange, accounts, people, categories, recent, tags = [], compact }: ChoicesProps) {
+  const { t, i18n } = useTranslation()
   return (
     <>
       <SelectField
@@ -100,6 +104,18 @@ function Choices({ filters, onChange, accounts, people, categories, recent, comp
         value={filters.category}
         onValueChange={(category) => onChange({ category: category === 'all' ? undefined : category })}
       />
+      {tags.length > 0 && (
+        <SelectField
+          compact={compact}
+          label={t('tags.one')}
+          options={[
+            { value: 0, label: t('tags.all') },
+            ...tagsToOffer(tags, '', tags.map((tag) => tag.id), i18n.language).map((tag) => ({ value: tag.id, label: tag.name })),
+          ]}
+          value={filters.tag ?? 0}
+          onValueChange={(value) => onChange({ tag: value || undefined })}
+        />
+      )}
     </>
   )
 }

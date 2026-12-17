@@ -1,12 +1,14 @@
 import { cn } from 'cn'
-import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, RepeatIcon, StickyNoteIcon } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, RepeatIcon, StickyNoteIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CategoryMark, DebtMark, TransferMark } from '@/components/Mark'
+import { TagChips } from '@/components/TagChip'
 import type { CategoryView } from '@/lib/categories'
 import { type Debt, partOf } from '@/lib/debts'
 import { formatMoney } from '@/lib/format'
+import type { Tag } from '@/lib/tags'
 import type { Transaction } from '@/lib/transactions'
 
 type Props = {
@@ -18,6 +20,7 @@ type Props = {
   debt?: Pick<Debt, 'id' | 'kind' | 'name'>
   /** The list shows both sides of a transfer as one line, so its amount is neither in nor out. */
   whole?: boolean
+  tags?: Pick<Tag, 'name' | 'color'>[]
   /** The name of its account, when the list shows more than one. */
   account?: string
   /** Its list of categories is open. */
@@ -25,8 +28,10 @@ type Props = {
   onOpen: () => void
   /** Gets the button, for the list of categories to open at it. */
   onChooseCategory: (button: HTMLElement) => void
-  /** Its TransactionMenu, where there is room for it: not in a narrow list. */
+  /** Its TransactionMenu, where there is room for it: not in a narrow list. Null keeps the room empty. */
   menu?: ReactNode
+  /** People choose several payments: pressing the row does only that. Without `onTick` this one cannot be chosen. */
+  tick?: { on: boolean; onTick?: () => void }
 }
 
 /**
@@ -34,7 +39,7 @@ type Props = {
  * list, as on phones, the category has a line of its own, as wide as a thumb needs.
  */
 export function TransactionRow(props: Props) {
-  const { transaction, category, other, debt, whole, account, choosing = false, onOpen, onChooseCategory, menu } = props
+  const { transaction, category, other, debt, whole, account, choosing = false, onOpen, onChooseCategory, menu, tags = [], tick } = props
   const { t, i18n } = useTranslation()
   const { who, description, amount, fee, note, series } = transaction
   const name = who || description || t('transactions.noName')
@@ -48,20 +53,22 @@ export function TransactionRow(props: Props) {
       <div
         className={cn(
           'relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 rounded-2xl px-3 py-2 transition-colors hover:bg-accent',
-          menu
+          tick?.on && 'bg-accent',
+          menu || menu === null
             ? '@min-[38rem]:grid-cols-[auto_minmax(0,1fr)_minmax(11.75rem,0.7fr)_5.75rem_1.5rem] @min-[38rem]:gap-x-3'
             : '@min-[38rem]:grid-cols-[auto_minmax(0,1fr)_minmax(11.75rem,0.7fr)_6.5rem]',
         )}
       >
         <div className="row-span-2 self-start @min-[38rem]:row-span-1 @min-[38rem]:self-center">
-          {debt ? <DebtMark debt={debt} /> : other === undefined ? <CategoryMark category={category} /> : <TransferMark />}
+          {tick ? <Tick {...tick} /> : debt ? <DebtMark debt={debt} /> : other === undefined ? <CategoryMark category={category} /> : <TransferMark />}
         </div>
         {/* In a narrow list the name shares its line with the amount, and the details get the whole next one. */}
         <div className="min-w-0 wrap-break-word @max-[38rem]:contents">
           {/* The whole row opens the payment: the button is stretched over it, under the category. */}
           <button
             type="button"
-            onClick={onOpen}
+            {...(tick && { role: 'checkbox', 'aria-checked': tick.on, disabled: !tick.onTick })}
+            onClick={tick ? tick.onTick : onOpen}
             className="min-w-0 text-left wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring"
           >
             {name}
@@ -85,6 +92,11 @@ export function TransactionRow(props: Props) {
                 <span className="truncate">{note}</span>
               </p>
             )}
+            {tags.length > 0 && (
+              <div className="mt-1">
+                <TagChips tags={tags} />
+              </div>
+            )}
           </div>
         </div>
         {debt ? (
@@ -105,6 +117,10 @@ export function TransactionRow(props: Props) {
               <span className="sr-only">{t(amount > 0 && !whole ? 'transfers.from' : 'transfers.to')}: </span>
               {other}
             </span>
+          </p>
+        ) : tick ? (
+          <p className={cn(place, '@max-[38rem]:mt-1', !category && 'text-muted-foreground')}>
+            {category?.path ?? t('transactions.noCategory')}
           </p>
         ) : (
           <button
@@ -138,5 +154,22 @@ export function TransactionRow(props: Props) {
         {menu && <div className="-ml-2 hidden @min-[38rem]:block">{menu}</div>}
       </div>
     </li>
+  )
+}
+
+/** Stands in the place of the picture, as large as it, so nothing moves. The button of the row says the same. */
+function Tick({ on, onTick }: NonNullable<Props['tick']>) {
+  return (
+    <span aria-hidden className="grid size-10 place-items-center">
+      <span
+        className={cn(
+          'grid size-6 place-items-center rounded-full border-2 transition-colors',
+          on ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground',
+          !onTick && 'border-dashed opacity-50',
+        )}
+      >
+        {on && <CheckIcon strokeWidth={3} className="size-3.5" />}
+      </span>
+    </span>
   )
 }

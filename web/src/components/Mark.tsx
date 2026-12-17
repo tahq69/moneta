@@ -12,6 +12,7 @@ import {
   PiggyBankIcon,
   ReceiptTextIcon,
   RepeatIcon,
+  TagIcon,
   TrendingUpIcon,
   UsersIcon,
 } from 'lucide-react'
@@ -22,7 +23,8 @@ import type { CategoryView } from '@/lib/categories'
 import { CATEGORY_ICONS, type CategoryIconName } from '@/lib/categoryIcons'
 import { type Debt, debtColor, type DebtKind } from '@/lib/debts'
 import type { SeriesKind } from '@/lib/recurring'
-import type { Result } from '@/lib/rules'
+import { kindOf, type Result } from '@/lib/rules'
+import { type Tag, tagColor } from '@/lib/tags'
 
 /** The round picture at the start of a line. It repeats what the line says, so screen readers skip it. */
 export function Mark({ color, children }: { color?: string; children: ReactNode }) {
@@ -96,10 +98,21 @@ export function DebtMark({ debt }: { debt?: Pick<Debt, 'id' | 'kind'> }) {
   )
 }
 
-type ResultProps = { result: Result; category?: Pick<CategoryView, 'icon' | 'color'>; debts: Debt[] }
+/** A tag in its colour. */
+export function TagMark({ tag }: { tag?: Pick<Tag, 'color'> }) {
+  return (
+    <Mark color={tag && tagColor(tag)}>
+      <TagIcon strokeWidth={1.5} />
+    </Mark>
+  )
+}
+
+type ResultProps = { result: Result; category?: Pick<CategoryView, 'icon' | 'color'>; debts: Debt[]; tags?: Tag[] }
 
 /** What a rule gives its payments. */
-export function ResultMark({ result: { transfer, debt, series }, category, debts }: ResultProps) {
+export function ResultMark({ result, category, debts, tags }: ResultProps) {
+  const { transfer, debt, series } = result
+  if (kindOf(result) === 'tags') return <TagMark tag={tags?.find((tag) => tag.id === result.tags![0])} />
   if (series !== undefined) return <SeriesMark />
   if (debt) return <DebtMark debt={debts.find((d) => d.id === debt.to)} />
   return transfer === undefined ? <CategoryMark category={category} /> : <TransferMark />

@@ -13,6 +13,7 @@ import type { Batch, Format } from '@/lib/imports'
 import type { ForecastEvent } from '@/lib/forecast'
 import { type DebtResult, kindOf, type Pack, type Rule, type RuleDraft } from '@/lib/rules'
 import type { SavingsYear } from '@/lib/savings'
+import { readReportFilters, type Tag } from '@/lib/tags'
 import { readFilters, type Transaction, type TransferTarget } from '@/lib/transactions'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { DashboardPage } from '@/pages/DashboardPage'
@@ -22,6 +23,7 @@ import { EmptyPage } from '@/pages/EmptyPage'
 import { ForecastPage } from '@/pages/ForecastPage'
 import { ImportPage } from '@/pages/ImportPage'
 import { RecurringPage } from '@/pages/RecurringPage'
+import { ReportsPage } from '@/pages/ReportsPage'
 import { RulePage } from '@/pages/RulePage'
 import { SavingsPage } from '@/pages/SavingsPage'
 import { SchedulePage } from '@/pages/SchedulePage'
@@ -33,12 +35,15 @@ import { ImportFormatsPage } from '@/pages/settings/ImportFormatsPage'
 import { MembersPage } from '@/pages/settings/MembersPage'
 import { RulesPage } from '@/pages/settings/RulesPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
+import { TagsPage } from '@/pages/settings/TagsPage'
+import { TagReportPage } from '@/pages/TagReportPage'
 import { TransactionsPage } from '@/pages/TransactionsPage'
 
 import { releases } from './fakeComputer'
 import { type FakeDebt, TODAY } from './fakeDebts'
 import { accounts as someAccounts, fakeActions, people as somePeople } from './fakeHousehold'
-import { type FakeSeries, olderPayments, series as someSeries } from './fakeSeries'
+import { type FakeSeries, series as someSeries } from './fakeSeries'
+import { olderTagged, taggedPayments } from './fakeTags'
 import { transactions as someTransactions } from './fakeTransactions'
 import { useFakeComputer } from './useFakeComputer'
 import { useFakeDashboard } from './useFakeDashboard'
@@ -47,6 +52,7 @@ import { useFakeImports } from './useFakeImports'
 import { useFakeRules } from './useFakeRules'
 import { useFakeSavings } from './useFakeSavings'
 import { useFakeSeries } from './useFakeSeries'
+import { useFakeTags } from './useFakeTags'
 import { useFakeTransactions } from './useFakeTransactions'
 
 type Props = {
@@ -67,7 +73,11 @@ type Props = {
     | '/rules/new'
     | `/rules/new?${string}`
     | `/rules/${number}`
+    | '/reports'
+    | `/reports/tags/${number}`
+    | `/reports/tags/${number}?${string}`
     | '/settings/rules'
+    | '/settings/tags'
     | '/settings/general'
     | '/settings/backups'
     | '/settings/categories'
@@ -81,6 +91,7 @@ type Props = {
   categories?: Category[]
   rules?: Rule[]
   packs?: Pack[]
+  tags?: Tag[]
   savings?: SavingsYear[]
   series?: FakeSeries[]
   /** "2026-11-18": nothing after it has happened yet. */
@@ -117,10 +128,11 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     list
       .filter((x) => x.date <= today)
       .map((x) => (x.series === undefined || known.some((s) => s.id === x.series) ? x : { ...x, series: undefined, seriesBy: undefined }))
-  const [own] = useState(() => ({ transactions: ready(lists.transactions ?? someTransactions), older: ready(olderPayments) }))
+  const [own] = useState(() => ({ transactions: ready(lists.transactions ?? someTransactions), older: ready(olderTagged), tagged: taggedPayments }))
   const payments = useFakeTransactions({ ...own, categories: lists.categories, refuse })
+  const tags = useFakeTags({ tags: lists.tags, payments, refuse })
   const debts = useFakeDebts({ debts: lists.debts, plan: lists.plan, schedules: lists.schedules, payments, refuse })
-  const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, debts: debts.debts, accounts, people, refuse })
+  const rules = useFakeRules({ rules: lists.rules, packs: lists.packs, payments, debts: debts.debts, tags: tags.tags, accounts, people, refuse })
   const series = useFakeSeries({ series: known, today, payments, debts: debts.debts, accounts, people, refuse })
   const savings = useFakeSavings({ years: lists.savings, refuse })
   const computer = useFakeComputer({
@@ -133,6 +145,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     refuse,
   })
   const dashboard = useFakeDashboard({ today, accounts, payments, debts, series, savings, imports, rules, computer, refuse })
+  const withRules = <T extends Tag>(tag: T): T => ({ ...tag, rules: rules.rules.filter((r) => r.tags?.includes(tag.id)).length })
   const refused = () => Promise.reject(new Error(refuse))
   return {
     accounts,
@@ -141,6 +154,7 @@ function useHousehold({ accounts: a = someAccounts, people: p = somePeople, load
     payments,
     debts,
     rules,
+    tags: { ...tags, tags: tags.tags.map(withRules), costs: tags.costs.map(withRules) },
     series,
     savings,
     dashboard,
@@ -319,14 +333,14 @@ function ImportFormats() {
 }
 
 function Transactions() {
-  const { accounts, people, payments, debts, rules, series, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, debts, rules, tags, series, loading, error, retry } = useContext(Household)!
   const filters = readFilters(useSearch({ strict: false }))
   const navigate = useNavigate()
   const { data, onMore } = payments.read(filters)
   return (
     <TransactionsPage
       filters={filters}
-      data={loading ? undefined : { ...data, debts: debts.debts, series: series.series, rule: rules.nameOf(filters.rule), accounts, people }}
+      data={loading ? undefined : { ...data, debts: debts.debts, series: series.series, rule: rules.nameOf(filters.rule), tags: tags.tags, accounts, people }}
       error={error}
       onRetry={retry}
       onFilters={(next) => void navigate({ to: '/transactions', search: next as never, resetScroll: false })}
@@ -342,16 +356,18 @@ function Transactions() {
       {...debts.paymentActions}
       onOpenSeries={(id) => void navigate({ to: `/recurring/${id}` as never })}
       {...series.paymentActions}
+      onNewTag={tags.onNew}
+      onOpenTag={(id) => void navigate({ to: `/reports/tags/${id}` as never })}
     />
   )
 }
 
 function RuleOne() {
-  const { accounts, people, payments, debts, rules, series, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, debts, rules, tags, series, loading, error, retry } = useContext(Household)!
   const { history } = useRouter()
   const navigate = useNavigate()
   const { id } = useParams({ strict: false }) as { id?: string }
-  const search = useSearch({ strict: false }) as { payment?: number; category?: number; transfer?: TransferTarget; debt?: number; series?: number }
+  const search = useSearch({ strict: false }) as { payment?: number; category?: number; transfer?: TransferTarget; debt?: number; series?: number; tag?: number }
   // As it was when the page opened: saving changes it, and the page still slides away.
   const [rule] = useState(() => [...rules.rules, ...series.rules].find((r) => r.id === Number(id)))
   const [payment] = useState(() => payments.transactions.find((x) => x.id === search.payment))
@@ -362,11 +378,12 @@ function RuleOne() {
   const pays: DebtResult | undefined = debt && { to: debt.id, part: payment?.debt ? partOf(payment) : usualPart(debt) }
   return (
     <RulePage
-      data={loading ? undefined : { payment, rule, category, transfer, debt: pays, series: search.series, categories, recent, debts: debts.debts, allSeries: series.series, accounts, people }}
+      data={loading ? undefined : { payment, rule, category, transfer, debt: pays, series: search.series, tags: search.tag ? [search.tag] : undefined, allTags: tags.tags, categories, recent, debts: debts.debts, allSeries: series.series, accounts, people }}
       error={error}
       onRetry={retry}
       onPreview={(draft) => placeOf(draft).onPreview(draft, rule)}
       onSave={(draft, extras) => placeOf(draft).onSave(draft, extras, rule)}
+      onNewTag={tags.onNew}
       onOnly={(one, result) => placeOf({ conditions: [], ...result }).onOnly(one, result)}
       onBack={() =>
         history.canGoBack() ? history.back() : void navigate({ to: (payment ? '/transactions' : '/settings/rules') as never })
@@ -500,11 +517,11 @@ function Schedule() {
 }
 
 function Rules() {
-  const { accounts, people, payments, debts, rules, loading, error, retry } = useContext(Household)!
+  const { accounts, people, payments, debts, rules, tags, loading, error, retry } = useContext(Household)!
   const navigate = useNavigate()
   return (
     <RulesPage
-      data={loading ? undefined : { rules: rules.rules, packs: rules.packs, suggestions: rules.suggestions, categories: payments.categories, debts: debts.debts, accounts, people }}
+      data={loading ? undefined : { rules: rules.rules, packs: rules.packs, suggestions: rules.suggestions, categories: payments.categories, debts: debts.debts, tags: tags.tags, accounts, people }}
       error={error}
       onRetry={retry}
       onNew={() => void navigate({ to: '/rules/new' as never })}
@@ -524,6 +541,62 @@ function Categories() {
       error={error}
       onRetry={retry}
       {...payments.categoryActions}
+    />
+  )
+}
+
+function Reports() {
+  const { tags, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <ReportsPage
+      tags={loading ? undefined : tags.costs}
+      error={error}
+      onRetry={retry}
+      onOpenTag={({ id }) => void navigate({ to: `/reports/tags/${id}` as never })}
+      onOpenTags={() => void navigate({ to: '/settings/tags' })}
+      onOpenPayments={() => void navigate({ to: '/transactions' })}
+    />
+  )
+}
+
+function TagOne() {
+  const { accounts, people, payments, debts, tags, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  const id = Number((useParams({ strict: false }) as { id?: string }).id)
+  const filters = readReportFilters(useSearch({ strict: false }))
+  // One that was deleted is still on the page while that closes.
+  const now = tags.report(id, filters)
+  const [last, setLast] = useState(now)
+  if (now && JSON.stringify(now) !== JSON.stringify(last)) setLast(now)
+  const report = now ?? last
+  return (
+    <TagReportPage
+      data={loading || !report ? undefined : { report, tags: tags.tags, categories: payments.categories, debts: debts.debts, accounts, people }}
+      error={error}
+      onRetry={retry}
+      filters={filters}
+      onFilters={(next) => void navigate({ to: `/reports/tags/${id}` as never, search: next as never, resetScroll: false })}
+      onBack={() => void navigate({ to: '/reports' })}
+      onOpenPayment={({ date }) => void navigate({ to: '/transactions', search: { month: date.slice(0, 7), tag: id } as never })}
+      onOpenPayments={() => void navigate({ to: '/transactions' })}
+      onMakeRule={(tag) => void navigate({ to: '/rules/new' as never, search: { tag: tag.id } as never })}
+      {...tags.actions}
+    />
+  )
+}
+
+function Tags() {
+  const { tags, loading, error, retry } = useContext(Household)!
+  const navigate = useNavigate()
+  return (
+    <TagsPage
+      tags={loading ? undefined : tags.tags}
+      error={error}
+      onRetry={retry}
+      onOpenReport={({ id }) => void navigate({ to: `/reports/tags/${id}` as never })}
+      onMakeRule={({ id }) => void navigate({ to: '/rules/new' as never, search: { tag: id } as never })}
+      {...tags.actions}
     />
   )
 }
@@ -564,12 +637,15 @@ function createPrototypeRouter(path: string) {
       createRoute({ getParentRoute: () => root, path: '/recurring', component: Recurring, staticData: { title: 'nav.recurring' } }),
       createRoute({ getParentRoute: () => root, path: '/recurring/$id', component: RecurringOne, staticData: { title: 'nav.recurring' } }),
       createRoute({ getParentRoute: () => root, path: '/savings', component: Savings, staticData: { title: 'nav.savings' } }),
+      createRoute({ getParentRoute: () => root, path: '/reports', component: Reports, staticData: { title: 'nav.reports' } }),
+      createRoute({ getParentRoute: () => root, path: '/reports/tags/$id', component: TagOne, staticData: { title: 'nav.reports' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/new', component: RuleOne, staticData: { title: 'settings.rules' } }),
       createRoute({ getParentRoute: () => root, path: '/rules/$id', component: RuleOne, staticData: { title: 'settings.rules' } }),
       settings.addChildren([
         createRoute({ getParentRoute: () => settings, path: '/general', component: General }),
         createRoute({ getParentRoute: () => settings, path: '/backups', component: Backups }),
         createRoute({ getParentRoute: () => settings, path: '/rules', component: Rules }),
+        createRoute({ getParentRoute: () => settings, path: '/tags', component: Tags }),
         createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
         createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
         createRoute({ getParentRoute: () => settings, path: '/import-profiles', component: ImportFormats }),

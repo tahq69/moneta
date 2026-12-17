@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { expect, screen, within } from 'storybook/test'
 
 import { accounts, people } from '#.storybook/fakeHousehold'
+import { tags } from '#.storybook/fakeTags'
 import { categories, category } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionFilters } from '@/components/TransactionFilters'
+import type { Tag } from '@/lib/tags'
 import type { Filters } from '@/lib/transactions'
 
-function Example({ start = {} }: { start?: Filters }) {
+function Example({ start = {}, tags }: { start?: Filters; tags?: Tag[] }) {
   const [filters, setFilters] = useState(start)
   return (
     <div className="max-w-2xl">
@@ -18,6 +20,7 @@ function Example({ start = {} }: { start?: Filters }) {
         people={people}
         categories={categories}
         recent={[category('Groceries')]}
+        tags={tags}
         count={12}
       />
     </div>
@@ -55,3 +58,23 @@ export const OnPhone = meta.story({
   },
 })
 export const OnPhoneClosed = meta.story({ globals: onPhone })
+
+/** Only a family that has tags can look for one. Archived ones are there too: the trip of last year. */
+export const WithTags = meta.story({
+  args: { tags },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByLabelText(/^Tag/))
+    await screen.findByRole('option', { name: 'Kitchen renovation' })
+    await userEvent.click(screen.getByRole('option', { name: 'Vacation 2026' }))
+    await expect(canvas.getByLabelText(/^Tag/)).toHaveTextContent('Vacation 2026')
+  },
+})
+export const WithTagsOnPhone = meta.story({
+  args: { tags, start: { tag: 1 } },
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Filters: 1 is on' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Filters' }))
+    await expect(sheet.getByLabelText(/^Tag/)).toHaveTextContent('Vacation 2026')
+  },
+})

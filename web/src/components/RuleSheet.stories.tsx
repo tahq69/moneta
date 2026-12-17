@@ -3,6 +3,7 @@ import { expect, fn, screen, waitFor, within } from 'storybook/test'
 import { debtViews } from '#.storybook/fakeDebts'
 import { rules } from '#.storybook/fakeRules'
 import { series, seriesRules } from '#.storybook/fakeSeries'
+import { tags } from '#.storybook/fakeTags'
 import { categories } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { RuleSheet } from '@/components/RuleSheet'
@@ -125,4 +126,23 @@ export const AskBeforeDeleteOnPhone = meta.story({
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await screen.findByRole('alertdialog')
   },
+})
+
+/** A category and a tag. */
+export const WithTags = meta.story({ args: { ...one(2), rule: { ...one(2).rule, payments: 2, last: '2026-11-23' }, tags } })
+
+/** It leaves the category alone. Deleting it asks about the tags. */
+export const OnlyTags = meta.story({
+  args: { ...one(16), rule: { ...one(16).rule, payments: 3, last: '2026-11-04' }, tags },
+  play: async ({ args, userEvent }) => {
+    await screen.findByText('Get these tags')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const dialog = within(await screen.findByRole('alertdialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete, remove the tags' }))
+    await waitFor(() => expect(args.onDelete).toHaveBeenCalledWith(true))
+  },
+})
+export const OnlyTagsOnPhone = meta.story({
+  args: { ...one(16), rule: { ...one(16).rule, payments: 3, last: '2026-11-04' }, tags },
+  globals: onPhone,
 })

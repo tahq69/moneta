@@ -1,5 +1,6 @@
 import {
   ArrowLeftRightIcon,
+  ChartPieIcon,
   CreditCardIcon,
   FileDownIcon,
   LandmarkIcon,
@@ -9,13 +10,14 @@ import {
   SettingsIcon,
 } from 'lucide-react'
 
-// The sections of the app (docs/spec.md §6.1). Reports join when they are built.
+// The sections of the app (docs/spec.md §6.1).
 export const SECTIONS = [
   { to: '/', title: 'nav.dashboard', icon: LayoutDashboardIcon },
   { to: '/transactions', title: 'nav.transactions', icon: ArrowLeftRightIcon },
   { to: '/debts', title: 'nav.debts', icon: CreditCardIcon },
   { to: '/savings', title: 'nav.savings', icon: PiggyBankIcon },
   { to: '/recurring', title: 'nav.recurring', icon: RepeatIcon },
+  { to: '/reports', title: 'nav.reports', icon: ChartPieIcon },
   { to: '/accounts', title: 'nav.accounts', icon: LandmarkIcon },
   { to: '/import', title: 'nav.import', icon: FileDownIcon },
   { to: '/settings', title: 'nav.settings', icon: SettingsIcon },

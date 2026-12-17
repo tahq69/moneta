@@ -1,6 +1,7 @@
 import { expect, fn } from 'storybook/test'
 
 import { debtViews } from '#.storybook/fakeDebts'
+import { tags } from '#.storybook/fakeTags'
 import { categories, payment, transactions } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
 import { TransactionMenu } from '@/components/TransactionMenu'
@@ -99,4 +100,33 @@ export const LongNames = meta.story({ args: of('Mountain Outdoor International E
 export const LongNamesOnPhone = meta.story({
   args: of('Mountain Outdoor International Equipment Store'),
   globals: onPhone,
+})
+
+const car = tags.filter((tag) => tag.id === 2)
+const many = tags.filter((tag) => !tag.archived)
+
+/** Its tags, under the details. More than two are a number. */
+export const WithTags = meta.story({ args: { ...of('Fuel Stop 24'), tags: car } })
+export const WithTagsOnPhone = meta.story({ args: { ...of('Fuel Stop 24'), tags: car }, globals: onPhone })
+export const WithManyTags = meta.story({ args: { ...of('Cinema Riverside'), tags: many } })
+export const WithManyTagsOnPhone = meta.story({ args: { ...of('Cinema Riverside'), tags: many }, globals: onPhone })
+
+/** While people choose several, pressing the row does only that. */
+export const ToChoose = meta.story({
+  args: { tick: { on: false, onTick: fn() }, menu: null },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Corner Shop' }))
+    await expect(args.tick!.onTick).toHaveBeenCalledOnce()
+    await expect(args.onOpen).not.toHaveBeenCalled()
+  },
+})
+export const Chosen = meta.story({ args: { tick: { on: true, onTick: fn() }, menu: null, tags: car } })
+export const ChosenOnPhone = meta.story({ args: { tick: { on: true, onTick: fn() }, tags: car }, globals: onPhone })
+
+/** The other side of a transfer that Moneta added itself: it is not a payment of its own. */
+export const CannotBeChosen = meta.story({
+  args: { transaction: payment(203), other: 'Shared Revolut Card', tick: { on: false }, menu: null },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('checkbox')).toBeDisabled()
+  },
 })

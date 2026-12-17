@@ -20,7 +20,7 @@ const LOANS = 'Swedbank: loans'
 
 const seeds: Seed[] = [
   { conditions: named('Corner Shop'), category: 'Groceries' },
-  { conditions: named('Fuel Stop'), category: 'Fuel' },
+  { conditions: named('Fuel Stop'), category: 'Fuel', tags: [2] },
   { conditions: named('Quick Net'), category: 'Internet' },
   { conditions: named('Harbour Energy', 'Blue Water'), category: 'Utilities' },
   { conditions: named('Streamly'), category: 'Subscriptions', on: false },
@@ -61,10 +61,13 @@ const debts: Rule[] = [
   { id: 15, conditions: [looksFor(['interest'], { place: 'description' })], debt: { to: 'reference' as const, part: 'interest' as const }, pack: LOANS },
 ].map((rule) => ({ on: true, payments: 0, ...rule }))
 
+/** It gives nothing but a tag, so the categories of these payments are none of its business. */
+const onlyTags: Rule = { id: 16, on: true, conditions: named('Sunny Days', 'Music School', 'Dolphin Pool'), tags: [3], payments: 0 }
+
 /** The family's own ones, and the ready-made ones after them. Their payments are counted by useFakeRules. */
 export const rules: Rule[] = seeds
   .map((seed, i): Rule => ({ on: true, ...seed, id: i + 1, category: category(seed.category), payments: 0 }))
-  .toSpliced(7, 0, ...transfers, debts[0])
+  .toSpliced(7, 0, ...transfers, debts[0], onlyTags)
   .concat(debts.slice(1))
 
 const ready = (key: string, name: string, words: string[]): PackRule => ({
