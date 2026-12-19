@@ -1,7 +1,13 @@
 import { ArrowLeftIcon, CircleCheckIcon, CircleDashedIcon, PencilIcon, SparklesIcon } from 'lucide-react'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useRuleActions, useRuleNames } from '@/api/rules'
+import { useSeriesActions, useSeriesDetails } from '@/api/series'
 
 import { AmountChart } from '@/components/AmountChart'
 import { Columns } from '@/components/Columns'
@@ -57,7 +63,47 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Recurring payment). M7 connects it to the API and gives it a place in router.tsx.
+/** The page of one recurring payment on the server: /recurring/$id. */
+export function SeriesRoute() {
+  const { id: text } = useParams({ strict: false })
+  const id = Number(text)
+  const navigate = useNavigate()
+  const ruleOf = useRuleNames()
+  const series = useSeriesDetails(id, ruleOf)
+  const categories = useCategoryList()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const actions = useSeriesActions()
+  const ruleActions = useRuleActions()
+  const queries = [series, categories, accounts, people]
+  // One that was just deleted answers 404 while the page leaves: what is on screen stays.
+  const failed = queries.find((q) => q.error && !q.data)?.error
+  return (
+    <SeriesPage
+      data={
+        series.data && categories.data && accounts.data && people.data
+          ? { ...series.data, categories: categories.data.categories, accounts: accounts.data, people: people.data }
+          : undefined
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onBack={() => void navigate({ to: '/recurring' })}
+      onSave={(fields) => actions.save(id, fields)}
+      onEnded={(ended) => actions.setEnded(id, ended)}
+      onDelete={() => actions.remove(id)}
+      onAnswer={(answer) => actions.answer(series.data!.series, answer)}
+      onSkip={() => actions.skip(id)}
+      onOpenPayment={({ date }) => void navigate({ to: '/transactions', search: { month: date.slice(0, 7), series: id } as never })}
+      onOpenPayments={() => void navigate({ to: '/transactions', search: { month: 'all', series: id } as never })}
+      onMakeRule={() => void navigate({ to: '/rules/new', search: { series: id } as never })}
+      onChangeRule={({ id: rule }) => void navigate({ to: '/rules/$id', params: { id: String(rule) } })}
+      onToggleRule={ruleActions.toggle}
+      onDeleteRule={ruleActions.remove}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Recurring payment); SeriesRoute connects it to the API.
 export function SeriesPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

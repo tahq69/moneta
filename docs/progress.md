@@ -212,12 +212,17 @@ and later install v0.0.2 over it without losing anything.
 - [x] Screens in Storybook on invented data: Pages/Recurring (the month with its calendar, changes, suggestions, the
   first time), Pages/Recurring payment (amounts, payments, rules); "Recurring payment" in Pages/Transactions and
   "Mark as recurring" in Pages/Rule
-- [ ] Migration, queries and service: series, skipped days, dismissed suggestions, the series of a payment with its source
-- [ ] What is due in a month, changes and suggestions as pure functions, tests first (§7.6, §10.6).
-  `web/.storybook/useFakeSeries.ts` is a simple version of them (`patternOf`, `look`, `dueOf`)
-- [ ] Series rules as a dimension of their own in the rules engine, with the same preview
-- [ ] API: the shapes the screens expect are in `web/src/lib/recurring.ts`
-- [ ] Connect the screens, e2e
+- [x] Migration (`00008_recurring.sql`), queries and service (`internal/service/series.go`): series, skipped days,
+  dismissed suggestions, the series of a payment with its source (`series_id`, `series_source`, `series_rule_id`)
+- [x] What is due in a month, changes and suggestions as pure functions, tests first (§7.6, §10.6):
+  `internal/recurring`. `web/.storybook/useFakeSeries.ts` stays: Dashboard and Forecast stories still use it until M8
+- [x] Series rules as a dimension of their own: a payment has a category and a series at the same time, so the link is
+  not part of `state` but of `link` (`linkChange`, `applyLinks`) and goes through `finish` and its undo; the same
+  preview and save as the other rules (`makePlan` → `seriesGroup`)
+- [x] API: `internal/api/series.go`, `/api/series*`, `/api/transactions/{id}/series`, `series` filter of the payments
+- [x] Connect the screens (`/recurring`, `/recurring/$id`, the series actions of Transactions, rules that join
+  payments), tests (`internal/server/series_test.go`, with isolation), e2e (`web/e2e/recurring.spec.ts`)
+- [ ] Look at the real app at desktop and phone width, light and dark
 
 ### M8 Dashboard and forecast (spec §11)
 

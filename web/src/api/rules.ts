@@ -33,7 +33,7 @@ type Schemas = components['schemas']
 export const RULES = ['rules'] as const
 const PACKS = ['rule-packs'] as const
 /** Balances do not change with categories, but accounts list nothing about rules either: these are all that do. */
-const CHANGED = [RULES, PACKS, TRANSACTIONS, CATEGORIES, DEBTS] as const
+const CHANGED = [RULES, PACKS, TRANSACTIONS, CATEGORIES, DEBTS, ['series']] as const
 
 /** Only the fields of its kind, with what the pages expect when one is missing. */
 export function toCondition({ kind, place, fit, words, direction, account, amount, to }: Schemas['Condition']): Condition {
@@ -57,13 +57,14 @@ const targetOf = (transfer?: Schemas['TransferTo']): TransferTarget | undefined 
 /** The API leaves the debt out when the contract number in the payment tells which one it is. */
 const debtResultOf = (debt?: Schemas['DebtTo']): DebtResult | undefined => debt && { to: debt.debt ?? 'reference', part: debt.part }
 
-const ruleFromApi = ({ category, conditions, name, last, pack, transfer, debt, ...rule }: Schemas['Rule']): Rule => ({
+export const ruleFromApi = ({ category, conditions, name, last, pack, transfer, debt, series, ...rule }: Schemas['Rule']): Rule => ({
   ...rule,
   name: name || undefined,
   conditions: conditions.map(toCondition),
   category: category || undefined,
   transfer: targetOf(transfer),
   debt: debtResultOf(debt),
+  series: series?.id,
   last: last || undefined,
   pack: pack || undefined,
 })
@@ -140,9 +141,10 @@ const wordingOf = (t: ReturnType<typeof useTranslation>['t'], language: string, 
   debtOf: (id: number) => debts.find((d) => d.id === id)?.name ?? '',
 })
 
-/** A rule makes transfers, pays a debt or gives a category; recurring payments come with their milestone. */
-const toFields = ({ name, conditions, category, transfer, debt }: RuleDraft) => {
+/** A rule joins payments to a recurring payment, makes transfers, pays a debt or gives a category; tags come with M11. */
+const toFields = ({ name, conditions, category, transfer, debt, series, seriesName }: RuleDraft) => {
   const base = { name, conditions: toApi(conditions) }
+  if (series !== undefined) return { ...base, series: series === 'new' ? { name: seriesName } : { id: series } }
   if (debt) return { ...base, debt: { debt: debt.to === 'reference' ? undefined : debt.to, part: debt.part } }
   if (transfer !== undefined) return { ...base, transfer: { account: transfer === 'outside' ? undefined : transfer } }
   return { ...base, category }
@@ -168,11 +170,12 @@ export function useRuleActions() {
      * @param old the rule that is changed. @param payment the one it is made from: always looked at.
      */
     async preview(draft: RuleDraft, nameOf: (id: number) => string, old?: Rule, payment?: Transaction): Promise<Preview> {
-      const { checked, matches } = await unwrap(
+      const { checked, matches, pattern } = await unwrap(
         api.POST('/api/rules/preview', { body: { ...toFields(draft), rule: old?.id, payment: payment?.id } }),
       )
       return {
         checked,
+        pattern,
         matches: matches.map(
           ({ transaction, group, rule, side, sideKind, debt }): Match => ({
             transaction: transactionFromApi(transaction, nameOf),
@@ -214,8 +217,8 @@ export function useRuleActions() {
       return changes.flatMap(({ rule, transactions }) => {
         const own = rules.find((r) => r.id === rule)
         if (!own) return []
-        const { id, category, transfer, debt } = own
-        return [{ id, name: nameOf(id), category, transfer, debt, payments: transactions.map((x) => transactionFromApi(x, nameOf)) }]
+        const { id, category, transfer, debt, series } = own
+        return [{ id, name: nameOf(id), category, transfer, debt, series, payments: transactions.map((x) => transactionFromApi(x, nameOf)) }]
       })
     },
     applyAll: () => done(unwrap(api.POST('/api/rules/apply'))),

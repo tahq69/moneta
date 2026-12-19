@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
 import { useCategoryList } from '@/api/categories'
 import { useDebtActions, useDebts } from '@/api/debts'
+import { useSeriesActions, useSeriesOverview } from '@/api/series'
 import { useRuleActions, useRuleNames } from '@/api/rules'
 import { useTransactionActions, useTransactions } from '@/api/transactions'
 import { CategoryPicker } from '@/components/CategoryPicker'
@@ -170,7 +171,9 @@ export function Transactions() {
   const rules = useRuleActions()
   const debts = useDebts()
   const debtActions = useDebtActions()
-  const queries = [list, categories, accounts, people, debts]
+  const recurring = useSeriesOverview()
+  const seriesActions = useSeriesActions()
+  const queries = [list, categories, accounts, people, debts, recurring]
   const failed = queries.find((q) => q.error)?.error
   return (
     <TransactionsPage
@@ -180,13 +183,15 @@ export function Transactions() {
         categories.data &&
         accounts.data &&
         people.data &&
-        debts.data && {
+        debts.data &&
+        recurring.data && {
           ...list.list,
           ...categories.data,
           rule: ruleOf(filters.rule),
           accounts: accounts.data,
           people: people.data,
           debts: debts.data.debts,
+          series: recurring.data.series,
         }
       }
       error={failed?.message}
@@ -207,6 +212,10 @@ export function Transactions() {
       onWithdrawal={actions.withdrawal}
       onDebt={({ id }, link) => debtActions.markPayment(id, link)}
       onNotDebt={({ id }) => debtActions.unmarkPayment(id)}
+      onGuessSeries={seriesActions.guess}
+      onSeries={seriesActions.mark}
+      onNotSeries={seriesActions.unmark}
+      onOpenSeries={(id) => void navigate({ to: '/recurring/$id', params: { id: String(id) } })}
       onOpenDebt={(debt) =>
         void (debt === undefined ? navigate({ to: '/debts' }) : navigate({ to: '/debts/$id', params: { id: String(debt) } }))
       }

@@ -173,6 +173,33 @@ type Rule struct {
 	DebtID          sql.NullInt64
 	DebtByReference bool
 	DebtPart        sql.NullString
+	SeriesID        sql.NullInt64
+}
+
+type Series struct {
+	ID          int64
+	HouseholdID int64
+	Name        string
+	Kind        string
+	Every       string
+	NextOn      string
+	Amount      int64
+	Varies      bool
+	AccountID   sql.NullInt64
+	Payday      bool
+	EndedOn     sql.NullString
+	AnsweredOn  sql.NullString
+	CreatedAt   string
+}
+
+type SeriesDismissed struct {
+	HouseholdID int64
+	Key         string
+}
+
+type SeriesSkipped struct {
+	SeriesID int64
+	Day      string
 }
 
 type Session struct {
@@ -208,6 +235,9 @@ type Transaction struct {
 	NotTransfer        bool
 	DebtID             sql.NullInt64
 	DebtInterest       int64
+	SeriesID           sql.NullInt64
+	SeriesSource       sql.NullString
+	SeriesRuleID       sql.NullInt64
 }
 
 type Transfer struct {

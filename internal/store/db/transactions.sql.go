@@ -147,7 +147,7 @@ func (q *Queries) GetCountOfTransaction(ctx context.Context, arg GetCountOfTrans
 }
 
 const getTransaction = `-- name: GetTransaction :one
-SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note, classified_by_rule_id, transfer_id, mirror, not_transfer, debt_id, debt_interest FROM transactions WHERE id = ? AND household_id = ?
+SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note, classified_by_rule_id, transfer_id, mirror, not_transfer, debt_id, debt_interest, series_id, series_source, series_rule_id FROM transactions WHERE id = ? AND household_id = ?
 `
 
 type GetTransactionParams struct {
@@ -185,6 +185,9 @@ func (q *Queries) GetTransaction(ctx context.Context, arg GetTransactionParams) 
 		&i.NotTransfer,
 		&i.DebtID,
 		&i.DebtInterest,
+		&i.SeriesID,
+		&i.SeriesSource,
+		&i.SeriesRuleID,
 	)
 	return i, err
 }
@@ -266,7 +269,7 @@ const listTransactionsBetween = `-- name: ListTransactionsBetween :many
 SELECT t.id, t.account_id, t.batch_id, t.booked_on, t.occurred_at, t.amount, t.fee,
        t.counterparty, t.description, t.reference, t.raw, t.category_id, t.source, t.note,
        t.locked, t.classified_by_rule_id, t.classified_at, t.transfer_id, t.mirror, t.not_transfer,
-       t.debt_id, t.debt_interest,
+       t.debt_id, t.debt_interest, t.series_id, t.series_source, t.series_rule_id,
        CAST(coalesce(b.file_name, '') AS TEXT) AS file_name,
        tr.from_account_id AS transfer_from, tr.to_account_id AS transfer_to,
        CAST(coalesce((SELECT o.id FROM transactions o
@@ -315,6 +318,9 @@ type ListTransactionsBetweenRow struct {
 	NotTransfer        bool
 	DebtID             sql.NullInt64
 	DebtInterest       int64
+	SeriesID           sql.NullInt64
+	SeriesSource       sql.NullString
+	SeriesRuleID       sql.NullInt64
 	FileName           string
 	TransferFrom       sql.NullInt64
 	TransferTo         sql.NullInt64
@@ -363,6 +369,9 @@ func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransacti
 			&i.NotTransfer,
 			&i.DebtID,
 			&i.DebtInterest,
+			&i.SeriesID,
+			&i.SeriesSource,
+			&i.SeriesRuleID,
 			&i.FileName,
 			&i.TransferFrom,
 			&i.TransferTo,

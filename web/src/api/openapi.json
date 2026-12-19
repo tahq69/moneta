@@ -1,6 +1,34 @@
 {
   "components": {
     "schemas": {
+      "Accept-series-suggestionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Accept-series-suggestionRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Missing: the name in the statements",
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "Account": {
         "additionalProperties": false,
         "properties": {
@@ -223,6 +251,33 @@
           "out",
           "in",
           "one"
+        ],
+        "type": "object"
+      },
+      "Answer-series-changeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Answer-series-changeRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "answer": {
+            "enum": [
+              "accept",
+              "once",
+              "ended",
+              "goesOn"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
         ],
         "type": "object"
       },
@@ -845,6 +900,25 @@
         "required": [
           "date",
           "difference"
+        ],
+        "type": "object"
+      },
+      "Dated": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Cents without a sign",
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "amount"
         ],
         "type": "object"
       },
@@ -1565,6 +1639,29 @@
         ],
         "type": "object"
       },
+      "Dismiss-series-suggestionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Dismiss-series-suggestionRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "DoneBody": {
         "additionalProperties": false,
         "properties": {
@@ -1795,6 +1892,37 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "Guess-seriesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Guess-seriesRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "conditions": {
+            "description": "What finds the others like it",
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "payment": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "payment",
+          "conditions"
         ],
         "type": "object"
       },
@@ -2236,6 +2364,83 @@
         },
         "type": "object"
       },
+      "NewSeries": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/NewSeries.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "Cents without a sign; about the usual one when it varies",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "every": {
+            "enum": [
+              "week",
+              "twoWeeks",
+              "month",
+              "twoMonths",
+              "quarter",
+              "halfYear",
+              "year"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "description": "Money out, money in, or only moved to another own account: then it is in no sum",
+            "enum": [
+              "out",
+              "in",
+              "move"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "next": {
+            "description": "The day of one that is due; all others follow from it",
+            "format": "date",
+            "type": "string"
+          },
+          "payday": {
+            "description": "Income only: the month begins with it. Only one has it",
+            "type": "boolean"
+          },
+          "varies": {
+            "description": "It is another amount each time, such as for electricity",
+            "type": "boolean"
+          },
+          "words": {
+            "description": "How it is called in statements: a rule finds its payments by this",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "every",
+          "next",
+          "amount",
+          "varies"
+        ],
+        "type": "object"
+      },
       "OnceFields": {
         "additionalProperties": false,
         "properties": {
@@ -2410,6 +2615,41 @@
         ],
         "type": "object"
       },
+      "Pattern": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "every": {
+            "enum": [
+              "week",
+              "twoWeeks",
+              "month",
+              "twoMonths",
+              "quarter",
+              "halfYear",
+              "year"
+            ],
+            "type": "string"
+          },
+          "next": {
+            "format": "date",
+            "type": "string"
+          },
+          "varies": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "every",
+          "next",
+          "amount",
+          "varies"
+        ],
+        "type": "object"
+      },
       "Person": {
         "additionalProperties": false,
         "properties": {
@@ -2571,6 +2811,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "series": {
+            "$ref": "#/components/schemas/SeriesTo",
+            "description": "The payments that fit are payments of this recurring payment; they keep their category"
+          },
           "transfer": {
             "$ref": "#/components/schemas/TransferTo",
             "description": "The payments that fit are transfers to this account, instead of getting a category"
@@ -2603,6 +2847,10 @@
               "$ref": "#/components/schemas/Match"
             },
             "type": "array"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/Pattern",
+            "description": "A rule about recurring payments: how often its payments seem to come; missing: too few to tell"
           }
         },
         "required": [
@@ -2870,6 +3118,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "series": {
+            "$ref": "#/components/schemas/SeriesTo",
+            "description": "The payments that fit are payments of this recurring payment; they keep their category"
+          },
           "transfer": {
             "$ref": "#/components/schemas/TransferTo",
             "description": "The payments that fit are transfers to this account, instead of getting a category"
@@ -2984,6 +3236,10 @@
             "description": "Only a name that was typed",
             "maxLength": 80,
             "type": "string"
+          },
+          "series": {
+            "$ref": "#/components/schemas/SeriesTo",
+            "description": "The payments that fit are payments of this recurring payment; they keep their category"
           },
           "transfer": {
             "$ref": "#/components/schemas/TransferTo",
@@ -3271,6 +3527,496 @@
         ],
         "type": "object"
       },
+      "Series": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "Cents without a sign; about the usual one when it varies",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "category": {
+            "description": "Of its last payment",
+            "format": "int64",
+            "type": "integer"
+          },
+          "change": {
+            "$ref": "#/components/schemas/SeriesChange"
+          },
+          "ended": {
+            "description": "The day it ended; its payments stay",
+            "format": "date",
+            "type": "string"
+          },
+          "every": {
+            "enum": [
+              "week",
+              "twoWeeks",
+              "month",
+              "twoMonths",
+              "quarter",
+              "halfYear",
+              "year"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "Money out, money in, or only moved to another own account: then it is in no sum",
+            "enum": [
+              "out",
+              "in",
+              "move"
+            ],
+            "type": "string"
+          },
+          "last": {
+            "$ref": "#/components/schemas/Dated",
+            "description": "Its last payment; missing: none came yet"
+          },
+          "missing": {
+            "description": "A payment that should be here by now: the day it was due",
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "next": {
+            "description": "The day of one that is due; all others follow from it",
+            "format": "date",
+            "type": "string"
+          },
+          "payday": {
+            "description": "Income only: the month begins with it. Only one has it",
+            "type": "boolean"
+          },
+          "since": {
+            "description": "The day of its first payment",
+            "format": "date",
+            "type": "string"
+          },
+          "varies": {
+            "description": "It is another amount each time, such as for electricity",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "every",
+          "next",
+          "amount",
+          "varies"
+        ],
+        "type": "object"
+      },
+      "SeriesChange": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "price: what was expected",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "price",
+              "stopped"
+            ],
+            "type": "string"
+          },
+          "last": {
+            "description": "stopped: the day of its last payment",
+            "format": "date",
+            "type": "string"
+          },
+          "on": {
+            "description": "price: the day of the first payment with the other price",
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "description": "price: what the last payment was",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "SeriesDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/SeriesDetails.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "payments": {
+            "description": "The newest first",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array"
+          },
+          "series": {
+            "$ref": "#/components/schemas/Series"
+          },
+          "today": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "series",
+          "payments",
+          "rules"
+        ],
+        "type": "object"
+      },
+      "SeriesDue": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "The amount is another one each time",
+            "type": "boolean"
+          },
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "What is expected, without a sign",
+            "format": "int64",
+            "type": "integer"
+          },
+          "category": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "debt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "out",
+              "in",
+              "move"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/Dated"
+          },
+          "payday": {
+            "type": "boolean"
+          },
+          "series": {
+            "description": "One of these two",
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "description": "late: it should be here by now. skipped: people said that it does not come this time",
+            "enum": [
+              "paid",
+              "due",
+              "late",
+              "skipped"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "date",
+          "amount",
+          "about",
+          "state"
+        ],
+        "type": "object"
+      },
+      "SeriesFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/SeriesFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "Cents without a sign; about the usual one when it varies",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "every": {
+            "enum": [
+              "week",
+              "twoWeeks",
+              "month",
+              "twoMonths",
+              "quarter",
+              "halfYear",
+              "year"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "description": "Money out, money in, or only moved to another own account: then it is in no sum",
+            "enum": [
+              "out",
+              "in",
+              "move"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "next": {
+            "description": "The day of one that is due; all others follow from it",
+            "format": "date",
+            "type": "string"
+          },
+          "payday": {
+            "description": "Income only: the month begins with it. Only one has it",
+            "type": "boolean"
+          },
+          "varies": {
+            "description": "It is another amount each time, such as for electricity",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "every",
+          "next",
+          "amount",
+          "varies"
+        ],
+        "type": "object"
+      },
+      "SeriesGuess": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/SeriesGuess.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/Pattern",
+            "description": "Missing: there are too few of them to tell"
+          },
+          "payments": {
+            "description": "Others like it, and itself, the oldest first",
+            "items": {
+              "$ref": "#/components/schemas/Dated"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "payments"
+        ],
+        "type": "object"
+      },
+      "SeriesOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/SeriesOverview.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "dues": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesDue"
+            },
+            "type": "array"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          },
+          "months": {
+            "description": "All the months that can be shown",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "series": {
+            "description": "All of them, also those that are not due in this month",
+            "items": {
+              "$ref": "#/components/schemas/Series"
+            },
+            "type": "array"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesSuggestion"
+            },
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "month",
+          "months",
+          "dues",
+          "series",
+          "suggestions"
+        ],
+        "type": "object"
+      },
+      "SeriesSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "category": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "every": {
+            "enum": [
+              "week",
+              "twoWeeks",
+              "month",
+              "twoMonths",
+              "quarter",
+              "halfYear",
+              "year"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "out",
+              "in",
+              "move"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "next": {
+            "format": "date",
+            "type": "string"
+          },
+          "payments": {
+            "description": "The oldest first",
+            "items": {
+              "$ref": "#/components/schemas/Dated"
+            },
+            "type": "array"
+          },
+          "varies": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "account",
+          "payments",
+          "every",
+          "next",
+          "amount",
+          "varies"
+        ],
+        "type": "object"
+      },
+      "SeriesTo": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Missing: a new one, made with the pattern its payments show",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The name of a new one",
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SessionOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -3351,6 +4097,58 @@
         "required": [
           "on"
         ],
+        "type": "object"
+      },
+      "Set-series-endedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Set-series-endedRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ended"
+        ],
+        "type": "object"
+      },
+      "Set-series-paymentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Set-series-paymentRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "conditions": {
+            "description": "A rule: payments that fit join now, and later ones too",
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "new": {
+            "$ref": "#/components/schemas/SeriesFields"
+          },
+          "series": {
+            "description": "The recurring payment; missing: make a new one of new",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "Set-transfer-countedRequest": {
@@ -3751,6 +4549,24 @@
           },
           "rule": {
             "description": "The rule that chose it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "series": {
+            "description": "The recurring payment it is one of; that says nothing about its category",
+            "format": "int64",
+            "type": "integer"
+          },
+          "seriesBy": {
+            "description": "Who joined it to its recurring payment",
+            "enum": [
+              "manual",
+              "rule"
+            ],
+            "type": "string"
+          },
+          "seriesRule": {
+            "description": "The rule that joined it",
             "format": "int64",
             "type": "integer"
           },
@@ -6526,6 +7342,490 @@
         ]
       }
     },
+    "/api/series": {
+      "get": {
+        "operationId": "get-series-overview",
+        "parameters": [
+          {
+            "description": "Missing: this month",
+            "explode": false,
+            "in": "query",
+            "name": "month",
+            "schema": {
+              "description": "Missing: this month",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The recurring payments: what is due in a month, what changed, and what looks recurring",
+        "tags": [
+          "series"
+        ]
+      },
+      "post": {
+        "operationId": "create-series",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSeries"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a recurring payment; with words, a rule finds its payments",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/api/series/guess": {
+      "post": {
+        "operationId": "guess-series",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Guess-seriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesGuess"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What Moneta knows about a payment that people call recurring: the others like it, and how often they come",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/api/series/suggestions/accept": {
+      "post": {
+        "operationId": "accept-series-suggestion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Accept-series-suggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a suggestion a recurring payment, with a rule that finds its payments by the name in the statements",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/api/series/suggestions/dismiss": {
+      "post": {
+        "operationId": "dismiss-series-suggestion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dismiss-series-suggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say that a suggestion is no recurring payment: it is never suggested again",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/api/series/{id}": {
+      "delete": {
+        "operationId": "delete-series",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a recurring payment and its rules; its payments stay",
+        "tags": [
+          "series"
+        ]
+      },
+      "get": {
+        "operationId": "get-series",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesDetails"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "One recurring payment with its payments and rules",
+        "tags": [
+          "series"
+        ]
+      },
+      "put": {
+        "operationId": "update-series",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change what people said about a recurring payment",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/api/series/{id}/answer": {
+      "post": {
+        "operationId": "answer-series-change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Answer-series-changeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Answer the note about a change: expect the new amount, only this time, it ended, or it goes on",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/api/series/{id}/ended": {
+      "put": {
+        "operationId": "set-series-ended",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Set-series-endedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say that a recurring payment does not come any more, or after all does",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/api/series/{id}/skip": {
+      "post": {
+        "operationId": "skip-series",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say that the payment that should be here by now does not come this time",
+        "tags": [
+          "series"
+        ]
+      }
+    },
     "/api/session": {
       "delete": {
         "operationId": "log-out",
@@ -6780,6 +8080,17 @@
             "name": "debt",
             "schema": {
               "description": "Only payments of this debt",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only payments of this recurring payment",
+            "explode": false,
+            "in": "query",
+            "name": "series",
+            "schema": {
+              "description": "Only payments of this recurring payment",
               "format": "int64",
               "type": "integer"
             }
@@ -7060,6 +8371,98 @@
           }
         },
         "summary": "Let the rules decide again about a payment whose category was chosen by hand",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/transactions/{id}/series": {
+      "delete": {
+        "operationId": "remove-series-payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say that a payment is not one of a recurring payment; rules leave it alone then",
+        "tags": [
+          "transactions"
+        ]
+      },
+      "put": {
+        "operationId": "set-series-payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Set-series-paymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say by hand that a payment is one of a recurring payment, there or a new one; with conditions, the others they find join too",
         "tags": [
           "transactions"
         ]

@@ -54,11 +54,13 @@ internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everyt
 internal/service/    business logic: auth.go (first run, logins), people.go, accounts.go, imports.go, categories.go,
                      transactions.go (month summary, cash), rules.go (preview and save in one plan, undo, packs),
                      classify.go (what a payment is: state, apply, settle), transfers.go (marks, answers, savings,
-                     counts), debts.go (debts, plan, schedule), debtrules.go (which debt a rule gives)
+                     counts), debts.go (debts, plan, schedule), debtrules.go (which debt a rule gives),
+                     series.go (recurring payments: month, suggestions, links of payments, rules about them)
                      (forecast … to come)
 internal/rules/      the rules engine: conditions, Fits, Decide; pure functions, no database
 internal/transfers/  the matcher, withdrawals to wallets, counted cash, chains of savings; pure functions
 internal/debts/      the payoff plan, what is left, payments matched to a schedule, progress; pure functions
+internal/recurring/  what is due in a month, price changes, stopped payments, detection of suggestions; pure functions
 internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded

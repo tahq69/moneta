@@ -9,11 +9,16 @@ import {
   RepeatIcon,
   SparklesIcon,
 } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useDebts } from '@/api/debts'
+import { useSeriesActions, useSeriesOverview } from '@/api/series'
 import { Columns } from '@/components/Columns'
 import { DueCalendar } from '@/components/DueCalendar'
 import { FadingText } from '@/components/FadingText'
@@ -75,7 +80,46 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Recurring). M7 connects it to the API and to its place in router.tsx.
+/** The page of recurring payments on the server: /recurring. */
+export function RecurringRoute() {
+  const navigate = useNavigate()
+  const [month, setMonth] = useState<string>()
+  const overview = useSeriesOverview(month)
+  const actions = useSeriesActions()
+  const categories = useCategoryList()
+  const debts = useDebts()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const queries = [overview, categories, debts, accounts, people]
+  const failed = queries.find((q) => q.error && !q.data)?.error
+  return (
+    <RecurringPage
+      data={
+        overview.data && categories.data && debts.data && accounts.data && people.data
+          ? {
+              ...overview.data,
+              categories: categories.data.categories,
+              debts: debts.data.debts,
+              accounts: accounts.data,
+              people: people.data,
+            }
+          : undefined
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onMonth={setMonth}
+      onOpen={(id) => void navigate({ to: '/recurring/$id', params: { id: String(id) } })}
+      onOpenDebt={(id) => void navigate({ to: '/debts/$id', params: { id: String(id) } })}
+      onOpenImport={() => void navigate({ to: '/import' })}
+      onAdd={actions.add}
+      onAccept={actions.accept}
+      onDismiss={actions.dismiss}
+      onAnswer={actions.answer}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Recurring); RecurringRoute connects it to the API.
 export function RecurringPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

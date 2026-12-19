@@ -74,6 +74,13 @@ type RuleFields struct {
 	Category   int64       `json:"category,omitempty" doc:"What the payments that fit get; it, transfer or debt is needed"`
 	Transfer   *TransferTo `json:"transfer,omitempty" doc:"The payments that fit are transfers to this account, instead of getting a category"`
 	Debt       *DebtTo     `json:"debt,omitempty" doc:"The payments that fit pay this debt, instead of getting a category"`
+	Series     *SeriesTo   `json:"series,omitempty" doc:"The payments that fit are payments of this recurring payment; they keep their category"`
+}
+
+// SeriesTo is the recurring payment that payments belong to.
+type SeriesTo struct {
+	ID   int64  `json:"id,omitempty" doc:"Missing: a new one, made with the pattern its payments show"`
+	Name string `json:"name,omitempty" maxLength:"80" doc:"The name of a new one"`
 }
 
 func (f RuleFields) draft() service.RuleDraft {
@@ -83,6 +90,9 @@ func (f RuleFields) draft() service.RuleDraft {
 	}
 	if f.Debt != nil {
 		d.Debt = &service.DebtResult{ID: f.Debt.Debt, Part: f.Debt.Part}
+	}
+	if f.Series != nil {
+		d.Series = &service.SeriesResult{ID: f.Series.ID, Name: f.Series.Name}
 	}
 	return d
 }
@@ -105,6 +115,9 @@ func toRule(ctx context.Context, r service.Rule) Rule {
 		out.Transfer = toTransferTo(r.TransferTo)
 	}
 	out.Debt = toDebtTo(r)
+	if r.Action == "series" {
+		out.Series = &SeriesTo{ID: r.SeriesID.Int64}
+	}
 	for _, p := range packs.RulePacks() {
 		if p.ID == r.Pack.String {
 			out.Pack = p.Name(i18n.Language(ctx))
@@ -150,8 +163,9 @@ func toMatch(m service.Match) Match {
 
 type PreviewOutput struct {
 	Body struct {
-		Checked int     `json:"checked" doc:"How many of the newest payments were looked at"`
-		Matches []Match `json:"matches" nullable:"false"`
+		Checked int      `json:"checked" doc:"How many of the newest payments were looked at"`
+		Matches []Match  `json:"matches" nullable:"false"`
+		Pattern *Pattern `json:"pattern,omitempty" doc:"A rule about recurring payments: how often its payments seem to come; missing: too few to tell"`
 	}
 }
 
@@ -296,6 +310,7 @@ func registerRules(a huma.API, d Deps) {
 		}
 		out := &PreviewOutput{}
 		out.Body.Checked = p.Checked
+		out.Body.Pattern = toPattern(p.Pattern)
 		out.Body.Matches = make([]Match, len(p.Matches))
 		for i, m := range p.Matches {
 			out.Body.Matches[i] = toMatch(m)

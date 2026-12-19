@@ -10,7 +10,7 @@ ORDER BY month;
 SELECT t.id, t.account_id, t.batch_id, t.booked_on, t.occurred_at, t.amount, t.fee,
        t.counterparty, t.description, t.reference, t.raw, t.category_id, t.source, t.note,
        t.locked, t.classified_by_rule_id, t.classified_at, t.transfer_id, t.mirror, t.not_transfer,
-       t.debt_id, t.debt_interest,
+       t.debt_id, t.debt_interest, t.series_id, t.series_source, t.series_rule_id,
        CAST(coalesce(b.file_name, '') AS TEXT) AS file_name,
        tr.from_account_id AS transfer_from, tr.to_account_id AS transfer_to,
        CAST(coalesce((SELECT o.id FROM transactions o

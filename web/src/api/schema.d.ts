@@ -720,6 +720,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The recurring payments: what is due in a month, what changed, and what looks recurring */
+        get: operations["get-series-overview"];
+        put?: never;
+        /** Make a recurring payment; with words, a rule finds its payments */
+        post: operations["create-series"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/guess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What Moneta knows about a payment that people call recurring: the others like it, and how often they come */
+        post: operations["guess-series"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/suggestions/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a suggestion a recurring payment, with a rule that finds its payments by the name in the statements */
+        post: operations["accept-series-suggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/suggestions/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that a suggestion is no recurring payment: it is never suggested again */
+        post: operations["dismiss-series-suggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One recurring payment with its payments and rules */
+        get: operations["get-series"];
+        /** Change what people said about a recurring payment */
+        put: operations["update-series"];
+        post?: never;
+        /** Delete a recurring payment and its rules; its payments stay */
+        delete: operations["delete-series"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer the note about a change: expect the new amount, only this time, it ended, or it goes on */
+        post: operations["answer-series-change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{id}/ended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say that a recurring payment does not come any more, or after all does */
+        put: operations["set-series-ended"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that the payment that should be here by now does not come this time */
+        post: operations["skip-series"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -858,6 +997,24 @@ export interface paths {
         /** Let the rules decide again about a payment whose category was chosen by hand */
         post: operations["release-transaction"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{id}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say by hand that a payment is one of a recurring payment, there or a new one; with conditions, the others they find join too */
+        put: operations["set-series-payment"];
+        post?: never;
+        /** Say that a payment is not one of a recurring payment; rules leave it alone then */
+        delete: operations["remove-series-payment"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1038,6 +1195,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        "Accept-series-suggestionRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Accept-series-suggestionRequest.json
+             */
+            readonly $schema?: string;
+            key: string;
+            /** @description Missing: the name in the statements */
+            name?: string;
+        };
         Account: {
             /**
              * Format: uri
@@ -1150,6 +1318,16 @@ export interface components {
              * @description The transfer that took the money out
              */
             out: number;
+        };
+        "Answer-series-changeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Answer-series-changeRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            answer: "accept" | "once" | "ended" | "goesOn";
         };
         "Answer-transfer-checkRequest": {
             /**
@@ -1447,6 +1625,15 @@ export interface components {
              * @description Cents Moneta did not know of; negative: money was missing
              */
             difference: number;
+        };
+        Dated: {
+            /**
+             * Format: int64
+             * @description Cents without a sign
+             */
+            amount: number;
+            /** Format: date */
+            date: string;
         };
         Debt: {
             /** Format: date */
@@ -1786,6 +1973,15 @@ export interface components {
             /** @description Contract numbers in payments that no debt has */
             unknown: components["schemas"]["UnknownLoan"][];
         };
+        "Dismiss-series-suggestionRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Dismiss-series-suggestionRequest.json
+             */
+            readonly $schema?: string;
+            key: string;
+        };
         DoneBody: {
             /**
              * Format: uri
@@ -1899,6 +2095,18 @@ export interface components {
              */
             readonly $schema?: string;
             name: string;
+        };
+        "Guess-seriesRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Guess-seriesRequest.json
+             */
+            readonly $schema?: string;
+            /** @description What finds the others like it */
+            conditions: components["schemas"]["Condition"][];
+            /** Format: int64 */
+            payment: number;
         };
         HealthOutputBody: {
             /**
@@ -2111,6 +2319,40 @@ export interface components {
             lv?: string;
             ru?: string;
         };
+        NewSeries: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/NewSeries.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            account?: number;
+            /**
+             * Format: int64
+             * @description Cents without a sign; about the usual one when it varies
+             */
+            amount: number;
+            /** @enum {string} */
+            every: "week" | "twoWeeks" | "month" | "twoMonths" | "quarter" | "halfYear" | "year";
+            /**
+             * @description Money out, money in, or only moved to another own account: then it is in no sum
+             * @enum {string}
+             */
+            kind: "out" | "in" | "move";
+            name: string;
+            /**
+             * Format: date
+             * @description The day of one that is due; all others follow from it
+             */
+            next: string;
+            /** @description Income only: the month begins with it. Only one has it */
+            payday?: boolean;
+            /** @description It is another amount each time, such as for electricity */
+            varies: boolean;
+            /** @description How it is called in statements: a rule finds its payments by this */
+            words?: string;
+        };
         OnceFields: {
             /**
              * Format: int64
@@ -2183,6 +2425,15 @@ export interface components {
             debts?: boolean;
             /** @description The categories inside it */
             inside?: components["schemas"]["Part"][];
+        };
+        Pattern: {
+            /** Format: int64 */
+            amount: number;
+            /** @enum {string} */
+            every: "week" | "twoWeeks" | "month" | "twoMonths" | "quarter" | "halfYear" | "year";
+            /** Format: date */
+            next: string;
+            varies: boolean;
         };
         Person: {
             /**
@@ -2261,6 +2512,8 @@ export interface components {
              * @description The rule that is changed; missing for a new one
              */
             rule?: number;
+            /** @description The payments that fit are payments of this recurring payment; they keep their category */
+            series?: components["schemas"]["SeriesTo"];
             /** @description The payments that fit are transfers to this account, instead of getting a category */
             transfer?: components["schemas"]["TransferTo"];
         };
@@ -2277,6 +2530,8 @@ export interface components {
              */
             checked: number;
             matches: components["schemas"]["Match"][];
+            /** @description A rule about recurring payments: how often its payments seem to come; missing: too few to tell */
+            pattern?: components["schemas"]["Pattern"];
         };
         RawCell: {
             name: string;
@@ -2410,6 +2665,8 @@ export interface components {
              * @description How many payments it sorted
              */
             payments: number;
+            /** @description The payments that fit are payments of this recurring payment; they keep their category */
+            series?: components["schemas"]["SeriesTo"];
             /** @description The payments that fit are transfers to this account, instead of getting a category */
             transfer?: components["schemas"]["TransferTo"];
         };
@@ -2453,6 +2710,8 @@ export interface components {
             manual?: boolean;
             /** @description Only a name that was typed */
             name?: string;
+            /** @description The payments that fit are payments of this recurring payment; they keep their category */
+            series?: components["schemas"]["SeriesTo"];
             /** @description The payments that fit are transfers to this account, instead of getting a category */
             transfer?: components["schemas"]["TransferTo"];
         };
@@ -2571,6 +2830,217 @@ export interface components {
              */
             rate: number;
         };
+        Series: {
+            /** Format: int64 */
+            account?: number;
+            /**
+             * Format: int64
+             * @description Cents without a sign; about the usual one when it varies
+             */
+            amount: number;
+            /**
+             * Format: int64
+             * @description Of its last payment
+             */
+            category?: number;
+            change?: components["schemas"]["SeriesChange"];
+            /**
+             * Format: date
+             * @description The day it ended; its payments stay
+             */
+            ended?: string;
+            /** @enum {string} */
+            every: "week" | "twoWeeks" | "month" | "twoMonths" | "quarter" | "halfYear" | "year";
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description Money out, money in, or only moved to another own account: then it is in no sum
+             * @enum {string}
+             */
+            kind: "out" | "in" | "move";
+            /** @description Its last payment; missing: none came yet */
+            last?: components["schemas"]["Dated"];
+            /**
+             * Format: date
+             * @description A payment that should be here by now: the day it was due
+             */
+            missing?: string;
+            name: string;
+            /**
+             * Format: date
+             * @description The day of one that is due; all others follow from it
+             */
+            next: string;
+            /** @description Income only: the month begins with it. Only one has it */
+            payday?: boolean;
+            /**
+             * Format: date
+             * @description The day of its first payment
+             */
+            since?: string;
+            /** @description It is another amount each time, such as for electricity */
+            varies: boolean;
+        };
+        SeriesChange: {
+            /**
+             * Format: int64
+             * @description price: what was expected
+             */
+            from?: number;
+            /** @enum {string} */
+            kind: "price" | "stopped";
+            /**
+             * Format: date
+             * @description stopped: the day of its last payment
+             */
+            last?: string;
+            /**
+             * Format: date
+             * @description price: the day of the first payment with the other price
+             */
+            on?: string;
+            /**
+             * Format: int64
+             * @description price: what the last payment was
+             */
+            to?: number;
+        };
+        SeriesDetails: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SeriesDetails.json
+             */
+            readonly $schema?: string;
+            /** @description The newest first */
+            payments: components["schemas"]["Transaction"][];
+            rules: components["schemas"]["Rule"][];
+            series: components["schemas"]["Series"];
+            /** Format: date */
+            today: string;
+        };
+        SeriesDue: {
+            /** @description The amount is another one each time */
+            about: boolean;
+            /** Format: int64 */
+            account?: number;
+            /**
+             * Format: int64
+             * @description What is expected, without a sign
+             */
+            amount: number;
+            /** Format: int64 */
+            category?: number;
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            debt?: number;
+            key: string;
+            /** @enum {string} */
+            kind: "out" | "in" | "move";
+            name: string;
+            paid?: components["schemas"]["Dated"];
+            payday?: boolean;
+            /**
+             * Format: int64
+             * @description One of these two
+             */
+            series?: number;
+            /**
+             * @description late: it should be here by now. skipped: people said that it does not come this time
+             * @enum {string}
+             */
+            state: "paid" | "due" | "late" | "skipped";
+        };
+        SeriesFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SeriesFields.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            account?: number;
+            /**
+             * Format: int64
+             * @description Cents without a sign; about the usual one when it varies
+             */
+            amount: number;
+            /** @enum {string} */
+            every: "week" | "twoWeeks" | "month" | "twoMonths" | "quarter" | "halfYear" | "year";
+            /**
+             * @description Money out, money in, or only moved to another own account: then it is in no sum
+             * @enum {string}
+             */
+            kind: "out" | "in" | "move";
+            name: string;
+            /**
+             * Format: date
+             * @description The day of one that is due; all others follow from it
+             */
+            next: string;
+            /** @description Income only: the month begins with it. Only one has it */
+            payday?: boolean;
+            /** @description It is another amount each time, such as for electricity */
+            varies: boolean;
+        };
+        SeriesGuess: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SeriesGuess.json
+             */
+            readonly $schema?: string;
+            /** @description Missing: there are too few of them to tell */
+            pattern?: components["schemas"]["Pattern"];
+            /** @description Others like it, and itself, the oldest first */
+            payments: components["schemas"]["Dated"][];
+        };
+        SeriesOverview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SeriesOverview.json
+             */
+            readonly $schema?: string;
+            dues: components["schemas"]["SeriesDue"][];
+            month: string;
+            /** @description All the months that can be shown */
+            months: string[];
+            /** @description All of them, also those that are not due in this month */
+            series: components["schemas"]["Series"][];
+            suggestions: components["schemas"]["SeriesSuggestion"][];
+            /** Format: date */
+            today: string;
+        };
+        SeriesSuggestion: {
+            /** Format: int64 */
+            account: number;
+            /** Format: int64 */
+            amount: number;
+            /** Format: int64 */
+            category?: number;
+            /** @enum {string} */
+            every: "week" | "twoWeeks" | "month" | "twoMonths" | "quarter" | "halfYear" | "year";
+            key: string;
+            /** @enum {string} */
+            kind: "out" | "in" | "move";
+            name: string;
+            /** Format: date */
+            next: string;
+            /** @description The oldest first */
+            payments: components["schemas"]["Dated"][];
+            varies: boolean;
+        };
+        SeriesTo: {
+            /**
+             * Format: int64
+             * @description Missing: a new one, made with the pattern its payments show
+             */
+            id?: number;
+            /** @description The name of a new one */
+            name?: string;
+        };
         SessionOutputBody: {
             /**
              * Format: uri
@@ -2607,6 +3077,31 @@ export interface components {
              */
             readonly $schema?: string;
             on: boolean;
+        };
+        "Set-series-endedRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-series-endedRequest.json
+             */
+            readonly $schema?: string;
+            ended: boolean;
+        };
+        "Set-series-paymentRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-series-paymentRequest.json
+             */
+            readonly $schema?: string;
+            /** @description A rule: payments that fit join now, and later ones too */
+            conditions?: components["schemas"]["Condition"][];
+            new?: components["schemas"]["SeriesFields"];
+            /**
+             * Format: int64
+             * @description The recurring payment; missing: make a new one of new
+             */
+            series?: number;
         };
         "Set-transfer-countedRequest": {
             /**
@@ -2778,6 +3273,21 @@ export interface components {
              * @description The rule that chose it
              */
             rule?: number;
+            /**
+             * Format: int64
+             * @description The recurring payment it is one of; that says nothing about its category
+             */
+            series?: number;
+            /**
+             * @description Who joined it to its recurring payment
+             * @enum {string}
+             */
+            seriesBy?: "manual" | "rule";
+            /**
+             * Format: int64
+             * @description The rule that joined it
+             */
+            seriesRule?: number;
             /** @description When it was paid, in the bank's local time, if the statement says */
             time?: string;
             /** @description It went to or came from an own account, so it has no category */
@@ -4838,6 +5348,368 @@ export interface operations {
             };
         };
     };
+    "get-series-overview": {
+        parameters: {
+            query?: {
+                /** @description Missing: this month */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSeries"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "guess-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Guess-seriesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesGuess"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "accept-series-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Accept-series-suggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "dismiss-series-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Dismiss-series-suggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "answer-series-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer-series-changeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-series-ended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-series-endedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "skip-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-session": {
         parameters: {
             query?: never;
@@ -5032,6 +5904,8 @@ export interface operations {
                 rule?: number;
                 /** @description Only payments of this debt */
                 debt?: number;
+                /** @description Only payments of this recurring payment */
+                series?: number;
                 kind?: "out" | "in" | "transfer" | "debt";
                 search?: string;
                 offset?: number;
@@ -5210,6 +6084,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-series-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-series-paymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-series-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
                 };
             };
             /** @description Error */

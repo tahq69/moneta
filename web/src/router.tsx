@@ -8,7 +8,9 @@ import { Accounts } from '@/pages/AccountsPage'
 import { DebtRoute } from '@/pages/DebtPage'
 import { DebtsRoute } from '@/pages/DebtsPage'
 import { Import } from '@/pages/ImportPage'
+import { RecurringRoute } from '@/pages/RecurringPage'
 import { ScheduleRoute } from '@/pages/SchedulePage'
+import { SeriesRoute } from '@/pages/SeriesPage'
 import { Transactions } from '@/pages/TransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RuleRoute } from '@/pages/RulePage'
@@ -67,7 +69,8 @@ const routeTree = root.addChildren([
   createRoute({ getParentRoute: () => root, path: '/debts/$id', component: DebtRoute, staticData: { title: 'nav.debts' } }),
   createRoute({ getParentRoute: () => root, path: '/debts/$id/schedule', component: ScheduleRoute, staticData: { title: 'nav.debts' } }),
   createRoute({ getParentRoute: () => root, path: '/savings', component: SavingsRoute, staticData: { title: 'nav.savings' } }),
-  section('/recurring', 'recurring'),
+  createRoute({ getParentRoute: () => root, path: '/recurring', component: RecurringRoute, staticData: { title: 'nav.recurring' } }),
+  createRoute({ getParentRoute: () => root, path: '/recurring/$id', component: SeriesRoute, staticData: { title: 'nav.recurring' } }),
   section('/reports', 'reports'),
   createRoute({ getParentRoute: () => root, path: '/accounts', component: Accounts, staticData: { title: 'nav.accounts' } }),
   createRoute({ getParentRoute: () => root, path: '/import', component: Import, staticData: { title: 'nav.import' } }),

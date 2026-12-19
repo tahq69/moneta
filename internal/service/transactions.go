@@ -53,6 +53,7 @@ type Filters struct {
 	None     bool  // only payments without a category
 	Rule     int64 // only payments this rule sorted
 	Debt     int64 // only payments of this debt
+	Series   int64 // only payments of this recurring payment
 	Kind     string
 	Search   string
 	Offset   int
@@ -317,6 +318,7 @@ func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Fi
 			f.None && (r.CategoryID.Valid || r.TransferID.Valid || r.DebtID.Valid),
 			f.Rule != 0 && r.ClassifiedByRuleID.Int64 != f.Rule,
 			f.Debt != 0 && r.DebtID.Int64 != f.Debt,
+			f.Series != 0 && r.SeriesID.Int64 != f.Series,
 			f.Category != 0 && (r.TransferID.Valid || r.DebtID.Valid || category != f.Category && parentOf[category] != f.Category),
 			f.Kind == "out" && (r.Amount >= 0 || r.TransferID.Valid),
 			f.Kind == "in" && (r.Amount <= 0 || r.TransferID.Valid),

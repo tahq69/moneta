@@ -39,23 +39,30 @@ const byOf = (by: Schemas['Transaction']['by'], rule: number | undefined, ruleOf
  * @param ruleOf the name of a rule; empty while the rules are not loaded.
  */
 export const fromApi = (
-  { raw, by, rule, transfer, ...transaction }: Schemas['Transaction'],
+  { raw, by, rule, transfer, seriesBy, seriesRule, ...transaction }: Schemas['Transaction'],
   ruleOf: (id: number) => string | undefined = () => undefined,
 ): Transaction => ({
   ...transaction,
   raw: raw?.map(({ name, value }) => [name, value]),
   by: byOf(by, rule, ruleOf),
+  seriesBy:
+    seriesBy === 'manual'
+      ? { source: 'manual' }
+      : seriesBy === 'rule' && seriesRule
+        ? { source: 'rule', id: seriesRule, rule: ruleOf(seriesRule) ?? '' }
+        : undefined,
   transfer: transfer && { with: transfer.account ?? 'outside', other: transfer.other },
 })
 
 /** What the server can filter by. Recurring payments and tags come with their milestones. */
-const queryOf = ({ month, account, category, kind, rule, debt, search }: Filters) => ({
+const queryOf = ({ month, account, category, kind, rule, debt, series, search }: Filters) => ({
   month,
   account,
   category: category === undefined ? undefined : String(category),
   kind,
   rule,
   debt,
+  series,
   search,
 })
 

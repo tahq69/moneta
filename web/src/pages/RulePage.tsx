@@ -8,6 +8,7 @@ import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
 import { useCategoryList } from '@/api/categories'
 import { useDebtActions, useDebts } from '@/api/debts'
 import { useRuleActions, useRuleNames, useRules } from '@/api/rules'
+import { useSeriesActions, useSeriesOverview } from '@/api/series'
 import { fromApi, useTransaction, useTransactionActions } from '@/api/transactions'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
@@ -107,7 +108,7 @@ type Props = Actions & {
 }
 
 /** Categories, transfers and debts so far; the other results come with their milestones. */
-const READY: ResultKind[] = ['category', 'transfer', 'debt']
+const READY: ResultKind[] = ['category', 'transfer', 'debt', 'series']
 
 /**
  * The page of a rule on the server: /rules/new (from a payment: ?payment=1&category=2) or /rules/$id. Saving goes back
@@ -116,7 +117,7 @@ const READY: ResultKind[] = ['category', 'transfer', 'debt']
 export function RuleRoute() {
   const { id } = useParams({ strict: false })
   const { t } = useTranslation()
-  const search: { payment?: unknown; category?: unknown; debt?: unknown } = useSearch({ strict: false })
+  const search: { payment?: unknown; category?: unknown; debt?: unknown; series?: unknown } = useSearch({ strict: false })
   const paymentID = Number(search.payment) || undefined
   const navigate = useNavigate()
   const { history } = useRouter()
@@ -131,7 +132,9 @@ export function RuleRoute() {
   const { choose, transfer } = useTransactionActions(useAccountActions().save)
   const debts = useDebts()
   const debtActions = useDebtActions()
-  const queries = [rules, categories, accounts, people, debts, ...(paymentID ? [one] : [])]
+  const recurring = useSeriesOverview()
+  const seriesActions = useSeriesActions()
+  const queries = [rules, categories, accounts, people, debts, recurring, ...(paymentID ? [one] : [])]
   const failed = queries.find((q) => q.error)?.error
   const rule = id === undefined ? undefined : rules.data?.find((r) => r.id === Number(id))
   const payment = one.data && fromApi(one.data, ruleOf)
@@ -142,15 +145,16 @@ export function RuleRoute() {
   return (
     <RulePage
       data={
-        rules.data && categories.data && accounts.data && people.data && debts.data && (!paymentID || payment)
+        rules.data && categories.data && accounts.data && people.data && debts.data && recurring.data && (!paymentID || payment)
           ? {
               payment,
               rule,
               category,
               debt: startDebt && { to: startDebt.id, part: usualPart(startDebt) },
+              series: Number(search.series) || undefined,
               ...categories.data,
               debts: debts.data.debts,
-              allSeries: [],
+              allSeries: recurring.data.series,
               accounts: accounts.data,
               people: people.data,
               results: READY,
@@ -161,7 +165,8 @@ export function RuleRoute() {
       onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
       onPreview={(draft) => actions.preview(draft, (rid) => ruleOf(rid) ?? '', rule, payment)}
       onSave={(draft, extras) => actions.save(draft, extras, rule)}
-      onOnly={async (x, { category: to, transfer: target, debt }) => {
+      onOnly={async (x, { category: to, transfer: target, debt, series }) => {
+        if (typeof series === 'number') return seriesActions.mark(x, series, false)
         if (target !== undefined) return { changed: 1, ...(await transfer(x, target)) }
         if (debt) {
           const own = debt.to === 'reference' ? debtInText(debts.data?.debts ?? [], x) : debts.data?.debts.find((d) => d.id === debt.to)
