@@ -147,9 +147,11 @@ export type PackRule = {
   /** Never changes, so a rule that was deleted is not offered as a new one. */
   key: string
   conditions: Condition[]
-  /** Undefined: the household deleted that category, or the rule is about debts. */
+  /** Undefined: the household deleted that category, or the rule is about debts or transfers. */
   category?: number
   debt?: DebtResult
+  /** Ready-made rules know no accounts of the household: their transfers go to one that is not in Moneta. */
+  transfer?: 'outside'
   /** had: the household has it. gone: it had it and deleted it. */
   state?: 'had' | 'gone'
 }
@@ -164,10 +166,10 @@ export type Pack = {
 }
 
 /** The ready-made rules that were chosen, as "pack/key", with the category each one gives. */
-export type Picks = Record<string, number | 'debt' | undefined>
+export type Picks = Record<string, number | 'debt' | 'transfer' | undefined>
 export const pickKey = (pack: Pack, rule: PackRule) => `${pack.id}/${rule.key}`
 
-export const givenBy = (rule: PackRule) => (rule.debt ? ('debt' as const) : rule.category)
+export const givenBy = (rule: PackRule) => (rule.debt ? ('debt' as const) : rule.transfer ? ('transfer' as const) : rule.category)
 
 /** All rules of these packs that the household does not have and did not delete. */
 export const pickAll = (packs: Pack[]): Picks =>

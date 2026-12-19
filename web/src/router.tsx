@@ -9,6 +9,7 @@ import { Import } from '@/pages/ImportPage'
 import { Transactions } from '@/pages/TransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RuleRoute } from '@/pages/RulePage'
+import { SavingsRoute } from '@/pages/SavingsPage'
 import { Categories } from '@/pages/settings/CategoriesPage'
 import { ImportFormats } from '@/pages/settings/ImportFormatsPage'
 import { Members } from '@/pages/settings/MembersPage'
@@ -60,7 +61,7 @@ const routeTree = root.addChildren([
     staticData: { title: 'nav.transactions' },
   }),
   section('/debts', 'debts'),
-  section('/savings', 'savings'),
+  createRoute({ getParentRoute: () => root, path: '/savings', component: SavingsRoute, staticData: { title: 'nav.savings' } }),
   section('/recurring', 'recurring'),
   section('/reports', 'reports'),
   createRoute({ getParentRoute: () => root, path: '/accounts', component: Accounts, staticData: { title: 'nav.accounts' } }),

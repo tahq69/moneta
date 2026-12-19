@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"strconv"
@@ -12,22 +13,31 @@ import (
 
 // Transaction is a payment as the list shows it.
 type Transaction struct {
-	ID          int64     `json:"id"`
-	Account     int64     `json:"account"`
-	Date        string    `json:"date" format:"date" doc:"The day the bank booked it"`
-	Time        string    `json:"time,omitempty" doc:"When it was paid, in the bank's local time, if the statement says"`
-	Who         string    `json:"who,omitempty"`
-	Description string    `json:"description,omitempty"`
-	Reference   string    `json:"reference,omitempty"`
-	Amount      int64     `json:"amount" doc:"Cents; negative is money out"`
-	Fee         int64     `json:"fee,omitempty" doc:"Cents the bank took on top"`
-	Category    int64     `json:"category,omitempty"`
-	By          string    `json:"by,omitempty" enum:"manual,rule,auto_match,import" doc:"Who chose the category"`
-	Rule        int64     `json:"rule,omitempty" doc:"The rule that chose it"`
-	Own         bool      `json:"own,omitempty" doc:"People wrote it down themselves: it was paid in cash"`
-	Note        string    `json:"note,omitempty"`
-	File        string    `json:"file,omitempty" doc:"The statement it came with"`
-	Raw         []RawCell `json:"raw,omitempty" nullable:"false" doc:"The line of the statement"`
+	ID          int64         `json:"id"`
+	Account     int64         `json:"account"`
+	Date        string        `json:"date" format:"date" doc:"The day the bank booked it"`
+	Time        string        `json:"time,omitempty" doc:"When it was paid, in the bank's local time, if the statement says"`
+	Who         string        `json:"who,omitempty"`
+	Description string        `json:"description,omitempty"`
+	Reference   string        `json:"reference,omitempty"`
+	Amount      int64         `json:"amount" doc:"Cents; negative is money out"`
+	Fee         int64         `json:"fee,omitempty" doc:"Cents the bank took on top"`
+	Category    int64         `json:"category,omitempty"`
+	Transfer    *TransferSide `json:"transfer,omitempty" doc:"It went to or came from an own account, so it has no category"`
+	By          string        `json:"by,omitempty" enum:"manual,rule,auto_match,import" doc:"Who chose the category or the transfer"`
+	Rule        int64         `json:"rule,omitempty" doc:"The rule that chose it"`
+	Own         bool          `json:"own,omitempty" doc:"People wrote it down themselves: it was paid in cash"`
+	Mirror      bool          `json:"mirror,omitempty" doc:"Moneta added it as the other side of a transfer: its account has no statements"`
+	Counted     *int64        `json:"counted,omitempty" doc:"It is what a count of the cash found, and this is what was counted (cents)"`
+	Note        string        `json:"note,omitempty"`
+	File        string        `json:"file,omitempty" doc:"The statement it came with"`
+	Raw         []RawCell     `json:"raw,omitempty" nullable:"false" doc:"The line of the statement"`
+}
+
+// TransferSide is the other side of a transfer.
+type TransferSide struct {
+	Account int64 `json:"account,omitempty" doc:"The account on the other side; missing: an own account that is not in Moneta"`
+	Other   int64 `json:"other,omitempty" doc:"The payment there; missing: its statement is not here yet, or never comes"`
 }
 
 // RawCell is a cell of a statement line and the name of its column.
@@ -41,7 +51,19 @@ func toTransaction(t service.Transaction) Transaction {
 		ID: t.ID, Account: t.AccountID, Date: t.BookedOn, Time: t.OccurredAt.String,
 		Who: t.Counterparty, Description: t.Description, Reference: t.Reference,
 		Amount: t.Amount, Fee: t.Fee, Category: t.CategoryID.Int64, By: t.Source.String, Rule: t.ClassifiedByRuleID.Int64,
-		Own: !t.BatchID.Valid, Note: t.Note, File: t.FileName,
+		Own: !t.BatchID.Valid && !t.Mirror, Mirror: t.Mirror, Note: t.Note, File: t.FileName,
+	}
+	if t.TransferID.Valid {
+		// Money out went to the account on the other side, money in came from it; the same for a
+		// mirror, whose other side is the payment it mirrors.
+		other := t.TransferTo.Int64
+		if t.Amount > 0 {
+			other = t.TransferFrom.Int64
+		}
+		out.Transfer = &TransferSide{Account: other, Other: cmp.Or(t.OtherID, t.MirrorID)}
+	}
+	if t.Counted.Valid {
+		out.Counted = &t.Counted.Int64
 	}
 	for _, cell := range t.Raw {
 		out.Raw = append(out.Raw, RawCell{Name: cell[0], Value: cell[1]})
@@ -92,6 +114,51 @@ type TransactionsOutput struct {
 		Month        string        `json:"month" doc:"The month that is shown, or all"`
 		Months       []string      `json:"months" nullable:"false" doc:"Every month that has payments, the oldest first"`
 		Summary      MonthSummary  `json:"summary" doc:"Of the month; the other filters do not change it"`
+		Checks       []PairCheck   `json:"checks" nullable:"false" doc:"Payments of the month that may be transfers: Moneta is not sure"`
+		Withdrawals  []Transaction `json:"withdrawals" nullable:"false" doc:"Cash taken out this month when it is not clear whose wallet it went to"`
+	}
+}
+
+// PairCheck is a payment that may be a transfer, and the payments that may be its other side.
+type PairCheck struct {
+	ID         int64         `json:"id" doc:"The id of the payment"`
+	Payment    Transaction   `json:"payment"`
+	Candidates []Transaction `json:"candidates" nullable:"false"`
+}
+
+func toTransactions(list []service.Transaction) []Transaction {
+	out := make([]Transaction, len(list))
+	for i, t := range list {
+		out[i] = toTransaction(t)
+	}
+	return out
+}
+
+// TransferFields says where a payment went: an own account (missing: one that is not in
+// Moneta), and the payment there when people chose one.
+type TransferFields struct {
+	Account int64 `json:"account,omitempty" doc:"Missing: an own account that is not in Moneta"`
+	Other   int64 `json:"other,omitempty" doc:"The payment on the other side; missing: Moneta finds it, adds it, or waits for it"`
+}
+
+type SidesOutput struct {
+	Body struct {
+		Transactions []Transaction `json:"transactions" nullable:"false" doc:"The nearest day first"`
+	}
+}
+
+// CashCountFields is what people counted in a wallet.
+type CashCountFields struct {
+	Account  int64  `json:"account" doc:"A cash account"`
+	Date     string `json:"date" format:"date" doc:"Today or before: what was there at the end of that day"`
+	Amount   int64  `json:"amount" minimum:"0" doc:"Cents"`
+	Category int64  `json:"category,omitempty" doc:"What the difference was; missing: Moneta decides (cash not recorded, or money from an own account)"`
+}
+
+type CashCountOutput struct {
+	Body struct {
+		ID       int64            `json:"id"`
+		Replaced *CashCountFields `json:"replaced,omitempty" doc:"The count of the same day that this one took the place of"`
 	}
 }
 
@@ -145,9 +212,11 @@ func registerTransactions(a huma.API, d Deps) {
 			return nil, err
 		}
 		out := &TransactionsOutput{}
-		out.Body.Transactions = make([]Transaction, len(page.Transactions))
-		for i, t := range page.Transactions {
-			out.Body.Transactions[i] = toTransaction(t)
+		out.Body.Transactions = toTransactions(page.Transactions)
+		out.Body.Withdrawals = toTransactions(page.Withdrawals)
+		out.Body.Checks = make([]PairCheck, len(page.Checks))
+		for i, c := range page.Checks {
+			out.Body.Checks[i] = PairCheck{ID: c.Payment.ID, Payment: toTransaction(c.Payment), Candidates: toTransactions(c.Sides)}
 		}
 		out.Body.Count, out.Body.Sum, out.Body.Month = page.Count, page.Sum, page.Month
 		out.Body.Months = append([]string{}, page.Months...)
@@ -219,6 +288,117 @@ func registerTransactions(a huma.API, d Deps) {
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, in *TransactionPath) (*struct{}, error) {
 		return nil, d.Transactions.DeleteCash(ctx, mustUser(ctx), in.ID)
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "list-transfer-sides",
+		Method:      http.MethodGet,
+		Path:        "/api/transactions/{id}/sides",
+		Summary:     "Payments in other accounts that can be the other side of this one",
+		Tags:        tags,
+	}, func(ctx context.Context, in *TransactionPath) (*SidesOutput, error) {
+		list, err := d.Transfers.Sides(ctx, mustUser(ctx), in.ID)
+		if err != nil {
+			return nil, err
+		}
+		out := &SidesOutput{}
+		out.Body.Transactions = toTransactions(list)
+		return out, nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "set-transfer",
+		Method:      http.MethodPut,
+		Path:        "/api/transactions/{id}/transfer",
+		Summary:     "Make a payment a transfer to an own account, chosen by hand",
+		Tags:        tags,
+	}, func(ctx context.Context, in *struct {
+		TransactionPath
+		Body TransferFields
+	},
+	) (*DoneOutput, error) {
+		return doneOutput(d.Transfers.Mark(ctx, mustUser(ctx), in.ID, in.Body.Account, in.Body.Other))
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "remove-transfer",
+		Method:      http.MethodDelete,
+		Path:        "/api/transactions/{id}/transfer",
+		Summary:     "Say that a payment is no transfer: both sides go back to the rules",
+		Tags:        tags,
+	}, func(ctx context.Context, in *TransactionPath) (*DoneOutput, error) {
+		return doneOutput(d.Transfers.Unmark(ctx, mustUser(ctx), in.ID))
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "answer-transfer-check",
+		Method:      http.MethodPost,
+		Path:        "/api/transactions/{id}/transfer-answer",
+		Summary:     "Answer whether a payment is a transfer; no is remembered",
+		Tags:        tags,
+	}, func(ctx context.Context, in *struct {
+		TransactionPath
+		Body struct {
+			Other int64 `json:"other,omitempty" doc:"The payment on the other side; missing: it is no transfer"`
+		}
+	},
+	) (*DoneOutput, error) {
+		return doneOutput(d.Transfers.Answer(ctx, mustUser(ctx), in.ID, in.Body.Other))
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "set-withdrawal-wallet",
+		Method:      http.MethodPut,
+		Path:        "/api/transactions/{id}/wallet",
+		Summary:     "Say whose wallet cash that was taken out went to",
+		Tags:        tags,
+	}, func(ctx context.Context, in *struct {
+		TransactionPath
+		Body struct {
+			Wallet int64 `json:"wallet,omitempty" doc:"A cash account; missing: nobody follows that cash, and it keeps its category"`
+		}
+	},
+	) (*DoneOutput, error) {
+		return doneOutput(d.Transfers.Withdrawal(ctx, mustUser(ctx), in.ID, in.Body.Wallet))
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID:   "create-cash-count",
+		Method:        http.MethodPost,
+		Path:          "/api/cash-counts",
+		Summary:       "Say how much cash there really is; the difference becomes one payment",
+		Tags:          tags,
+		DefaultStatus: http.StatusCreated,
+	}, func(ctx context.Context, in *struct{ Body CashCountFields }) (*CashCountOutput, error) {
+		f := in.Body
+		id, replaced, err := d.Transfers.Count(ctx, mustUser(ctx), service.CashCount{
+			Account: f.Account, Date: f.Date, Amount: f.Amount, Category: f.Category,
+		})
+		if err != nil {
+			return nil, err
+		}
+		out := &CashCountOutput{}
+		out.Body.ID = id
+		if replaced != nil {
+			out.Body.Replaced = &CashCountFields{
+				Account: replaced.Account, Date: replaced.Date, Amount: replaced.Amount, Category: replaced.Category,
+			}
+		}
+		return out, nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID:   "delete-cash-count",
+		Method:        http.MethodDelete,
+		Path:          "/api/cash-counts/{id}",
+		Summary:       "Delete a count of the cash, with the payment it made",
+		Tags:          tags,
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, in *struct {
+		ID int64 `path:"id"`
+	},
+	) (*struct{}, error) {
+		return nil, d.Transfers.DeleteCount(ctx, mustUser(ctx), in.ID)
 	})
 }
 

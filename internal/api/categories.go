@@ -35,14 +35,15 @@ func categoryInput(f CategoryFields) service.CategoryInput {
 
 type Category struct {
 	CategoryFields
-	ID       int64 `json:"id"`
-	Payments int64 `json:"payments" doc:"How many payments have it"`
-	Rules    int64 `json:"rules" doc:"How many rules give it"`
+	ID       int64  `json:"id"`
+	Payments int64  `json:"payments" doc:"How many payments have it"`
+	Rules    int64  `json:"rules" doc:"How many rules give it"`
+	Ready    string `json:"ready,omitempty" doc:"Ready-made: which one it is, such as cash-not-recorded"`
 }
 
 func toCategory(c service.Category) Category {
 	return Category{
-		ID: c.ID, Payments: c.Payments, Rules: c.Rules,
+		ID: c.ID, Payments: c.Payments, Rules: c.Rules, Ready: c.SeedKey.String,
 		CategoryFields: CategoryFields{
 			Names: Names{En: c.NameEn, Lv: c.NameLv, Ru: c.NameRu},
 			Kind:  c.Kind, Parent: c.ParentID.Int64, Icon: c.Icon, Color: c.Color, Tax: c.Tax.String,

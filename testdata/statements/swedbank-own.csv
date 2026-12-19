@@ -1,0 +1,8 @@
+"Klienta konts";"Ieraksta tips";"Datums";"Saņēmējs/Maksātājs";"Informācija saņēmējam";"Summa";"Valūta";"Debets/Kredīts";"Arhīva kods";"Maksājuma veids";"Refernces numurs";"Dokumenta numurs";
+"LV00TEST0000000005678";"10";"01.11.2026";"";"Sākuma atlikums";"500,00";"EUR";"K";"";"AS";"";"";
+"LV00TEST0000000005678";"20";"03.11.2026";"Revolut Bank UAB";"Top-up";"200,00";"EUR";"D";"2026110300011";"MK";"";"";
+"LV00TEST0000000005678";"20";"08.11.2026";"";"Skaidras naudas izsniegšana ATM 9999";"40,00";"EUR";"D";"2026110800012";"CTX";"";"";
+"LV00TEST0000000005678";"20";"15.11.2026";"Anna Test";"Uzkrājumi";"100,00";"EUR";"D";"2026111500013";"MK";"";"";
+"LV00TEST0000000005678";"20";"20.11.2026";"Grocery Hall";"PIRKUMS 5678** 20.11.2026 25.00 EUR (333333) GROCERY HALL";"25,00";"EUR";"D";"2026112000014";"CTX";"";"";
+"LV00TEST0000000005678";"82";"30.11.2026";"";"Apgrozījums";"365,00";"EUR";"D";"";"K2";"";"";
+"LV00TEST0000000005678";"86";"30.11.2026";"";"Beigu atlikums";"135,00";"EUR";"K";"";"LS";"";"";

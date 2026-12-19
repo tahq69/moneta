@@ -221,8 +221,10 @@ func Decide(rules []Rule, p Payment) *Rule {
 
 var unmark = transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
 
-// fold makes texts comparable: lower case, without the marks over letters ("Krājrīks" is
+// Fold makes texts comparable: lower case, without the marks over letters ("Krājrīks" is
 // "krajriks"), and one space between words.
+func Fold(text string) string { return fold(text) }
+
 func fold(text string) string { return strings.TrimSpace(foldWord(text)) }
 
 // foldWord folds what a rule looks for. A space at its end stays: the ready-made "bite " is a

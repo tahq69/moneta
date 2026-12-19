@@ -309,9 +309,10 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
         const added = packs.flatMap((pack) =>
           pack.rules.flatMap((rule) => {
             const category = picks[pickKey(pack, rule)]
-            const { conditions, debt } = rule
+            const { conditions, debt, transfer } = rule
             if (category === undefined) return []
-            return [{ conditions, ...(category === 'debt' ? { debt } : { category }), pack: pack.name }]
+            const result = category === 'debt' ? { debt } : category === 'transfer' ? { transfer } : { category }
+            return [{ conditions, ...result, pack: pack.name }]
           }),
         )
         setRules([...saved, ...added.map((rule, i) => ({ ...rule, id: first + i, on: true, payments: 0 }))])

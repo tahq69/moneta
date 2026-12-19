@@ -66,7 +66,8 @@ export function useAccountActions() {
     archive: ({ id }: Account, archived: boolean) =>
       change(unwrap(api.PUT('/api/accounts/{id}/archived', { params: { path: { id } }, body: { archived } }))),
     remove: ({ id }: Account) => change(unwrap(api.DELETE('/api/accounts/{id}', { params: { path: { id } } }))),
-    forget: ({ id }: Account, { id: known }: KnownName) =>
-      change(unwrap(api.DELETE('/api/accounts/{id}/known/{known}', { params: { path: { id, known } } }))),
+    /** An account number from a statement, or a name learned from a transfer. */
+    forget: ({ id }: Account, { id: known, from }: KnownName) =>
+      change(unwrap(api.DELETE('/api/accounts/{id}/known/{known}', { params: { path: { id, known }, query: { from } } }))),
   }
 }

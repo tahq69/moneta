@@ -1,5 +1,5 @@
 {
-  "names": { "en": "Revolut: cash", "lv": "Revolut: skaidra nauda", "ru": "Revolut: наличные" },
+  "names": { "en": "Revolut: cash and savings", "lv": "Revolut: skaidra nauda un uzkrājumi", "ru": "Revolut: наличные и сбережения" },
   "bank": "Revolut",
   "rules": [
     {
@@ -8,6 +8,13 @@
       "conditions": [
         { "kind": "text", "place": "any", "fit": "contains", "words": ["cash withdrawal", "atm withdrawal"] },
         { "kind": "direction", "direction": "out" }
+      ]
+    },
+    {
+      "key": "savings",
+      "transfer": "outside",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["to investment account", "from investment account", "to savings", "from savings"] }
       ]
     }
   ]

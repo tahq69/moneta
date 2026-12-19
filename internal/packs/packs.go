@@ -31,12 +31,18 @@ type RulePack struct {
 	Rules []PackRule `json:"rules"`
 }
 
-// PackRule is a ready-made rule. Category is the key of a ready-made category.
+// PackRule is a ready-made rule. Category is the key of a ready-made category; a rule without
+// one makes transfers: Transfer is then "outside", an own account that is not in Moneta (the
+// only kind a pack can name).
 type PackRule struct {
 	Key        string            `json:"key"`
-	Category   string            `json:"category"`
+	Category   string            `json:"category,omitempty"`
+	Transfer   string            `json:"transfer,omitempty"`
 	Conditions []rules.Condition `json:"conditions"`
 }
+
+// TransferOutside is the only account a ready-made rule can send money to.
+const TransferOutside = "outside"
 
 // SeedKey is how a household remembers a ready-made rule: "latvia/groceries".
 func (p RulePack) SeedKey(r PackRule) string { return p.ID + "/" + r.Key }

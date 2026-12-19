@@ -16,6 +16,7 @@ import (
 	"moneta/internal/packs"
 	"moneta/internal/store"
 	"moneta/internal/store/db"
+	"moneta/internal/transfers"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -475,10 +476,13 @@ func (s *Imports) write(ctx context.Context, q *db.Queries, householdID int64, s
 			return db.ImportBatch{}, fmt.Errorf("adding a payment: %w", err)
 		}
 	}
-	// The rules sort the new payments (spec §8.4, step 4).
-	if err := classifyNew(ctx, q, householdID, s.now().UTC().Format(classifiedFormat), func(r db.ListTransactionsBetweenRow) bool {
-		return r.BatchID.Int64 == batch.ID
-	}); err != nil {
+	// The rules sort the new payments (spec §8.4, step 4), then Moneta finds transfers (step 5).
+	isNew := func(r db.ListTransactionsBetweenRow) bool { return r.BatchID.Int64 == batch.ID }
+	at := s.now().UTC().Format(classifiedFormat)
+	if err := classifyNew(ctx, q, householdID, at, isNew); err != nil {
+		return db.ImportBatch{}, err
+	}
+	if err := autoMatch(ctx, q, householdID, at, isNew); err != nil {
 		return db.ImportBatch{}, err
 	}
 	if key := statementKey(r.Result.Key); key != "" {
@@ -532,10 +536,28 @@ func (s *Imports) Undo(ctx context.Context, user db.User, id int64) error {
 		if err != nil {
 			return fmt.Errorf("getting import: %w", err)
 		}
+		// The payments on the other side of its transfers: one that Moneta joined is a payment like
+		// any other again, one joined by hand waits for its side.
+		all, err := rows(ctx, q, user.HouseholdID, -1)
+		if err != nil {
+			return err
+		}
+		var leaving []rowChange
+		for _, r := range all {
+			if r.BatchID.Int64 == id && isLeg(r) {
+				leaving = append(leaving, rowChange{ID: r.ID, Before: stateOf(r), After: state{}})
+			}
+		}
+		left := slices.DeleteFunc(complete(leaving, all, nil, s.now().UTC().Format(classifiedFormat)), func(c rowChange) bool {
+			return slices.ContainsFunc(leaving, func(l rowChange) bool { return l.ID == c.ID })
+		})
 		if err := q.DeleteBatchTransactions(ctx, db.DeleteBatchTransactionsParams{
 			BatchID: sql.NullInt64{Int64: id, Valid: true}, HouseholdID: user.HouseholdID,
 		}); err != nil {
 			return fmt.Errorf("deleting the payments of an import: %w", err)
+		}
+		if err := apply(ctx, q, user.HouseholdID, left); err != nil {
+			return err
 		}
 		if batch.OpeningBefore.Valid {
 			if err := q.SetAccountOpeningBalance(ctx, db.SetAccountOpeningBalanceParams{
@@ -547,8 +569,118 @@ func (s *Imports) Undo(ctx context.Context, user db.User, id int64) error {
 		if err := q.DeleteImportBatch(ctx, db.DeleteImportBatchParams{ID: id, HouseholdID: user.HouseholdID}); err != nil {
 			return fmt.Errorf("deleting import: %w", err)
 		}
-		return nil
+		// Transfers lose their sides of this import: the other sides wait again, and an account
+		// that has no statement any more gets back what Moneta had added there.
+		return settle(ctx, q, user.HouseholdID)
 	})
+}
+
+// autoMatch finds transfers among the new payments (spec §7.2): cash taken out goes to its
+// wallet when it is clear whose it is, transfers that waited get their second side, and clear
+// pairs are joined. What is not clear is asked about on the page of transactions.
+func autoMatch(ctx context.Context, q *db.Queries, householdID int64, at string, isNew func(db.ListTransactionsBetweenRow) bool) error {
+	if err := sendWithdrawals(ctx, q, householdID, at, isNew); err != nil {
+		return err
+	}
+	// Mirrors in the account that has a statement now go first: its own payments replace them.
+	if err := settle(ctx, q, householdID); err != nil {
+		return err
+	}
+	all, err := rows(ctx, q, householdID, -1)
+	if err != nil {
+		return err
+	}
+	index := byID(all)
+	touches := func(p [2]int64) bool { return isNew(index[p[0]]) || isNew(index[p[1]]) }
+	match := func(st state, other db.ListTransactionsBetweenRow) state {
+		if !st.Transfer.Valid || st.Transfer.Int64 != other.AccountID {
+			st = state{Source: sql.NullString{String: sourceMatch, Valid: true}, At: sql.NullString{String: at, Valid: true}}
+		}
+		st.Transfer, st.Other = sql.NullInt64{Int64: other.AccountID, Valid: true}, other.ID
+		return st
+	}
+	var changes []rowChange
+	used := map[int64]bool{}
+	pair := func(p [2]int64) {
+		a, b := index[p[0]], index[p[1]]
+		changes = append(changes,
+			rowChange{ID: a.ID, Before: stateOf(a), After: match(stateOf(a), b)},
+			rowChange{ID: b.ID, Before: stateOf(b), After: match(stateOf(b), a)})
+		used[a.ID], used[b.ID] = true, true
+	}
+	imported, err := q.ListImportedAccounts(ctx, householdID)
+	if err != nil {
+		return fmt.Errorf("listing imported accounts: %w", err)
+	}
+	var list []transfers.Row
+	for _, r := range all {
+		list = append(list, matchRow(r))
+	}
+	for _, p := range transfers.Complete(list) {
+		// A transfer to an account without statements has its other side from Moneta already.
+		if touches(p) && slices.Contains(imported, index[p[1]].AccountID) {
+			pair(p)
+		}
+	}
+	accounts, err := matchAccounts(ctx, q, householdID)
+	if err != nil {
+		return err
+	}
+	pairs, _ := transfers.Match(slices.DeleteFunc(list, func(r transfers.Row) bool { return used[r.ID] }), accounts, nil)
+	for _, p := range pairs {
+		if touches(p) {
+			pair(p)
+		}
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	return apply(ctx, q, householdID, changes)
+}
+
+// sendWithdrawals makes cash that a rule put into "Cash withdrawals" a transfer to its wallet,
+// when it is clear whose wallet it is (spec §7.2). A category chosen by hand is never changed.
+func sendWithdrawals(ctx context.Context, q *db.Queries, householdID int64, at string, isNew func(db.ListTransactionsBetweenRow) bool) error {
+	categories, err := q.ListCategories(ctx, householdID)
+	if err != nil {
+		return fmt.Errorf("listing categories: %w", err)
+	}
+	i := slices.IndexFunc(categories, func(c db.Category) bool { return c.SeedKey.String == seedWithdrawals })
+	if i < 0 {
+		return nil
+	}
+	wallets, err := walletsOf(ctx, q, householdID)
+	if err != nil || len(wallets) == 0 {
+		return err
+	}
+	accounts, err := q.ListAccounts(ctx, householdID)
+	if err != nil {
+		return fmt.Errorf("listing accounts: %w", err)
+	}
+	all, err := rows(ctx, q, householdID, -1)
+	if err != nil {
+		return err
+	}
+	var changes []rowChange
+	for _, r := range all {
+		if !isNew(r) || r.CategoryID.Int64 != categories[i].ID || r.Source.String != sourceRule || r.NotTransfer || r.Amount >= 0 {
+			continue
+		}
+		a := slices.IndexFunc(accounts, func(a db.Account) bool { return a.ID == r.AccountID })
+		if a < 0 {
+			continue
+		}
+		if wallet, ok := transfers.WalletOf(accounts[a].OwnerID.Int64, r.BookedOn, wallets); ok {
+			changes = append(changes, rowChange{ID: r.ID, Before: stateOf(r), After: state{
+				Transfer: sql.NullInt64{Int64: wallet, Valid: true},
+				Source:   sql.NullString{String: sourceMatch, Valid: true}, At: sql.NullString{String: at, Valid: true},
+			}})
+		}
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	return apply(ctx, q, householdID, changes)
 }
 
 // ForgetKey forgets an account number Moneta learned for an account.

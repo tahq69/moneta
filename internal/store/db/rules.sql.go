@@ -45,9 +45,9 @@ func (q *Queries) CountRulesByCategory(ctx context.Context, householdID int64) (
 }
 
 const createRule = `-- name: CreateRule :one
-INSERT INTO rules (household_id, position, enabled, name, conditions, action, category_id, pack, seed_key)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at
+INSERT INTO rules (household_id, position, enabled, name, conditions, action, category_id, transfer_to, pack, seed_key)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+RETURNING id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to
 `
 
 type CreateRuleParams struct {
@@ -58,6 +58,7 @@ type CreateRuleParams struct {
 	Conditions  string
 	Action      string
 	CategoryID  sql.NullInt64
+	TransferTo  sql.NullInt64
 	Pack        sql.NullString
 	SeedKey     sql.NullString
 }
@@ -71,6 +72,7 @@ func (q *Queries) CreateRule(ctx context.Context, arg CreateRuleParams) (Rule, e
 		arg.Conditions,
 		arg.Action,
 		arg.CategoryID,
+		arg.TransferTo,
 		arg.Pack,
 		arg.SeedKey,
 	)
@@ -88,6 +90,7 @@ func (q *Queries) CreateRule(ctx context.Context, arg CreateRuleParams) (Rule, e
 		&i.SeedKey,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TransferTo,
 	)
 	return i, err
 }
@@ -136,7 +139,7 @@ func (q *Queries) DeleteUndos(ctx context.Context, householdID int64) error {
 }
 
 const getRule = `-- name: GetRule :one
-SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at FROM rules WHERE id = ? AND household_id = ?
+SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to FROM rules WHERE id = ? AND household_id = ?
 `
 
 type GetRuleParams struct {
@@ -160,6 +163,7 @@ func (q *Queries) GetRule(ctx context.Context, arg GetRuleParams) (Rule, error) 
 		&i.SeedKey,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TransferTo,
 	)
 	return i, err
 }
@@ -229,7 +233,7 @@ func (q *Queries) ListPackRulesSeen(ctx context.Context, householdID int64) ([]L
 }
 
 const listRules = `-- name: ListRules :many
-SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at FROM rules WHERE household_id = ? ORDER BY position, id
+SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to FROM rules WHERE household_id = ? ORDER BY position, id
 `
 
 // Rules in their order: the first one that fits decides (spec section 7.1).
@@ -255,6 +259,7 @@ func (q *Queries) ListRules(ctx context.Context, householdID int64) ([]Rule, err
 			&i.SeedKey,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TransferTo,
 		); err != nil {
 			return nil, err
 		}
@@ -287,12 +292,13 @@ func (q *Queries) MoveCategoryRules(ctx context.Context, arg MoveCategoryRulesPa
 }
 
 const putRule = `-- name: PutRule :exec
-INSERT INTO rules (id, household_id, position, enabled, name, conditions, action, category_id, pack, seed_key,
-                   created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO rules (id, household_id, position, enabled, name, conditions, action, category_id, transfer_to, pack,
+                   seed_key, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     position = excluded.position, enabled = excluded.enabled, name = excluded.name,
-    conditions = excluded.conditions, category_id = excluded.category_id, updated_at = excluded.updated_at
+    conditions = excluded.conditions, action = excluded.action, category_id = excluded.category_id,
+    transfer_to = excluded.transfer_to, updated_at = excluded.updated_at
 `
 
 type PutRuleParams struct {
@@ -304,6 +310,7 @@ type PutRuleParams struct {
 	Conditions  string
 	Action      string
 	CategoryID  sql.NullInt64
+	TransferTo  sql.NullInt64
 	Pack        sql.NullString
 	SeedKey     sql.NullString
 	CreatedAt   string
@@ -321,6 +328,7 @@ func (q *Queries) PutRule(ctx context.Context, arg PutRuleParams) error {
 		arg.Conditions,
 		arg.Action,
 		arg.CategoryID,
+		arg.TransferTo,
 		arg.Pack,
 		arg.SeedKey,
 		arg.CreatedAt,
@@ -419,7 +427,7 @@ func (q *Queries) SetRulePosition(ctx context.Context, arg SetRulePositionParams
 }
 
 const updateRule = `-- name: UpdateRule :exec
-UPDATE rules SET name = ?, conditions = ?, category_id = ?,
+UPDATE rules SET name = ?, conditions = ?, action = ?, category_id = ?, transfer_to = ?,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE id = ? AND household_id = ?
 `
@@ -427,7 +435,9 @@ WHERE id = ? AND household_id = ?
 type UpdateRuleParams struct {
 	Name        string
 	Conditions  string
+	Action      string
 	CategoryID  sql.NullInt64
+	TransferTo  sql.NullInt64
 	ID          int64
 	HouseholdID int64
 }
@@ -436,7 +446,9 @@ func (q *Queries) UpdateRule(ctx context.Context, arg UpdateRuleParams) error {
 	_, err := q.db.ExecContext(ctx, updateRule,
 		arg.Name,
 		arg.Conditions,
+		arg.Action,
 		arg.CategoryID,
+		arg.TransferTo,
 		arg.ID,
 		arg.HouseholdID,
 	)

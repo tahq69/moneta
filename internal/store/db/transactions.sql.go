@@ -10,6 +10,56 @@ import (
 	"database/sql"
 )
 
+const countTransferSides = `-- name: CountTransferSides :one
+SELECT count(*) FROM transactions WHERE transfer_id = ? AND household_id = ? AND mirror = 0
+`
+
+type CountTransferSidesParams struct {
+	TransferID  sql.NullInt64
+	HouseholdID int64
+}
+
+func (q *Queries) CountTransferSides(ctx context.Context, arg CountTransferSidesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countTransferSides, arg.TransferID, arg.HouseholdID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const createMirror = `-- name: CreateMirror :exec
+INSERT INTO transactions (household_id, account_id, booked_on, occurred_at, amount, counterparty, description,
+                          external_id, transfer_id, mirror, source)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'auto_match')
+`
+
+type CreateMirrorParams struct {
+	HouseholdID  int64
+	AccountID    int64
+	BookedOn     string
+	OccurredAt   sql.NullString
+	Amount       int64
+	Counterparty string
+	Description  string
+	ExternalID   sql.NullString
+	TransferID   sql.NullInt64
+}
+
+// The other side of a transfer, in an account that never had a statement (spec section 7.3).
+func (q *Queries) CreateMirror(ctx context.Context, arg CreateMirrorParams) error {
+	_, err := q.db.ExecContext(ctx, createMirror,
+		arg.HouseholdID,
+		arg.AccountID,
+		arg.BookedOn,
+		arg.OccurredAt,
+		arg.Amount,
+		arg.Counterparty,
+		arg.Description,
+		arg.ExternalID,
+		arg.TransferID,
+	)
+	return err
+}
+
 const createOwnTransaction = `-- name: CreateOwnTransaction :one
 INSERT INTO transactions (household_id, account_id, booked_on, amount, counterparty,
                           category_id, source, locked, classified_at)
@@ -30,6 +80,7 @@ type CreateOwnTransactionParams struct {
 }
 
 // Payments in cash (spec section 5.5): people write them down, so they have no import batch.
+// The rows of cash counts are made the same way.
 func (q *Queries) CreateOwnTransaction(ctx context.Context, arg CreateOwnTransactionParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, createOwnTransaction,
 		arg.HouseholdID,
@@ -48,7 +99,7 @@ func (q *Queries) CreateOwnTransaction(ctx context.Context, arg CreateOwnTransac
 }
 
 const deleteOwnTransaction = `-- name: DeleteOwnTransaction :execrows
-DELETE FROM transactions WHERE id = ? AND household_id = ? AND batch_id IS NULL
+DELETE FROM transactions WHERE id = ? AND household_id = ? AND batch_id IS NULL AND mirror = 0
 `
 
 type DeleteOwnTransactionParams struct {
@@ -64,8 +115,39 @@ func (q *Queries) DeleteOwnTransaction(ctx context.Context, arg DeleteOwnTransac
 	return result.RowsAffected()
 }
 
+const deleteTransaction = `-- name: DeleteTransaction :exec
+DELETE FROM transactions WHERE id = ? AND household_id = ?
+`
+
+type DeleteTransactionParams struct {
+	ID          int64
+	HouseholdID int64
+}
+
+// A mirror or the row of a count, which Moneta keeps itself.
+func (q *Queries) DeleteTransaction(ctx context.Context, arg DeleteTransactionParams) error {
+	_, err := q.db.ExecContext(ctx, deleteTransaction, arg.ID, arg.HouseholdID)
+	return err
+}
+
+const getCountOfTransaction = `-- name: GetCountOfTransaction :one
+SELECT id FROM cash_counts WHERE transaction_id = ? AND household_id = ?
+`
+
+type GetCountOfTransactionParams struct {
+	TransactionID sql.NullInt64
+	HouseholdID   int64
+}
+
+func (q *Queries) GetCountOfTransaction(ctx context.Context, arg GetCountOfTransactionParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getCountOfTransaction, arg.TransactionID, arg.HouseholdID)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getTransaction = `-- name: GetTransaction :one
-SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note, classified_by_rule_id FROM transactions WHERE id = ? AND household_id = ?
+SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note, classified_by_rule_id, transfer_id, mirror, not_transfer FROM transactions WHERE id = ? AND household_id = ?
 `
 
 type GetTransactionParams struct {
@@ -98,8 +180,55 @@ func (q *Queries) GetTransaction(ctx context.Context, arg GetTransactionParams) 
 		&i.ClassifiedAt,
 		&i.Note,
 		&i.ClassifiedByRuleID,
+		&i.TransferID,
+		&i.Mirror,
+		&i.NotTransfer,
 	)
 	return i, err
+}
+
+const listMirrors = `-- name: ListMirrors :many
+SELECT id, account_id, transfer_id, booked_on, amount, external_id FROM transactions
+WHERE household_id = ? AND mirror = 1
+`
+
+type ListMirrorsRow struct {
+	ID         int64
+	AccountID  int64
+	TransferID sql.NullInt64
+	BookedOn   string
+	Amount     int64
+	ExternalID sql.NullString
+}
+
+func (q *Queries) ListMirrors(ctx context.Context, householdID int64) ([]ListMirrorsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMirrors, householdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMirrorsRow
+	for rows.Next() {
+		var i ListMirrorsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.TransferID,
+			&i.BookedOn,
+			&i.Amount,
+			&i.ExternalID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTransactionMonths = `-- name: ListTransactionMonths :many
@@ -134,10 +263,20 @@ func (q *Queries) ListTransactionMonths(ctx context.Context, householdID int64) 
 const listTransactionsBetween = `-- name: ListTransactionsBetween :many
 SELECT t.id, t.account_id, t.batch_id, t.booked_on, t.occurred_at, t.amount, t.fee,
        t.counterparty, t.description, t.reference, t.raw, t.category_id, t.source, t.note,
-       t.locked, t.classified_by_rule_id, t.classified_at,
-       CAST(coalesce(b.file_name, '') AS TEXT) AS file_name
+       t.locked, t.classified_by_rule_id, t.classified_at, t.transfer_id, t.mirror, t.not_transfer,
+       CAST(coalesce(b.file_name, '') AS TEXT) AS file_name,
+       tr.from_account_id AS transfer_from, tr.to_account_id AS transfer_to,
+       CAST(coalesce((SELECT o.id FROM transactions o
+                      WHERE o.transfer_id = t.transfer_id AND o.id <> t.id AND o.mirror = 0
+                      ORDER BY o.id LIMIT 1), 0) AS INTEGER) AS other_id,
+       CAST(coalesce((SELECT o.id FROM transactions o
+                      WHERE o.transfer_id = t.transfer_id AND o.id <> t.id AND o.mirror = 1
+                      ORDER BY o.id LIMIT 1), 0) AS INTEGER) AS mirror_id,
+       c.amount AS counted
 FROM transactions t
 LEFT JOIN import_batches b ON b.id = t.batch_id
+LEFT JOIN transfers tr ON tr.id = t.transfer_id
+LEFT JOIN cash_counts c ON c.transaction_id = t.id
 WHERE t.household_id = ?1 AND t.booked_on >= ?2 AND t.booked_on <= ?3
 ORDER BY t.booked_on DESC, t.id DESC
 LIMIT ?4
@@ -168,11 +307,20 @@ type ListTransactionsBetweenRow struct {
 	Locked             bool
 	ClassifiedByRuleID sql.NullInt64
 	ClassifiedAt       sql.NullString
+	TransferID         sql.NullInt64
+	Mirror             bool
+	NotTransfer        bool
 	FileName           string
+	TransferFrom       sql.NullInt64
+	TransferTo         sql.NullInt64
+	OtherID            int64
+	MirrorID           int64
+	Counted            sql.NullInt64
 }
 
 // The payments booked from one day to another, both included, the newest first. At most
-// max_rows of them; -1 is all.
+// max_rows of them; -1 is all. With the transfer of each one (its two accounts and the payment on
+// the other side, a mirror too), and what was counted when it is the row of a count.
 func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransactionsBetweenParams) ([]ListTransactionsBetweenRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTransactionsBetween,
 		arg.HouseholdID,
@@ -205,7 +353,15 @@ func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransacti
 			&i.Locked,
 			&i.ClassifiedByRuleID,
 			&i.ClassifiedAt,
+			&i.TransferID,
+			&i.Mirror,
+			&i.NotTransfer,
 			&i.FileName,
+			&i.TransferFrom,
+			&i.TransferTo,
+			&i.OtherID,
+			&i.MirrorID,
+			&i.Counted,
 		); err != nil {
 			return nil, err
 		}
@@ -220,29 +376,50 @@ func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransacti
 	return items, nil
 }
 
-const setTransactionCategory = `-- name: SetTransactionCategory :exec
-UPDATE transactions SET category_id = ?, source = ?, locked = ?, classified_at = ?, classified_by_rule_id = ?
+const setTransactionAmount = `-- name: SetTransactionAmount :exec
+UPDATE transactions SET amount = ? WHERE id = ? AND household_id = ?
+`
+
+type SetTransactionAmountParams struct {
+	Amount      int64
+	ID          int64
+	HouseholdID int64
+}
+
+func (q *Queries) SetTransactionAmount(ctx context.Context, arg SetTransactionAmountParams) error {
+	_, err := q.db.ExecContext(ctx, setTransactionAmount, arg.Amount, arg.ID, arg.HouseholdID)
+	return err
+}
+
+const setTransactionClassification = `-- name: SetTransactionClassification :exec
+UPDATE transactions SET category_id = ?, source = ?, locked = ?, classified_at = ?, classified_by_rule_id = ?,
+                        transfer_id = ?, not_transfer = ?
 WHERE id = ? AND household_id = ?
 `
 
-type SetTransactionCategoryParams struct {
+type SetTransactionClassificationParams struct {
 	CategoryID         sql.NullInt64
 	Source             sql.NullString
 	Locked             bool
 	ClassifiedAt       sql.NullString
 	ClassifiedByRuleID sql.NullInt64
+	TransferID         sql.NullInt64
+	NotTransfer        bool
 	ID                 int64
 	HouseholdID        int64
 }
 
-// Who chose the category: people (manual, locked), a rule (with its id), or nobody.
-func (q *Queries) SetTransactionCategory(ctx context.Context, arg SetTransactionCategoryParams) error {
-	_, err := q.db.ExecContext(ctx, setTransactionCategory,
+// What a payment is (spec section 5.1): a category, a side of a transfer, or nothing, and who
+// chose it: people (manual, locked), a rule (with its id), Moneta (auto_match), or nobody.
+func (q *Queries) SetTransactionClassification(ctx context.Context, arg SetTransactionClassificationParams) error {
+	_, err := q.db.ExecContext(ctx, setTransactionClassification,
 		arg.CategoryID,
 		arg.Source,
 		arg.Locked,
 		arg.ClassifiedAt,
 		arg.ClassifiedByRuleID,
+		arg.TransferID,
+		arg.NotTransfer,
 		arg.ID,
 		arg.HouseholdID,
 	)
@@ -265,23 +442,17 @@ func (q *Queries) SetTransactionNote(ctx context.Context, arg SetTransactionNote
 }
 
 const updateOwnTransaction = `-- name: UpdateOwnTransaction :execrows
-UPDATE transactions SET account_id = ?, booked_on = ?, amount = ?, counterparty = ?,
-                        category_id = ?, source = ?, locked = ?, classified_at = ?, classified_by_rule_id = ?
-WHERE id = ? AND household_id = ? AND batch_id IS NULL
+UPDATE transactions SET account_id = ?, booked_on = ?, amount = ?, counterparty = ?
+WHERE id = ? AND household_id = ? AND batch_id IS NULL AND mirror = 0
 `
 
 type UpdateOwnTransactionParams struct {
-	AccountID          int64
-	BookedOn           string
-	Amount             int64
-	Counterparty       string
-	CategoryID         sql.NullInt64
-	Source             sql.NullString
-	Locked             bool
-	ClassifiedAt       sql.NullString
-	ClassifiedByRuleID sql.NullInt64
-	ID                 int64
-	HouseholdID        int64
+	AccountID    int64
+	BookedOn     string
+	Amount       int64
+	Counterparty string
+	ID           int64
+	HouseholdID  int64
 }
 
 func (q *Queries) UpdateOwnTransaction(ctx context.Context, arg UpdateOwnTransactionParams) (int64, error) {
@@ -290,11 +461,6 @@ func (q *Queries) UpdateOwnTransaction(ctx context.Context, arg UpdateOwnTransac
 		arg.BookedOn,
 		arg.Amount,
 		arg.Counterparty,
-		arg.CategoryID,
-		arg.Source,
-		arg.Locked,
-		arg.ClassifiedAt,
-		arg.ClassifiedByRuleID,
 		arg.ID,
 		arg.HouseholdID,
 	)

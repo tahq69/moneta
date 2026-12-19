@@ -58,6 +58,8 @@ export const NothingFound = meta.story({
   play: async ({ args, userEvent }) => {
     await userEvent.click(await screen.findByLabelText(/^Which account did it go to/))
     await userEvent.click(await screen.findByRole('option', { name: 'Mia Swedbank Life Investment' }))
+    // Under load the list may still be closing when the accessibility check runs.
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
     await screen.findByText(/Moneta adds the money there itself\. It counts as paid in to savings\./)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(args.onSave).toHaveBeenCalledWith(6, undefined))

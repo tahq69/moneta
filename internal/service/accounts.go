@@ -36,8 +36,18 @@ type Account struct {
 	HasPayments bool
 	// No statement was ever imported into it.
 	NoStatements bool
-	// The account numbers Moneta learned from its statements (spec §4.3).
-	Keys []db.AccountStatementKey
+	// The account numbers Moneta learned from its statements, and the names it is known by in the
+	// statements of other accounts, learned from transfers (spec §4.3).
+	Keys  []db.AccountStatementKey
+	Names []db.AccountName
+	// Cash only: the last count, and what Moneta did not know of then (negative: money was missing).
+	Counted *Counted
+}
+
+// Counted is the last count of a wallet.
+type Counted struct {
+	Date       string
+	Difference int64
 }
 
 // withDetails adds to accounts what follows from their payments and imports.
@@ -54,6 +64,14 @@ func withDetails(ctx context.Context, q *db.Queries, householdID int64, rows ...
 	if err != nil {
 		return nil, fmt.Errorf("listing statement keys: %w", err)
 	}
+	names, err := q.ListAccountNames(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing names of accounts: %w", err)
+	}
+	counts, err := q.ListCashCounts(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing counts: %w", err)
+	}
 	accounts := make([]Account, len(rows))
 	for i, row := range rows {
 		a := Account{Account: row, Balance: row.OpeningBalance, NoStatements: !slices.Contains(imported, row.ID)}
@@ -64,6 +82,24 @@ func withDetails(ctx context.Context, q *db.Queries, householdID int64, rows ...
 		for _, k := range keys {
 			if k.AccountID == row.ID {
 				a.Keys = append(a.Keys, k)
+			}
+		}
+		for _, n := range names {
+			if n.AccountID == row.ID {
+				a.Names = append(a.Names, n)
+			}
+		}
+		for _, c := range counts { // in the order of their days: the last one stays
+			if c.AccountID != row.ID {
+				continue
+			}
+			a.Counted = &Counted{Date: c.Day}
+			if c.TransactionID.Valid {
+				t, err := q.GetTransaction(ctx, db.GetTransactionParams{ID: c.TransactionID.Int64, HouseholdID: householdID})
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return nil, fmt.Errorf("getting the row of a count: %w", err)
+				}
+				a.Counted.Difference = t.Amount
 			}
 		}
 		accounts[i] = a
@@ -150,8 +186,11 @@ func (s *Accounts) Save(ctx context.Context, user db.User, id int64, in AccountI
 	}
 	var saved db.Account
 	err = s.store.Tx(ctx, func(q *db.Queries) error {
-		saved, err = saveAccount(ctx, q, user.HouseholdID, id, in)
-		return err
+		if saved, err = saveAccount(ctx, q, user.HouseholdID, id, in); err != nil {
+			return err
+		}
+		// A new opening balance changes what counts of the cash found; a new type, the mirrors.
+		return settle(ctx, q, user.HouseholdID)
 	})
 	if err != nil {
 		return Account{}, err

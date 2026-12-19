@@ -141,7 +141,7 @@ function RuleLine({ rule, text, name, ticked, onTick, category, onCategory, cate
             placeholder={t('transactions.chooseCategory')}
             categories={categories}
             about={text}
-            value={category === 'debt' ? undefined : category}
+            value={typeof category === 'number' ? category : undefined}
             onValueChange={(value) => typeof value === 'number' && onCategory(value)}
           />
         </div>

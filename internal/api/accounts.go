@@ -38,13 +38,20 @@ type Account struct {
 	// No statement was ever imported into it: a transfer to it gets its other side from Moneta.
 	NoStatements bool        `json:"noStatements,omitempty" doc:"No statement was ever imported into it"`
 	KnownAs      []KnownName `json:"knownAs,omitempty" nullable:"false" doc:"What Moneta learned to recognise it by"`
+	Counted      *Counted    `json:"counted,omitempty" doc:"Cash only: the last count"`
 }
 
-// KnownName is an account number from a statement (later also a name from a transfer).
+// KnownName is an account number from a statement, or a name from a transfer.
 type KnownName struct {
 	ID   int64  `json:"id"`
 	Text string `json:"text"`
 	From string `json:"from" enum:"statement,transfer"`
+}
+
+// Counted is when people last counted the cash.
+type Counted struct {
+	Date       string `json:"date" format:"date"`
+	Difference int64  `json:"difference" doc:"Cents Moneta did not know of; negative: money was missing"`
 }
 
 func toAccount(a service.Account) Account {
@@ -55,10 +62,16 @@ func toAccount(a service.Account) Account {
 			Tax: a.Tax.String, Since: a.Since.String,
 		},
 		Balance: a.Balance, Archived: a.Archived, HasPayments: a.HasPayments, NoStatements: a.NoStatements,
-		KnownAs: make([]KnownName, len(a.Keys)),
+		KnownAs: make([]KnownName, 0, len(a.Keys)+len(a.Names)),
 	}
-	for i, k := range a.Keys {
-		out.KnownAs[i] = KnownName{ID: k.ID, Text: k.Shown, From: "statement"}
+	for _, k := range a.Keys {
+		out.KnownAs = append(out.KnownAs, KnownName{ID: k.ID, Text: k.Shown, From: "statement"})
+	}
+	for _, n := range a.Names {
+		out.KnownAs = append(out.KnownAs, KnownName{ID: n.ID, Text: n.Shown, From: "transfer"})
+	}
+	if a.Counted != nil {
+		out.Counted = &Counted{Date: a.Counted.Date, Difference: a.Counted.Difference}
 	}
 	if a.OwnerID.Valid {
 		out.Owner = &a.OwnerID.Int64
@@ -161,14 +174,18 @@ func registerAccounts(a huma.API, d Deps) {
 		OperationID:   "forget-account-name",
 		Method:        http.MethodDelete,
 		Path:          "/api/accounts/{id}/known/{known}",
-		Summary:       "Forget an account number Moneta learned from a statement",
+		Summary:       "Forget an account number or a name Moneta learned for an account",
 		Tags:          tags,
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, in *struct {
 		AccountPath
-		Known int64 `path:"known"`
+		Known int64  `path:"known"`
+		From  string `query:"from" enum:"statement,transfer" default:"statement" doc:"Where Moneta learned it"`
 	},
 	) (*struct{}, error) {
+		if in.From == "transfer" {
+			return nil, d.Transfers.ForgetName(ctx, mustUser(ctx), in.ID, in.Known)
+		}
 		return nil, d.Imports.ForgetKey(ctx, mustUser(ctx), in.ID, in.Known)
 	})
 }

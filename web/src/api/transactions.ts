@@ -1,32 +1,51 @@
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { Account, AccountFields } from '@/lib/accounts'
-import type { CashFields, CashTools } from '@/lib/cash'
+import type { CashCount, CashFields, CashTools } from '@/lib/cash'
 import { localDay } from '@/lib/format'
-import type { Filters, Transaction, TransactionFields } from '@/lib/transactions'
+import type { Done } from '@/lib/rules'
+import type { Filters, PairCheck, Transaction, TransactionFields, TransferTarget } from '@/lib/transactions'
 
 import { CATEGORIES, TRANSACTIONS } from './categories'
 import { api, unwrap } from './client'
 import type { components } from './schema'
 
 type Schemas = components['schemas']
+type Undoable = Pick<Done, 'undo'>
 
-/** Balances of accounts change with every payment in cash. */
+/** Balances of accounts change with every payment in cash, and with transfers to accounts without statements. */
 const ACCOUNTS = ['accounts'] as const
 /** The same as in ./rules, which imports this file. */
 const RULES = ['rules'] as const
+/** The same as in ./savings. */
+const SAVINGS = ['savings'] as const
+
+const byOf = (by: Schemas['Transaction']['by'], rule: number | undefined, ruleOf: (id: number) => string | undefined): Transaction['by'] => {
+  switch (by) {
+    case 'manual':
+      return { source: 'manual' }
+    case 'auto_match':
+      return { source: 'match' }
+    case 'rule':
+      return rule ? { source: 'rule', id: rule, rule: ruleOf(rule) ?? '' } : undefined
+    default:
+      return undefined
+  }
+}
 
 /**
- * The pages keep the raw line as pairs, and the name of the rule that chose the category.
+ * The pages keep the raw line as pairs, the name of the rule that chose the category, and call an own account that is
+ * not in Moneta 'outside'.
  * @param ruleOf the name of a rule; empty while the rules are not loaded.
  */
 export const fromApi = (
-  { raw, by, rule, ...transaction }: Schemas['Transaction'],
+  { raw, by, rule, transfer, ...transaction }: Schemas['Transaction'],
   ruleOf: (id: number) => string | undefined = () => undefined,
 ): Transaction => ({
   ...transaction,
   raw: raw?.map(({ name, value }) => [name, value]),
-  by: by === 'manual' ? { source: 'manual' } : by === 'rule' && rule ? { source: 'rule', id: rule, rule: ruleOf(rule) ?? '' } : undefined,
+  by: byOf(by, rule, ruleOf),
+  transfer: transfer && { with: transfer.account ?? 'outside', other: transfer.other },
 })
 
 /** What the server can filter by. Debts, recurring payments and tags come with their milestones. */
@@ -63,15 +82,18 @@ export function useTransactions(filters: Filters, ruleOf?: (id: number) => strin
   })
   const pages = query.data?.pages
   const first = pages?.[0]
+  const read = (x: Schemas['Transaction']) => fromApi(x, ruleOf)
   return {
     ...query,
     list: first && {
-      transactions: pages.flatMap((page) => page.transactions.map((x) => fromApi(x, ruleOf))),
+      transactions: pages.flatMap((page) => page.transactions.map(read)),
       count: first.count,
       sum: first.sum,
       month: first.month,
       months: first.months,
       summary: first.summary,
+      checks: first.checks.map(({ id, payment, candidates }): PairCheck => ({ id, payment: read(payment), candidates: candidates.map(read) })),
+      withdrawals: first.withdrawals.map(read),
     },
   }
 }
@@ -84,6 +106,8 @@ const toCash = ({ account, date, amount, category, who }: CashFields | Transacti
   who,
 })
 
+const toAccount = (to: TransferTarget) => (to === 'outside' ? undefined : to)
+
 /** @param saveAccount makes a wallet for a family that has none yet. */
 export function useTransactionActions(saveAccount: (fields: AccountFields) => Promise<Account>) {
   const queryClient = useQueryClient()
@@ -94,16 +118,25 @@ export function useTransactionActions(saveAccount: (fields: AccountFields) => Pr
   }
   // The categories know how many payments they have and which ones were chosen last, rules how many they sorted.
   const update = ({ id }: Transaction, body: Schemas['TransactionFields']) =>
-    changed(unwrap(api.PUT('/api/transactions/{id}', { params: { path: { id } }, body })), [TRANSACTIONS, CATEGORIES, RULES])
-  const cash = (call: Promise<unknown>) => changed(call, [TRANSACTIONS, CATEGORIES, ACCOUNTS, RULES])
+    changed(unwrap(api.PUT('/api/transactions/{id}', { params: { path: { id } }, body })), [TRANSACTIONS, CATEGORIES, RULES, ACCOUNTS, SAVINGS])
+  // Transfers change balances (Moneta adds sides in accounts without statements) and the savings.
+  const everything = [TRANSACTIONS, CATEGORIES, ACCOUNTS, RULES, SAVINGS] as const
+  const cash = <T>(call: Promise<T>) => changed(call, everything)
+  /** A change that the server can undo. */
+  const done = async (call: Promise<Schemas['DoneBody']>): Promise<Undoable> => {
+    const { undo } = await cash(call)
+    return { undo: () => cash(unwrap(api.POST('/api/undo/{id}', { params: { path: { id: undo } } }))) }
+  }
+
   const create = async (fields: CashFields | Transaction) => (await cash(unwrap(api.POST('/api/cash', { body: toCash(fields) })))) as { id: number }
   const remove = (id: number) => cash(unwrap(api.DELETE('/api/cash/{id}', { params: { path: { id } } })))
   const put = (id: number, fields: CashFields | Transaction) =>
     cash(unwrap(api.PUT('/api/cash/{id}', { params: { path: { id } }, body: toCash(fields) })))
+  const count = (body: CashCount) => cash(unwrap(api.POST('/api/cash-counts', { body })))
 
-  /** Counting the cash comes with withdrawals (M5). */
   const tools: Omit<CashTools, 'categories' | 'recent'> = {
     today: localDay(new Date().toISOString()),
+    // The categories bring the real ones (useCategoryList).
     notRecorded: {},
     onSaveAccount: saveAccount,
     onSaveCash: async (fields, old) => {
@@ -114,9 +147,18 @@ export function useTransactionActions(saveAccount: (fields: AccountFields) => Pr
       const { id } = await create(fields)
       return { undo: () => remove(id) }
     },
+    /** The line of a count goes with its count; the undo counts again. */
     onDeleteCash: async (payment) => {
       await remove(payment.id)
-      return { undo: () => create(payment) }
+      const { counted, account, date } = payment
+      return { undo: () => (counted === undefined ? create(payment) : count({ account, date, amount: counted })) }
+    },
+    /** A second count of the day takes the place of the first: the undo brings that one back. */
+    onCountCash: async (fields) => {
+      const { id, replaced } = await count(fields)
+      return {
+        undo: () => (replaced ? count(replaced) : cash(unwrap(api.DELETE('/api/cash-counts/{id}', { params: { path: { id } } })))),
+      }
     },
   }
 
@@ -125,5 +167,17 @@ export function useTransactionActions(saveAccount: (fields: AccountFields) => Pr
     choose: (transaction: Transaction, category?: number) => update(transaction, { category, note: transaction.note ?? '' }),
     save: (transaction: Transaction, { category, note }: TransactionFields) => update(transaction, { category, note: note ?? '' }),
     cash: tools,
+    /** Payments in other accounts that can be the other side of this one. */
+    findSides: async ({ id }: Transaction) =>
+      (await unwrap(api.GET('/api/transactions/{id}/sides', { params: { path: { id } } }))).transactions.map((x) => fromApi(x)),
+    transfer: ({ id }: Transaction, to: TransferTarget, other?: number) =>
+      done(unwrap(api.PUT('/api/transactions/{id}/transfer', { params: { path: { id } }, body: { account: toAccount(to), other } }))),
+    notTransfer: ({ id }: Transaction) => done(unwrap(api.DELETE('/api/transactions/{id}/transfer', { params: { path: { id } } }))),
+    /** Without the other side: it is no transfer, and Moneta does not ask again. */
+    answer: ({ payment }: PairCheck, other?: Transaction) =>
+      done(unwrap(api.POST('/api/transactions/{id}/transfer-answer', { params: { path: { id: payment.id } }, body: { other: other?.id } }))),
+    /** Without a wallet nobody follows that cash. */
+    withdrawal: ({ id }: Transaction, wallet?: number) =>
+      done(unwrap(api.PUT('/api/transactions/{id}/wallet', { params: { path: { id } }, body: { wallet } }))),
   }
 }

@@ -17,7 +17,7 @@ import type {
   RuleDraft,
 } from '@/lib/rules'
 import { resultName, ruleName } from '@/lib/rules'
-import type { Transaction } from '@/lib/transactions'
+import type { Transaction, TransferTarget } from '@/lib/transactions'
 
 import { useAccounts, usePeople } from './accounts'
 import { CATEGORIES, fromApi as categoryFromApi, TRANSACTIONS, useCategoryList } from './categories'
@@ -48,11 +48,15 @@ export function toCondition({ kind, place, fit, words, direction, account, amoun
 
 const toApi = (conditions: Condition[]) => conditions as Schemas['Condition'][]
 
-const ruleFromApi = ({ category, conditions, name, last, pack, ...rule }: Schemas['Rule']): Rule => ({
+/** The API leaves out an own account that is not in Moneta; the pages call it 'outside'. */
+const targetOf = (transfer?: Schemas['TransferTo']): TransferTarget | undefined => transfer && (transfer.account ?? 'outside')
+
+const ruleFromApi = ({ category, conditions, name, last, pack, transfer, ...rule }: Schemas['Rule']): Rule => ({
   ...rule,
   name: name || undefined,
   conditions: conditions.map(toCondition),
   category: category || undefined,
+  transfer: targetOf(transfer),
   last: last || undefined,
   pack: pack || undefined,
 })
@@ -63,10 +67,11 @@ const packFromApi = ({ id, name, bank, news, rules }: Schemas['Pack']): Pack => 
   name,
   bank: bank || undefined,
   news: news || undefined,
-  rules: rules.map(({ key, conditions, category, state }) => ({
+  rules: rules.map(({ key, conditions, category, transfer, state }) => ({
     key: key.slice(id.length + 1),
     conditions: conditions.map(toCondition),
     category: category || undefined,
+    transfer,
     state,
   })),
 })
@@ -126,7 +131,11 @@ const wordingOf = (t: ReturnType<typeof useTranslation>['t'], language: string, 
   debtOf: () => '',
 })
 
-const toFields = ({ name, conditions, category }: RuleDraft) => ({ name, conditions: toApi(conditions), category })
+/** A rule makes transfers or gives a category; debts and recurring payments come with their milestones. */
+const toFields = ({ name, conditions, category, transfer }: RuleDraft) =>
+  transfer === undefined
+    ? { name, conditions: toApi(conditions), category }
+    : { name, conditions: toApi(conditions), transfer: { account: transfer === 'outside' ? undefined : transfer } }
 
 export function useRuleActions() {
   const queryClient = useQueryClient()
@@ -154,10 +163,11 @@ export function useRuleActions() {
       return {
         checked,
         matches: matches.map(
-          ({ transaction, group, rule }): Match => ({
+          ({ transaction, group, rule, side, sideKind }): Match => ({
             transaction: transactionFromApi(transaction, nameOf),
             group,
             rule: rule ? { id: rule, name: nameOf(rule) } : undefined,
+            side: side ? transactionFromApi(side, nameOf) : sideKind,
           }),
         ),
       }
@@ -192,15 +202,17 @@ export function useRuleActions() {
       return changes.flatMap(({ rule, transactions }) => {
         const own = rules.find((r) => r.id === rule)
         if (!own) return []
-        const { id, category } = own
-        return [{ id, name: nameOf(id), category, payments: transactions.map((x) => transactionFromApi(x, nameOf)) }]
+        const { id, category, transfer } = own
+        return [{ id, name: nameOf(id), category, transfer, payments: transactions.map((x) => transactionFromApi(x, nameOf)) }]
       })
     },
     applyAll: () => done(unwrap(api.POST('/api/rules/apply'))),
     /** Rules may sort the payment again. Answers with what it has now. */
     async release({ id }: Transaction): Promise<Result & Pick<Done, 'undo'>> {
-      const { category, undo: undoID } = await changed(unwrap(api.POST('/api/transactions/{id}/release', { params: { path: { id } } })))
-      return { category: category || undefined, undo: undo(undoID) }
+      const { category, transfer, undo: undoID } = await changed(
+        unwrap(api.POST('/api/transactions/{id}/release', { params: { path: { id } } })),
+      )
+      return { category: category || undefined, transfer: targetOf(transfer), undo: undo(undoID) }
     },
   }
 }

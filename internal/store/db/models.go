@@ -22,12 +22,31 @@ type Account struct {
 	CreatedAt      string
 }
 
+type AccountName struct {
+	ID          int64
+	HouseholdID int64
+	AccountID   int64
+	Name        string
+	Shown       string
+}
+
 type AccountStatementKey struct {
 	ID          int64
 	HouseholdID int64
 	AccountID   int64
 	Key         string
 	Shown       string
+}
+
+type CashCount struct {
+	ID            int64
+	HouseholdID   int64
+	AccountID     int64
+	Day           string
+	Amount        int64
+	CategoryID    sql.NullInt64
+	TransactionID sql.NullInt64
+	CreatedAt     string
 }
 
 type Category struct {
@@ -43,6 +62,12 @@ type Category struct {
 	Tax         sql.NullString
 	SeedKey     sql.NullString
 	CreatedAt   string
+}
+
+type ChainAnswer struct {
+	HouseholdID   int64
+	OutTransferID int64
+	InTransferID  int64
 }
 
 type Household struct {
@@ -104,6 +129,7 @@ type Rule struct {
 	SeedKey     sql.NullString
 	CreatedAt   string
 	UpdatedAt   string
+	TransferTo  sql.NullInt64
 }
 
 type Session struct {
@@ -134,6 +160,19 @@ type Transaction struct {
 	ClassifiedAt       sql.NullString
 	Note               string
 	ClassifiedByRuleID sql.NullInt64
+	TransferID         sql.NullInt64
+	Mirror             bool
+	NotTransfer        bool
+}
+
+type Transfer struct {
+	ID                int64
+	HouseholdID       int64
+	FromAccountID     sql.NullInt64
+	ToAccountID       sql.NullInt64
+	Counted           bool
+	ReallocationGroup sql.NullInt64
+	CreatedAt         string
 }
 
 type Undo struct {

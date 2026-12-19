@@ -32,8 +32,13 @@ func TestRulePacks(t *testing.T) {
 				t.Errorf("%s: a key is missing or used twice: %q", p.ID, r.Key)
 			}
 			seen[r.Key] = true
-			if _, ok := keys[r.Category]; !ok {
-				t.Errorf("%s: no ready-made category %q", p.SeedKey(r), r.Category)
+			switch {
+			case r.Transfer != "" && (r.Transfer != TransferOutside || r.Category != ""):
+				t.Errorf("%s: a transfer goes outside and gives no category", p.SeedKey(r))
+			case r.Transfer == "":
+				if _, ok := keys[r.Category]; !ok {
+					t.Errorf("%s: no ready-made category %q", p.SeedKey(r), r.Category)
+				}
 			}
 			if err := rules.Check(r.Conditions); err != nil {
 				t.Errorf("%s: %v", p.SeedKey(r), err)

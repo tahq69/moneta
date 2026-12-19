@@ -1,8 +1,11 @@
+import { useNavigate } from '@tanstack/react-router'
 import { ArrowDownIcon, ArrowLeftRightIcon, ArrowUpIcon, PiggyBankIcon } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useSavings, useSavingsActions } from '@/api/savings'
 import { ChainCheck } from '@/components/ChainCheck'
 import { Columns } from '@/components/Columns'
 import { ListRow } from '@/components/ListRow'
@@ -54,7 +57,36 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Savings). M5 connects it to the API and to its place in router.tsx.
+/** The page of savings on the server. */
+export function SavingsRoute() {
+  const navigate = useNavigate()
+  const [year, setYear] = useState<number>()
+  const savings = useSavings(year)
+  const accounts = useAccounts()
+  const people = usePeople()
+  const { answer, split, count } = useSavingsActions()
+  const queries = [savings, accounts, people]
+  const failed = queries.find((q) => q.error)?.error
+  return (
+    <SavingsPage
+      data={savings.data && accounts.data && people.data && { savings: savings.data, accounts: accounts.data, people: people.data }}
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onYear={setYear}
+      onAnswer={answer}
+      onSplit={split}
+      onCount={count}
+      onOpenAccounts={() => void navigate({ to: '/accounts' })}
+      onOpenPayment={({ date, from, to }) =>
+        void navigate({
+          to: '/transactions',
+          search: { month: date.slice(0, 7), account: from === 'outside' ? to : from, kind: 'transfer' } as never,
+        })
+      }
+    />
+  )
+}
+
 export function SavingsPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

@@ -87,9 +87,9 @@ type Data = {
   categories: Category[]
   /** Ids of the last used categories, the newest first. */
   recent: number[]
-  /** Payments of the month that may be transfers: Moneta is not sure. Missing until M5. */
+  /** Payments of the month that may be transfers: Moneta is not sure. */
   checks?: PairCheck[]
-  /** Cash that was taken out this month, when it is not clear whose wallet it went to. Missing until M5. */
+  /** Cash that was taken out this month, when it is not clear whose wallet it went to. */
   withdrawals?: Transaction[]
   /** The name of the rule in the filters. */
   rule?: string
@@ -185,10 +185,15 @@ export function Transactions() {
       onChoose={actions.choose}
       onSave={actions.save}
       onOpenImport={() => void navigate({ to: '/import' })}
-      cash={actions.cash}
+      cash={{ ...actions.cash, notRecorded: categories.data?.notRecorded ?? {} }}
       onMakeRule={({ id, category }) => void navigate({ to: '/rules/new', search: { payment: id, category } })}
       onOpenRule={(id) => void navigate({ to: '/rules/$id', params: { id: String(id) } })}
       onRelease={rules.release}
+      onFindSides={actions.findSides}
+      onTransfer={actions.transfer}
+      onNotTransfer={actions.notTransfer}
+      onAnswer={actions.answer}
+      onWithdrawal={actions.withdrawal}
     />
   )
 }

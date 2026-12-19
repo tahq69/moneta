@@ -12,18 +12,25 @@ export const CATEGORIES = ['categories'] as const
 /** Every list of payments: they show the categories, and their sums change with them. */
 export const TRANSACTIONS = ['transactions'] as const
 
-export const fromApi = ({ $schema: _, icon, ...category }: Schemas['Category']): Category => ({
+export const fromApi = ({ $schema: _, icon, ready: _ready, ...category }: Schemas['Category']): Category => ({
   ...category,
   icon: icon as CategoryIconName,
 })
 
-/** The categories of the household and the ids of those chosen last, the newest first. */
+/**
+ * The categories of the household and the ids of those chosen last, the newest first. `notRecorded` is what a count of
+ * the cash gives money that is missing; money that came from somewhere is a transfer from an own account.
+ */
 export function useCategoryList() {
   return useQuery({
     queryKey: CATEGORIES,
     queryFn: async () => {
       const { categories, recent } = await unwrap(api.GET('/api/categories'))
-      return { categories: categories.map(fromApi), recent }
+      return {
+        categories: categories.map(fromApi),
+        recent,
+        notRecorded: { out: categories.find((c) => c.ready === 'cash-not-recorded')?.id },
+      }
     },
   })
 }

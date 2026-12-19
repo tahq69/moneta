@@ -27,7 +27,7 @@ Categories and Transactions work on the server: filters in the address, search w
 100, the month summary, choosing a category by hand (locked) with undo, notes, the raw line of the statement. Payments in
 cash are written down, changed and deleted on the server, only in cash accounts, also from Accounts; statements are
 refused in cash accounts. e2e: a month is sorted on a phone; checked in the real app at both widths and in both themes. Counting cash
-and withdrawals come with M5.
+and withdrawals came with M5.
 
 **M4 Rules engine and the wizard**: rules give categories on the server. The engine is a pure package
 (`internal/rules`); the preview and saving use one plan (`internal/service/rules.go`). A rule is made from a payment
@@ -35,6 +35,14 @@ or in Settings → Rules, with its effect shown first; it can be changed, ordere
 and every change can be undone. "Apply all rules", "Let the rules decide", rules on import and on cash payments, the
 ready-made rules (Swedbank, Revolut, Latvian shops) in the first-run wizard and in Settings. The other results of a rule (transfers, debts, recurring payments, tags) come
 with their milestones; suggestions with M8.
+
+**M5 Transfers and savings**: money between own accounts is neither spending nor income on the server. The matcher,
+withdrawals to wallets, counted cash and chains of savings are pure functions (`internal/transfers`). Imports join clear
+pairs and send cash to its wallet; what is not clear is asked at the top of Transactions. People mark and unmark transfers
+(also to an account that is not in Moneta) with undo; accounts without statements get the other side from Moneta, and
+lose it when their first statement comes. Rules and ready-made rules make transfers; Moneta learns the names of own
+accounts from them. Cash is counted from Transactions and Accounts. The page of savings works on the server (moves of a
+year, income by month, "one move?" hints, split, leave out). e2e and a look at both widths and themes.
 
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
@@ -162,16 +170,22 @@ and later install v0.0.2 over it without losing anything.
   transfer?"), rules that make transfers in Pages/Rule and Pages/Rules, transfers found by an import, what an account is
   known by
 - [x] Cash: "Whose cash is it?" for withdrawals and "Count the cash" (Blocks/WithdrawalsSheet, Blocks/CashCountSheet)
-- [ ] Withdrawals to wallets (spec §7.2) and counted cash (§7.12) as pure functions, tests first. `settle` in
-  `web/.storybook/fakeCash.ts` is a simple version of the second
-- [ ] Migration, queries and service: transfers with one or two sides, `reallocation_group`, "do not count"
-- [ ] The matcher as a pure function, tests first: pairs after an import, the second side that comes later, what is not
-  clear goes to "Is it a transfer?" and is not asked again after "No". `web/.storybook/fakeTransfers.ts` is a simple one
-- [ ] Lines that Moneta adds in accounts without statements, and their replacement by a real statement line
-- [ ] Rules about transfers; a pack with the texts of §10.5
-- [ ] API for a year of savings (`SavingsYear` in `web/src/lib/savings.ts`); two transfers as one move, split, count
-- [ ] Learned names of accounts, with "forget"
-- [ ] Connect the screens, e2e
+- [x] Withdrawals to wallets (spec §7.2) and counted cash (§7.12) as pure functions, tests first
+  (`internal/transfers`: `WalletOf`, `Settle`)
+- [x] Migration 00006, queries and service: transfers with one or two sides, `reallocation_group`, "do not count",
+  learned names, answers about chains, cash counts. What a payment is (category, side of a transfer or nothing) is one
+  state, written only by `apply` (`internal/service/classify.go`); changes that can be undone go through `finish`, so
+  marks, answers and rules share one undo
+- [x] The matcher as a pure function, tests first: pairs after an import, the second side that comes later, what is not
+  clear goes to "Is it a transfer?" and is not asked again after "No"
+- [x] Lines that Moneta adds in accounts without statements, and their replacement by a real statement line. They are
+  derived (`syncMirrors` in `settle`), so undoing an import brings them back by itself
+- [x] Rules about transfers; the packs "Swedbank/Revolut: fees, cash and savings" have the texts of §10.5
+- [x] API for a year of savings (`get-savings`); two transfers as one move, split, count
+- [x] Learned names of accounts, with "forget" (`?from=transfer`)
+- [x] Connect the screens (Savings in `router.tsx`, the transfer actions of Transactions, counting cash, rules that make
+  transfers), e2e (`web/e2e/transfers.spec.ts`)
+- [x] Look at the real app at desktop and phone width, light and dark
 
 ### M6 Debts (spec §11)
 
@@ -419,6 +433,15 @@ the owner's confirmation.
 | 2026-12-19 | The names of packs follow the language of the page; the rules of the first run always give the ready-made category of their pack | The categories do not exist before the first run ends |
 | 2026-12-19 | The preview of a rule works before its category is chosen ("2 payments fit"); saving needs one | People see what their words find while they choose them |
 | 2026-12-19 | `transactions.classified_by_rule_id` has no foreign key; the service clears it before a rule goes | So the migration can be undone without making the table again |
+| 2026-12-19 | A payment is one of three things: it has a category, it is a side of a transfer, or nothing. All of it is one state that only `apply` writes; marking, answering, "not a transfer", rules and their undo all go through it | The two sides and the derived lines then always agree |
+| 2026-12-19 | Lines that Moneta adds (mirrors) are never stored as decisions: after every change they are made again for transfers with one real side whose other account never had a statement. A count of the cash is worked out again in the same step (`settle`) | Undoing an import, changing an account type or a late statement put them right by themselves |
+| 2026-12-19 | When a side of a transfer goes (a category chosen by hand, an import undone), the other side is a plain payment again if Moneta had joined them, and waits for a new side if people had (assumed, confirm later) | What Moneta guessed should not outlive the reason; what people said should |
+| 2026-12-19 | "No" to "Is it a transfer?", "Nobody follows it" for a withdrawal, and "It is not a transfer" are remembered on the payment (`not_transfer`); no rule and no matching makes it a transfer again. They are undone like the changes of rules (assumed, confirm later) | Spec §7.2: never asked again |
+| 2026-12-19 | Lines added by Moneta, the line of a count, payments in locked state and those Moneta joined are left alone by rules ("chosen by hand" in the preview) | They follow something else, so a rule would be overwritten at once |
+| 2026-12-19 | Moneta joins pairs and sends withdrawals to wallets by itself only on import, and only when a new payment is part of it; "Is it a transfer?" is worked out when a month is shown (assumed, confirm later) | Old months must not change without anybody importing anything |
+| 2026-12-19 | Counting the cash: what is missing goes to "Cash, not recorded", more than expected is a transfer from an own account that is not in Moneta, unless people chose a category. A second count of a day takes the place of the first, and the undo brings the first back | Decision of 2026-12-17; the transfer keeps it out of income |
+| 2026-12-19 | Ready-made transfer rules (Swedbank: "starp saviem kontiem", "krājrīk…"; Revolut: savings) mark transfers to an own account that is not in Moneta, because a pack knows no accounts of the household (assumed, confirm later) | They keep the month right from the first import; people point them at an account later |
+| 2026-12-19 | "Two moves" in the hints of Savings is remembered; "one move" joins the two transfers (`reallocation_group`) and can be split again | Spec §7.4 |
 
 ## Open questions still waiting for the owner
 
@@ -432,16 +455,17 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the
   day. The real one uses "Started Date" (see Decisions).
-- `TransactionsPage` offers an action only when it gets its handler: transfers (M5), debts (M6), recurring payments
-  (M7), tags (M11) and the tax refund (M12). The Transactions route passes only what exists.
-- M5: counting the cash (`onCountCash`) is optional; without it neither the cash sheet nor Accounts offer "Count the
-  cash". The kinds "transfer" and "debt" of the filters find nothing until M5 and M6.
-- M5/M6: the month summary has no "Debts" part and counts transfers as money in or out until those milestones.
-- M5, M6, M7, M11: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers only `READY` results and no tags; the service
-  knows only `action = 'category'` (the table allows the others). Add each result there, in the engine's `decide` and in
-  the packs. Debts and tags of the rules list come from `Rules` in `RulesPage.tsx`.
-- M8: suggestions of rules (`suggestions: []`, `onDismiss`) and new ready-made rules in "Needs your attention".
-- M5: "Moneta knows it by" (`knownAs`, forget) has no API yet; `AccountsPage` leaves the list out without `onForget`.
+- `TransactionsPage` offers an action only when it gets its handler: debts (M6), recurring payments (M7), tags (M11)
+  and the tax refund (M12). The Transactions route passes only what exists.
+- M6: the kind "debt" of the filters finds nothing, and the month summary has no "Debts" part yet.
+- M6, M7, M11: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers only `READY` results (categories and transfers) and no
+  tags; the service knows only `action = 'category'` and `'transfer'` (the table allows the others). Add each result
+  there, in `decide`/`byRule` of `internal/service/rules.go`, in `state` of `classify.go` when it is a kind of its own, and
+  in the packs. Debts and tags of the rules list come from `Rules` in `RulesPage.tsx`.
+- M8: suggestions of rules (`suggestions: []`, `onDismiss`) and new ready-made rules in "Needs your attention"; the
+  payments that may be transfers and the withdrawals of a month (in the answer of `list-transactions`) join it too.
+- M5 leftovers: Pages/App/Savings and Pages/App/Transactions show "could not load" in Storybook, because
+  `.storybook/fakeApi.ts` has no answers for them (the designed pages have their own stories on the fakes).
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are
   kept forever until then.

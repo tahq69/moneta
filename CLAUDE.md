@@ -51,9 +51,11 @@ internal/api/        Huma handlers, thin: validate → call service → respond.
 internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA;
                      host and cross-site guards. The API tests live here (helpers_test.go)
 internal/service/    business logic: auth.go (first run, logins), people.go, accounts.go, imports.go, categories.go,
-                     transactions.go (month summary, cash), rules.go (preview and save in one plan, undo, packs)
-                     (matching, payoff, forecast … to come)
+                     transactions.go (month summary, cash), rules.go (preview and save in one plan, undo, packs),
+                     classify.go (what a payment is: state, apply, settle), transfers.go (marks, answers, savings,
+                     counts) (payoff, forecast … to come)
 internal/rules/      the rules engine: conditions, Fits, Decide; pure functions, no database
+internal/transfers/  the matcher, withdrawals to wallets, counted cash, chains of savings; pure functions
 internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded
@@ -122,10 +124,14 @@ needs them; don't make empty ones.
   to every query.
 - Tables are `STRICT`; times are UTC text `2026-03-05T10:00:00Z`; booleans are 0/1 with a CHECK and
   a sqlc override to `bool`.
-- What rules decide for many payments at once goes through `finish` (`internal/service/rules.go`): it writes the rows
-  with `classified_by_rule_id` and keeps the undo (only the newest one of a household; rows changed since are left
-  alone). A category chosen by hand is `manual`, locked, and has no rule id.
-- Importers and domain calculations (rules engine, payoff, recurring detection, forecast) are
+- What a payment is (a category, a side of a transfer, or nothing, with source, lock, rule and `not_transfer`) is one
+  `state` (`internal/service/classify.go`), written only by `apply`; `complete` makes the other side of a transfer
+  follow. Changes people can undo go through `finish` (`internal/service/rules.go`): rules, marks of transfers,
+  answers. It keeps the undo (only the newest one of a household; rows changed since are left alone). A category chosen
+  by hand is `manual`, locked, and has no rule id.
+- Derived rows are never decisions: after every write `settle` deletes and makes again the lines Moneta adds in accounts
+  without statements (`mirror`) and the rows of cash counts. Call it after anything that changes payments or accounts.
+- Importers and domain calculations (rules engine, transfers, payoff, recurring detection, forecast) are
   pure functions with table-driven tests. Importers get golden-file tests over fake statements
   (`testdata/statements`); `go test ./internal/importer -update` rewrites the golden files: read the diff.
 - API tests: `httptest` + a temporary SQLite file per test with the real migrations.

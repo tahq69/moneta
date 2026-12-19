@@ -105,8 +105,8 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-/** Only categories so far; the other results come with their milestones. */
-const READY: ResultKind[] = ['category']
+/** Categories and transfers so far; the other results come with their milestones. */
+const READY: ResultKind[] = ['category', 'transfer']
 
 /**
  * The page of a rule on the server: /rules/new (from a payment: ?payment=1&category=2) or /rules/$id. Saving goes back
@@ -126,7 +126,7 @@ export function RuleRoute() {
   const ruleOf = useRuleNames()
   const one = useTransaction(paymentID)
   const actions = useRuleActions()
-  const { choose } = useTransactionActions(useAccountActions().save)
+  const { choose, transfer } = useTransactionActions(useAccountActions().save)
   const queries = [rules, categories, accounts, people, ...(paymentID ? [one] : [])]
   const failed = queries.find((q) => q.error)?.error
   const rule = id === undefined ? undefined : rules.data?.find((r) => r.id === Number(id))
@@ -144,7 +144,8 @@ export function RuleRoute() {
       onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
       onPreview={(draft) => actions.preview(draft, (rid) => ruleOf(rid) ?? '', rule, payment)}
       onSave={(draft, extras) => actions.save(draft, extras, rule)}
-      onOnly={async (x, { category: to }) => {
+      onOnly={async (x, { category: to, transfer: target }) => {
+        if (target !== undefined) return { changed: 1, ...(await transfer(x, target)) }
         await choose(x, to)
         return { changed: 1, undo: () => choose({ ...x, category: to }, x.category) }
       }}

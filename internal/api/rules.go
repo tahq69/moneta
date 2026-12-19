@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 
 	"moneta/internal/i18n"
@@ -40,15 +41,27 @@ func fromConditions(in []Condition) []rules.Condition {
 	return out
 }
 
+// TransferTo is the own account on the other side of transfers.
+type TransferTo struct {
+	Account int64 `json:"account,omitempty" doc:"Missing: an own account that is not in Moneta"`
+}
+
+func toTransferTo(account sql.NullInt64) *TransferTo { return &TransferTo{Account: account.Int64} }
+
 // RuleFields is a rule as people make it.
 type RuleFields struct {
 	Name       string      `json:"name,omitempty" maxLength:"80" doc:"Only a name that was typed"`
 	Conditions []Condition `json:"conditions" nullable:"false" maxItems:"20" doc:"All of them must fit"`
-	Category   int64       `json:"category,omitempty" doc:"What the payments that fit get; needed"`
+	Category   int64       `json:"category,omitempty" doc:"What the payments that fit get; it or transfer is needed"`
+	Transfer   *TransferTo `json:"transfer,omitempty" doc:"The payments that fit are transfers to this account, instead of getting a category"`
 }
 
 func (f RuleFields) draft() service.RuleDraft {
-	return service.RuleDraft{Name: f.Name, Conditions: fromConditions(f.Conditions), Category: f.Category}
+	d := service.RuleDraft{Name: f.Name, Conditions: fromConditions(f.Conditions), Category: f.Category}
+	if f.Transfer != nil {
+		d.Transfer = &f.Transfer.Account
+	}
+	return d
 }
 
 type Rule struct {
@@ -64,6 +77,9 @@ func toRule(ctx context.Context, r service.Rule) Rule {
 	out := Rule{
 		RuleFields: RuleFields{Name: r.Name, Conditions: toConditions(r.Conditions), Category: r.CategoryID.Int64},
 		ID:         r.ID, On: r.Enabled, Payments: r.Payments, Last: r.Last,
+	}
+	if r.Action == "transfer" {
+		out.Transfer = toTransferTo(r.TransferTo)
 	}
 	for _, p := range packs.RulePacks() {
 		if p.ID == r.Pack.String {
@@ -88,9 +104,20 @@ type PreviewInput struct {
 }
 
 type Match struct {
-	Transaction Transaction `json:"transaction"`
-	Group       string      `json:"group" enum:"change,same,manual,other,lost" doc:"change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits"`
-	Rule        int64       `json:"rule,omitempty" doc:"The rule that decides now, for other"`
+	Transaction Transaction  `json:"transaction"`
+	Group       string       `json:"group" enum:"change,same,manual,other,lost" doc:"change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits"`
+	Rule        int64        `json:"rule,omitempty" doc:"The rule that decides now, for other"`
+	Side        *Transaction `json:"side,omitempty" doc:"A rule about transfers: the payment on the other side"`
+	SideKind    string       `json:"sideKind,omitempty" enum:"added,waiting" doc:"A rule about transfers without a payment on the other side: Moneta adds it, or its statement may come"`
+}
+
+func toMatch(m service.Match) Match {
+	out := Match{Transaction: toTransaction(m.Transaction), Group: m.Group, Rule: m.Rule, SideKind: m.SideKind}
+	if m.Side != nil {
+		side := toTransaction(*m.Side)
+		out.Side = &side
+	}
+	return out
 }
 
 type PreviewOutput struct {
@@ -141,7 +168,8 @@ type RuleChanges struct {
 type PackRule struct {
 	Key        string      `json:"key" doc:"pack/rule; never changes"`
 	Conditions []Condition `json:"conditions" nullable:"false"`
-	Category   int64       `json:"category,omitempty" doc:"Missing: the household deleted that category"`
+	Category   int64       `json:"category,omitempty" doc:"Missing: the household deleted that category, or the rule makes transfers"`
+	Transfer   string      `json:"transfer,omitempty" enum:"outside" doc:"The rule makes transfers to an own account that is not in Moneta"`
 	State      string      `json:"state,omitempty" enum:"had,gone" doc:"had: the household has it; gone: it had it and deleted it"`
 }
 
@@ -159,7 +187,8 @@ func toPacks(ctx context.Context, list []service.Pack) []Pack {
 		out[i] = Pack{ID: p.ID, Name: p.Name(i18n.Language(ctx)), Bank: p.Bank, News: p.News, Rules: []PackRule{}}
 		for _, r := range p.Rules {
 			out[i].Rules = append(out[i].Rules, PackRule{
-				Key: p.SeedKey(r.PackRule), Conditions: toConditions(r.Conditions), Category: r.CategoryID, State: r.State,
+				Key: p.SeedKey(r.PackRule), Conditions: toConditions(r.Conditions), Category: r.CategoryID,
+				Transfer: r.Transfer, State: r.State,
 			})
 		}
 	}
@@ -188,7 +217,8 @@ type SetupPacksOutput struct {
 type ReleaseOutput struct {
 	Body struct {
 		DoneBody
-		Category int64 `json:"category,omitempty" doc:"What it has now; missing: no rule fits it"`
+		Category int64       `json:"category,omitempty" doc:"What it has now; missing: no rule fits it"`
+		Transfer *TransferTo `json:"transfer,omitempty" doc:"A rule made it a transfer to this account"`
 	}
 }
 
@@ -234,7 +264,7 @@ func registerRules(a huma.API, d Deps) {
 		out.Body.Checked = p.Checked
 		out.Body.Matches = make([]Match, len(p.Matches))
 		for i, m := range p.Matches {
-			out.Body.Matches[i] = Match{Transaction: toTransaction(m.Transaction), Group: m.Group, Rule: m.Rule}
+			out.Body.Matches[i] = toMatch(m)
 		}
 		return out, nil
 	})
@@ -405,13 +435,16 @@ func registerRules(a huma.API, d Deps) {
 		Summary:     "Let the rules decide again about a payment whose category was chosen by hand",
 		Tags:        []string{"transactions"},
 	}, func(ctx context.Context, in *TransactionPath) (*ReleaseOutput, error) {
-		category, done, err := d.Rules.Release(ctx, mustUser(ctx), in.ID)
+		given, done, err := d.Rules.Release(ctx, mustUser(ctx), in.ID)
 		if err != nil {
 			return nil, err
 		}
 		out := &ReleaseOutput{}
 		out.Body.DoneBody = DoneBody{Changed: done.Changed, Undo: done.Undo}
-		out.Body.Category = category
+		out.Body.Category = given.Category
+		if given.Transfer != nil {
+			out.Body.Transfer = &TransferTo{Account: *given.Transfer}
+		}
 		return out, nil
 	})
 

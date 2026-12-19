@@ -23,3 +23,9 @@ sql:
             go_type: bool
           - column: pack_rules_seen.added
             go_type: bool
+          - column: transactions.mirror
+            go_type: bool
+          - column: transactions.not_transfer
+            go_type: bool
+          - column: transfers.counted
+            go_type: bool

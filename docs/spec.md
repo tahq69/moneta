@@ -772,10 +772,12 @@ Rule
 - A pot is a savings or investment account. Many pots have **no statements of their own**
   (3rd-pillar pension, a child's savings policy).
 - A transfer into such a pot (by the savings wizard, or a savings rule) creates a **mirror leg**
-  in the pot: opposite amount, same date, `hint = mirror`, `external_id = mirror:<source id>`, in
+  in the pot: opposite amount, same date, `mirror = 1`, `external_id = mirror:<source id>`, in
   the same Transfer. The pot's balance then grows.
 - The same holds for every account that never had a statement, cash too.
-- Mirrors are read-only. They are deleted when the source row is unmarked or its import is undone.
+- Mirrors are read-only. They are derived, not decisions: after every change Moneta makes them again for each transfer
+  with one real leg whose other account never had a statement, so they go when the source row is unmarked or its import
+  is undone, and come back when a pot's statement is undone.
 - When the pot's own statement is imported later, the real row replaces the mirror (and undoing
   that import brings the mirror back), so nothing is counted twice.
 - Choosing another pot for a transfer whose other side is a mirror moves the mirror. A transfer
@@ -1117,8 +1119,9 @@ Shared behaviour:
    difference if any.
 8. Suggest reallocations (§7.4) and series (§7.6) for "Needs attention".
 
-Undoing a batch deletes its rows, unlinks transfers (the other legs become one-sided), brings
-back mirrors that its rows had replaced, and deletes transfers that lost all legs.
+Undoing a batch deletes its rows, unlinks transfers (an other leg that Moneta had joined becomes a plain payment again,
+one that people had joined becomes one-sided), brings back mirrors that its rows had replaced, and deletes transfers
+that lost all legs.
 
 ### 8.5 Bank connection (optional, M13)
 

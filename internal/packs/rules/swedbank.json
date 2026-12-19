@@ -1,5 +1,5 @@
 {
-  "names": { "en": "Swedbank: fees and cash", "lv": "Swedbank: komisijas un skaidra nauda", "ru": "Swedbank: комиссии и наличные" },
+  "names": { "en": "Swedbank: fees, cash and savings", "lv": "Swedbank: komisijas, skaidra nauda un uzkrājumi", "ru": "Swedbank: комиссии, наличные и сбережения" },
   "bank": "Swedbank",
   "rules": [
     {
@@ -32,6 +32,13 @@
       "conditions": [
         { "kind": "text", "place": "any", "fit": "contains", "words": ["depozīta procentu"] },
         { "kind": "direction", "direction": "in" }
+      ]
+    },
+    {
+      "key": "own-accounts",
+      "transfer": "outside",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["starp saviem kontiem", "krājrīk", "krājkont", "ieguldījums fondā"] }
       ]
     }
   ]

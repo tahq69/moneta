@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"moneta/internal/store"
 	"moneta/internal/store/db"
+	"moneta/internal/transfers"
 
 	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
@@ -40,8 +42,8 @@ const (
 	classifiedFormat = "2006-01-02T15:04:05.000Z"
 )
 
-// Kinds of payments the list can be filtered by. Transfers (M5) and payments of debts (M6) are
-// not there yet, so those find nothing.
+// Kinds of payments the list can be filtered by. Payments of debts (M6) are not there yet, so
+// that kind finds nothing.
 var TransactionKinds = []string{"out", "in", "transfer", "debt"}
 
 // Filters say which payments the list shows.
@@ -77,6 +79,12 @@ type Summary struct {
 	Parts    []Part
 }
 
+// Check is a payment that may be a transfer, with the payments that may be its other side.
+type Check struct {
+	Payment Transaction
+	Sides   []Transaction
+}
+
 // Page is one page of the list.
 type Page struct {
 	Transactions []Transaction
@@ -85,6 +93,10 @@ type Page struct {
 	Month        string
 	Months       []string // all months with payments, the oldest first
 	Summary      Summary
+	// Of the month: payments that may be transfers, and cash taken out when it is not clear
+	// whose wallet it went to.
+	Checks      []Check
+	Withdrawals []Transaction
 }
 
 // List returns the payments that fit the filters, the newest first, PageSize at a time.
@@ -122,41 +134,172 @@ func (s *Transactions) List(ctx context.Context, user db.User, f Filters) (Page,
 		page.Count = int64(len(fits))
 		for _, r := range fits {
 			page.Sum += r.Amount - r.Fee
+			if f.Account == 0 && isLeg(r) {
+				page.Sum -= r.Amount // between own accounts only the fee is gone
+			}
 		}
 		end := min(f.Offset+PageSize, len(fits))
 		for _, r := range fits[min(f.Offset, end):end] {
 			page.Transactions = append(page.Transactions, Transaction{ListTransactionsBetweenRow: r, Raw: readRaw(r.Raw.String)})
 		}
-		return nil
+		if page.Checks, err = checksOf(ctx, q, user.HouseholdID, rows, from, to); err != nil {
+			return err
+		}
+		page.Withdrawals, err = withdrawalsOf(ctx, q, user.HouseholdID, rows, categories)
+		return err
 	})
 	return page, err
+}
+
+// checksOf returns the payments of some days that may be transfers, and are not clear (spec
+// §7.2). Clear pairs that are not joined yet (a payment in cash, say) are asked about too.
+func checksOf(ctx context.Context, q *db.Queries, householdID int64, inside []db.ListTransactionsBetweenRow, from, to string) ([]Check, error) {
+	around, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{
+		HouseholdID: householdID, FromDay: shiftDay(from, -transfers.Window), ToDay: shiftDay(to, transfers.Window), MaxRows: -1,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("listing payments: %w", err)
+	}
+	accounts, err := matchAccounts(ctx, q, householdID)
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]transfers.Row, len(around))
+	for i, r := range around {
+		rows[i] = matchRow(r)
+	}
+	pairs, checks := transfers.Match(rows, accounts, nil)
+	for _, p := range pairs {
+		checks = append(checks, transfers.Check{Payment: p[0], Sides: []int64{p[1]}})
+	}
+	all := byID(around)
+	shown := byID(inside)
+	var out []Check
+	for _, c := range checks {
+		if _, ok := shown[c.Payment]; !ok {
+			continue
+		}
+		check := Check{Payment: Transaction{ListTransactionsBetweenRow: all[c.Payment]}}
+		for _, id := range c.Sides {
+			check.Sides = append(check.Sides, Transaction{ListTransactionsBetweenRow: all[id]})
+		}
+		out = append(out, check)
+	}
+	slices.SortFunc(out, func(a, b Check) int {
+		return cmp.Or(strings.Compare(b.Payment.BookedOn, a.Payment.BookedOn), cmp.Compare(b.Payment.ID, a.Payment.ID))
+	})
+	return out, nil
+}
+
+// matchAccounts returns the own accounts as the matcher sees them, with the names they were
+// learned by.
+func matchAccounts(ctx context.Context, q *db.Queries, householdID int64) ([]transfers.Account, error) {
+	list, err := q.ListAccounts(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing accounts: %w", err)
+	}
+	names, err := q.ListAccountNames(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing names of accounts: %w", err)
+	}
+	out := make([]transfers.Account, len(list))
+	for i, a := range list {
+		out[i] = transfers.Account{ID: a.ID, Bank: a.Bank}
+		for _, n := range names {
+			if n.AccountID == a.ID {
+				out[i].Names = append(out[i].Names, n.Shown)
+			}
+		}
+	}
+	return out, nil
+}
+
+// withdrawalsOf returns cash taken out (spec §7.2) that went to no wallet yet, and that people
+// did not say is no transfer: only from the day the first wallet starts.
+func withdrawalsOf(ctx context.Context, q *db.Queries, householdID int64, rows []db.ListTransactionsBetweenRow, categories []db.Category) ([]Transaction, error) {
+	i := slices.IndexFunc(categories, func(c db.Category) bool { return c.SeedKey.String == seedWithdrawals })
+	if i < 0 {
+		return nil, nil
+	}
+	wallets, err := walletsOf(ctx, q, householdID)
+	if err != nil || len(wallets) == 0 {
+		return nil, err
+	}
+	first := slices.MinFunc(wallets, func(a, b transfers.Wallet) int { return strings.Compare(a.Since, b.Since) }).Since
+	var out []Transaction
+	for _, r := range rows {
+		if r.CategoryID.Int64 == categories[i].ID && !isLeg(r) && !r.NotTransfer && r.Amount < 0 && r.BookedOn >= first {
+			out = append(out, Transaction{ListTransactionsBetweenRow: r})
+		}
+	}
+	return out, nil
+}
+
+// walletsOf returns the cash accounts that are not archived.
+func walletsOf(ctx context.Context, q *db.Queries, householdID int64) ([]transfers.Wallet, error) {
+	list, err := q.ListAccounts(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing accounts: %w", err)
+	}
+	var out []transfers.Wallet
+	for _, a := range list {
+		if a.Type == "cash" && !a.Archived {
+			out = append(out, transfers.Wallet{ID: a.ID, Owner: a.OwnerID.Int64, Since: a.Since.String})
+		}
+	}
+	return out, nil
+}
+
+// shiftDay moves a day ("2026-03-05", or "2026-03-31" of a short month) by some days.
+func shiftDay(day string, by int) string {
+	switch day {
+	case "0000-01-01", "9999-12-31":
+		return day
+	}
+	t, err := time.Parse(time.DateOnly, day[:8]+"01")
+	if err != nil {
+		return day
+	}
+	var d int
+	if _, err := fmt.Sscanf(day[8:], "%d", &d); err != nil {
+		return day
+	}
+	return t.AddDate(0, 0, d-1+by).Format(time.DateOnly)
 }
 
 // Get returns one payment, with the line of its statement.
 func (s *Transactions) Get(ctx context.Context, user db.User, id int64) (Transaction, error) {
 	var out Transaction
 	err := s.store.Tx(ctx, func(q *db.Queries) error {
-		t, err := q.GetTransaction(ctx, db.GetTransactionParams{ID: id, HouseholdID: user.HouseholdID})
-		if err != nil {
-			return notFound(err)
-		}
-		day, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{
-			HouseholdID: user.HouseholdID, FromDay: t.BookedOn, ToDay: t.BookedOn, MaxRows: -1,
-		})
-		if err != nil {
-			return fmt.Errorf("listing payments: %w", err)
-		}
-		for _, r := range day {
-			if r.ID == id {
-				out = Transaction{ListTransactionsBetweenRow: r, Raw: readRaw(r.Raw.String)}
-				return nil
-			}
-		}
-		return ErrNotFound
+		r, err := rowOf(ctx, q, user.HouseholdID, id)
+		out = Transaction{ListTransactionsBetweenRow: r, Raw: readRaw(r.Raw.String)}
+		return err
 	})
 	return out, err
 }
 
+// rowOf returns one payment as the lists have it.
+func rowOf(ctx context.Context, q *db.Queries, householdID, id int64) (db.ListTransactionsBetweenRow, error) {
+	t, err := q.GetTransaction(ctx, db.GetTransactionParams{ID: id, HouseholdID: householdID})
+	if err != nil {
+		return db.ListTransactionsBetweenRow{}, notFound(err)
+	}
+	day, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{
+		HouseholdID: householdID, FromDay: t.BookedOn, ToDay: t.BookedOn, MaxRows: -1,
+	})
+	if err != nil {
+		return db.ListTransactionsBetweenRow{}, fmt.Errorf("listing payments: %w", err)
+	}
+	for _, r := range day {
+		if r.ID == id {
+			return r, nil
+		}
+	}
+	return db.ListTransactionsBetweenRow{}, ErrNotFound
+}
+
+// filter keeps the payments that fit. Without an account a transfer with both sides is one
+// line, the side the money left, and a side that Moneta added shows only in its account.
 func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Filters) []db.ListTransactionsBetweenRow {
 	parentOf := map[int64]int64{}
 	for _, c := range categories {
@@ -165,14 +308,17 @@ func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Fi
 	words := fold(strings.TrimSpace(f.Search))
 	return slices.DeleteFunc(slices.Clone(rows), func(r db.ListTransactionsBetweenRow) bool {
 		category := r.CategoryID.Int64
+		leg := isLeg(r)
 		switch {
 		case f.Account != 0 && r.AccountID != f.Account,
-			f.None && r.CategoryID.Valid,
+			f.Account == 0 && (r.Mirror || (leg && r.Amount > 0 && r.OtherID != 0)),
+			f.None && (r.CategoryID.Valid || r.TransferID.Valid),
 			f.Rule != 0 && r.ClassifiedByRuleID.Int64 != f.Rule,
-			f.Category != 0 && category != f.Category && parentOf[category] != f.Category,
-			f.Kind == "out" && r.Amount >= 0,
-			f.Kind == "in" && r.Amount <= 0,
-			f.Kind == "transfer" || f.Kind == "debt":
+			f.Category != 0 && (r.TransferID.Valid || category != f.Category && parentOf[category] != f.Category),
+			f.Kind == "out" && (r.Amount >= 0 || r.TransferID.Valid),
+			f.Kind == "in" && (r.Amount <= 0 || r.TransferID.Valid),
+			f.Kind == "transfer" && !r.TransferID.Valid,
+			f.Kind == "debt":
 			return true
 		}
 		if words == "" {
@@ -215,20 +361,37 @@ func readRaw(raw string) [][2]string {
 // Summarize adds up a month: what came in, what was spent by category (the largest first, with
 // the categories inside), and how many payments have no category. A payment counts as its
 // category's kind, or by its sign when it has none. Money back in a spending category makes it
-// smaller.
+// smaller. Money between own accounts is neither: only the fee of a transfer is spent, in "Bank
+// fees".
 func Summarize(rows []db.ListTransactionsBetweenRow, categories []db.Category) Summary {
-	byID := map[int64]db.Category{}
+	byCategory := map[int64]db.Category{}
+	var fees int64
 	for _, c := range categories {
-		byID[c.ID] = c
+		byCategory[c.ID] = c
+		if c.SeedKey.String == seedFees {
+			fees = c.ID
+		}
 	}
 	var sum Summary
 	var spending []db.ListTransactionsBetweenRow
 	for _, r := range rows {
+		if r.Mirror {
+			continue
+		}
+		if r.TransferID.Valid {
+			if r.Fee > 0 {
+				sum.Spent += r.Fee
+				spending = append(spending, db.ListTransactionsBetweenRow{
+					Fee: r.Fee, CategoryID: sql.NullInt64{Int64: fees, Valid: fees != 0},
+				})
+			}
+			continue
+		}
 		if !r.CategoryID.Valid {
 			sum.Unsorted++
 		}
 		kind := "spending"
-		if c, ok := byID[r.CategoryID.Int64]; ok {
+		if c, ok := byCategory[r.CategoryID.Int64]; ok {
 			kind = c.Kind
 		} else if r.Amount > 0 {
 			kind = "income"
@@ -241,7 +404,7 @@ func Summarize(rows []db.ListTransactionsBetweenRow, categories []db.Category) S
 		}
 	}
 	top := func(r db.ListTransactionsBetweenRow) int64 {
-		if c, ok := byID[r.CategoryID.Int64]; ok && c.ParentID.Valid {
+		if c, ok := byCategory[r.CategoryID.Int64]; ok && c.ParentID.Valid {
 			return c.ParentID.Int64
 		}
 		return r.CategoryID.Int64
@@ -277,29 +440,24 @@ func parts(rows []db.ListTransactionsBetweenRow, idOf func(db.ListTransactionsBe
 }
 
 // Update sets the category and the note of a payment. A category that changes is chosen by hand,
-// so it is locked: rules never change it. Without a category it has none again, and rules may
-// sort it.
+// so it is locked: rules never change it. A transfer that gets a category is a transfer no more.
+// Without a category it has none again, and rules may sort it.
 func (s *Transactions) Update(ctx context.Context, user db.User, id, category int64, note string) error {
 	note = norm.NFC.String(strings.TrimSpace(note))
 	if utf8.RuneCountInString(note) > maxNote {
 		return ErrInvalidInput
 	}
 	return s.store.Tx(ctx, func(q *db.Queries) error {
-		t, err := q.GetTransaction(ctx, db.GetTransactionParams{ID: id, HouseholdID: user.HouseholdID})
+		r, err := rowOf(ctx, q, user.HouseholdID, id)
 		if err != nil {
-			return notFound(err)
+			return err
 		}
-		if t.CategoryID.Int64 != category {
-			c, err := s.classify(ctx, q, user.HouseholdID, category)
-			if err != nil {
+		if r.Mirror {
+			return ErrAddedByMoneta
+		}
+		if r.CategoryID.Int64 != category || (isLeg(r) && category != 0) {
+			if err := s.choose(ctx, q, user.HouseholdID, r, category); err != nil {
 				return err
-			}
-			err = q.SetTransactionCategory(ctx, db.SetTransactionCategoryParams{
-				CategoryID: c.CategoryID, Source: c.Source, Locked: c.Locked, ClassifiedAt: c.ClassifiedAt,
-				ID: id, HouseholdID: user.HouseholdID,
-			})
-			if err != nil {
-				return fmt.Errorf("setting the category: %w", err)
 			}
 		}
 		if err := q.SetTransactionNote(ctx, db.SetTransactionNoteParams{Note: note, ID: id, HouseholdID: user.HouseholdID}); err != nil {
@@ -309,29 +467,27 @@ func (s *Transactions) Update(ctx context.Context, user db.User, id, category in
 	})
 }
 
-// choice is a category chosen by hand, or none. Rule is the rule that chose it before, when it
-// stays.
-type choice struct {
-	CategoryID   sql.NullInt64
-	Source       sql.NullString
-	Locked       bool
-	ClassifiedAt sql.NullString
-	Rule         sql.NullInt64
-}
-
-func (s *Transactions) classify(ctx context.Context, q *db.Queries, householdID, category int64) (choice, error) {
-	if category == 0 {
-		return choice{}, nil
+// choose gives a payment a category chosen by hand (0: none), without an undo of its own.
+func (s *Transactions) choose(ctx context.Context, q *db.Queries, householdID int64, r db.ListTransactionsBetweenRow, category int64) error {
+	now := stateOf(r)
+	next := state{NotTransfer: now.NotTransfer}
+	if category != 0 {
+		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: category, HouseholdID: householdID}); err != nil {
+			return notFound(err)
+		}
+		next = manual(s.now().UTC().Format(classifiedFormat))
+		next.Category, next.NotTransfer = sql.NullInt64{Int64: category, Valid: true}, now.NotTransfer
 	}
-	if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: category, HouseholdID: householdID}); err != nil {
-		return choice{}, notFound(err)
+	all, err := rows(ctx, q, householdID, -1)
+	if err != nil {
+		return err
 	}
-	return choice{
-		CategoryID:   sql.NullInt64{Int64: category, Valid: true},
-		Source:       sql.NullString{String: "manual", Valid: true},
-		Locked:       true,
-		ClassifiedAt: sql.NullString{String: s.now().UTC().Format(classifiedFormat), Valid: true},
-	}, nil
+	imported, err := q.ListImportedAccounts(ctx, householdID)
+	if err != nil {
+		return fmt.Errorf("listing imported accounts: %w", err)
+	}
+	at := s.now().UTC().Format(classifiedFormat)
+	return apply(ctx, q, householdID, complete([]rowChange{{ID: r.ID, Before: now, After: next}}, all, imported, at))
 }
 
 // CashInput is a payment in cash as people write it down (spec §5.5).
@@ -344,7 +500,8 @@ type CashInput struct {
 }
 
 // SaveCash writes down a payment in cash, or changes one (id != 0). Only cash accounts have them:
-// in an account with statements the next import would bring it again.
+// in an account with statements the next import would bring it again. The rows of cash counts
+// follow in the same transaction.
 func (s *Transactions) SaveCash(ctx context.Context, user db.User, id int64, in CashInput) (int64, error) {
 	in.Who = norm.NFC.String(strings.TrimSpace(in.Who))
 	if utf8.RuneCountInString(in.Who) > maxWho {
@@ -371,56 +528,91 @@ func (s *Transactions) SaveCash(ctx context.Context, user db.User, id int64, in 
 		if in.Date < account.Since.String {
 			return ErrDateBeforeStart
 		}
-		var old db.Transaction
-		if id != 0 {
-			old, err = q.GetTransaction(ctx, db.GetTransactionParams{ID: id, HouseholdID: user.HouseholdID})
-			if err != nil {
-				return notFound(err)
-			}
-			if old.BatchID.Valid {
-				return ErrNotFound // rows from a bank are never changed like this
-			}
-		}
-		c := choice{CategoryID: old.CategoryID, Source: old.Source, Locked: old.Locked, ClassifiedAt: old.ClassifiedAt, Rule: old.ClassifiedByRuleID}
-		if id == 0 || old.CategoryID.Int64 != in.Category {
-			if c, err = s.classify(ctx, q, user.HouseholdID, in.Category); err != nil {
-				return err
-			}
-		}
 		if id == 0 {
-			id, err = q.CreateOwnTransaction(ctx, db.CreateOwnTransactionParams{
-				HouseholdID: user.HouseholdID, AccountID: in.Account, BookedOn: in.Date, Amount: in.Amount,
-				Counterparty: in.Who, CategoryID: c.CategoryID, Source: c.Source, Locked: c.Locked, ClassifiedAt: c.ClassifiedAt,
-			})
-			if err != nil {
-				return fmt.Errorf("saving the payment: %w", err)
-			}
-			// Without a category the rules are asked, as on import (spec §5.5).
-			created := id
-			return classifyNew(ctx, q, user.HouseholdID, s.now().UTC().Format(classifiedFormat),
-				func(r db.ListTransactionsBetweenRow) bool { return r.ID == created })
+			id, err = s.createCash(ctx, q, user.HouseholdID, in)
+			return err
 		}
-		_, err = q.UpdateOwnTransaction(ctx, db.UpdateOwnTransactionParams{
-			AccountID: in.Account, BookedOn: in.Date, Amount: in.Amount, Counterparty: in.Who,
-			CategoryID: c.CategoryID, Source: c.Source, Locked: c.Locked, ClassifiedAt: c.ClassifiedAt,
-			ClassifiedByRuleID: c.Rule, ID: id, HouseholdID: user.HouseholdID,
-		})
-		if err != nil {
-			return fmt.Errorf("saving the payment: %w", err)
-		}
-		return nil
+		return s.changeCash(ctx, q, user.HouseholdID, id, in)
 	})
 	return id, err
 }
 
-// DeleteCash deletes a payment in cash. Rows from a bank can never be deleted.
-func (s *Transactions) DeleteCash(ctx context.Context, user db.User, id int64) error {
-	n, err := s.store.DeleteOwnTransaction(ctx, db.DeleteOwnTransactionParams{ID: id, HouseholdID: user.HouseholdID})
+func (s *Transactions) createCash(ctx context.Context, q *db.Queries, householdID int64, in CashInput) (int64, error) {
+	c := state{}
+	if in.Category != 0 {
+		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: in.Category, HouseholdID: householdID}); err != nil {
+			return 0, notFound(err)
+		}
+		c = manual(s.now().UTC().Format(classifiedFormat))
+		c.Category = sql.NullInt64{Int64: in.Category, Valid: true}
+	}
+	id, err := q.CreateOwnTransaction(ctx, db.CreateOwnTransactionParams{
+		HouseholdID: householdID, AccountID: in.Account, BookedOn: in.Date, Amount: in.Amount,
+		Counterparty: in.Who, CategoryID: c.Category, Source: c.Source, Locked: c.Locked, ClassifiedAt: c.At,
+	})
 	if err != nil {
-		return fmt.Errorf("deleting the payment: %w", err)
+		return 0, fmt.Errorf("saving the payment: %w", err)
 	}
-	if n == 0 {
-		return ErrNotFound
+	// Without a category the rules are asked, as on import (spec §5.5).
+	if err := classifyNew(ctx, q, householdID, s.now().UTC().Format(classifiedFormat),
+		func(r db.ListTransactionsBetweenRow) bool { return r.ID == id }); err != nil {
+		return 0, err
 	}
-	return nil
+	return id, settle(ctx, q, householdID)
+}
+
+func (s *Transactions) changeCash(ctx context.Context, q *db.Queries, householdID, id int64, in CashInput) error {
+	old, err := rowOf(ctx, q, householdID, id)
+	if err != nil {
+		return err
+	}
+	switch {
+	case old.BatchID.Valid:
+		return ErrNotFound // rows from a bank are never changed like this
+	case old.Mirror:
+		return ErrAddedByMoneta
+	case old.Counted.Valid:
+		return ErrCountRow
+	}
+	if _, err := q.UpdateOwnTransaction(ctx, db.UpdateOwnTransactionParams{
+		AccountID: in.Account, BookedOn: in.Date, Amount: in.Amount, Counterparty: in.Who, ID: id, HouseholdID: householdID,
+	}); err != nil {
+		return fmt.Errorf("saving the payment: %w", err)
+	}
+	moved := old.AccountID != in.Account || old.Amount != in.Amount
+	if old.CategoryID.Int64 != in.Category || (isLeg(old) && (in.Category != 0 || moved)) {
+		// A transfer whose wallet or amount changed is a transfer no more.
+		r, err := rowOf(ctx, q, householdID, id)
+		if err != nil {
+			return err
+		}
+		return s.choose(ctx, q, householdID, r, in.Category)
+	}
+	return settle(ctx, q, householdID)
+}
+
+// DeleteCash deletes a payment in cash, or the row of a count with its count. Rows from a bank
+// can never be deleted.
+func (s *Transactions) DeleteCash(ctx context.Context, user db.User, id int64) error {
+	return s.store.Tx(ctx, func(q *db.Queries) error {
+		count, err := q.GetCountOfTransaction(ctx, db.GetCountOfTransactionParams{
+			TransactionID: sql.NullInt64{Int64: id, Valid: true}, HouseholdID: user.HouseholdID,
+		})
+		switch {
+		case err == nil:
+			if _, err := q.DeleteCashCount(ctx, db.DeleteCashCountParams{ID: count, HouseholdID: user.HouseholdID}); err != nil {
+				return fmt.Errorf("deleting a count: %w", err)
+			}
+		case !errors.Is(err, sql.ErrNoRows):
+			return fmt.Errorf("finding a count: %w", err)
+		}
+		n, err := q.DeleteOwnTransaction(ctx, db.DeleteOwnTransactionParams{ID: id, HouseholdID: user.HouseholdID})
+		if err != nil {
+			return fmt.Errorf("deleting the payment: %w", err)
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		return settle(ctx, q, user.HouseholdID)
+	})
 }

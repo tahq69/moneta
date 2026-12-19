@@ -15,6 +15,7 @@ import (
 	"moneta/internal/rules"
 	"moneta/internal/store"
 	"moneta/internal/store/db"
+	"moneta/internal/transfers"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -35,6 +36,7 @@ const PreviewRows = 1000
 
 const (
 	actionCategory = "category"
+	actionTransfer = "transfer"
 	sourceRule     = "rule"
 	sourceManual   = "manual"
 	maxRuleName    = 80
@@ -48,11 +50,20 @@ type Rule struct {
 	Last       string // the day of the newest of them
 }
 
-// RuleDraft is a rule as people make it. Only categories exist so far.
+// RuleDraft is a rule as people make it: it gives a category, or makes the payments transfers to
+// an own account (Transfer; 0 is one that is not in Moneta).
 type RuleDraft struct {
 	Name       string
 	Conditions []rules.Condition
 	Category   int64
+	Transfer   *int64
+}
+
+func (d RuleDraft) action() string {
+	if d.Transfer != nil {
+		return actionTransfer
+	}
+	return actionCategory
 }
 
 // clean checks a draft. A preview may come before the category is chosen (`result` false): it
@@ -66,10 +77,41 @@ func (d RuleDraft) clean(result bool) (RuleDraft, error) {
 	if rules.Check(d.Conditions) != nil {
 		return d, ErrRuleIncomplete
 	}
-	if result && d.Category == 0 {
+	if d.Transfer != nil && d.Category != 0 {
+		return d, ErrInvalidInput
+	}
+	if result && d.Category == 0 && d.Transfer == nil {
 		return d, ErrRuleIncomplete
 	}
 	return d, nil
+}
+
+// checkResult checks that what a draft gives belongs to the household: its category, or the
+// account it sends money to, which may be no loan (paying one back is a debt payment).
+func checkResult(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft) error {
+	if d.Category != 0 {
+		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: d.Category, HouseholdID: householdID}); err != nil {
+			return notFound(err)
+		}
+	}
+	if d.Transfer != nil && *d.Transfer != 0 {
+		a, err := q.GetAccount(ctx, db.GetAccountParams{ID: *d.Transfer, HouseholdID: householdID})
+		if err != nil {
+			return notFound(err)
+		}
+		if a.Type == "loan" {
+			return ErrInvalidInput
+		}
+	}
+	return nil
+}
+
+// gives is what a draft gives, as a rule keeps it.
+func (d RuleDraft) gives() (category, transfer sql.NullInt64) {
+	if d.Transfer != nil {
+		return sql.NullInt64{}, sql.NullInt64{Int64: *d.Transfer, Valid: *d.Transfer != 0}
+	}
+	return sql.NullInt64{Int64: d.Category, Valid: true}, sql.NullInt64{}
 }
 
 // Extras are what people chose in the preview, beyond the rule itself.
@@ -93,6 +135,10 @@ type Match struct {
 	Transaction Transaction
 	Group       string
 	Rule        int64 // the rule that decides now, for GroupOther
+	// For a rule about transfers: the payment on the other side, or what happens without one.
+	Side *Transaction
+	// "added": Moneta adds the other side; "waiting": its statement may come.
+	SideKind string
 }
 
 // Preview is what a rule would do. Nothing is saved.
@@ -108,42 +154,28 @@ type Done struct {
 	Rule    int64 // the rule that was saved
 }
 
-// state is who chose the category of a payment, as it is kept.
-type state struct {
-	Category sql.NullInt64  `json:"category"`
-	Source   sql.NullString `json:"source"`
-	Locked   bool           `json:"locked"`
-	Rule     sql.NullInt64  `json:"rule"`
-	At       sql.NullString `json:"at"`
-}
-
-func stateOf(r db.ListTransactionsBetweenRow) state {
-	return state{Category: r.CategoryID, Source: r.Source, Locked: r.Locked, Rule: r.ClassifiedByRuleID, At: r.ClassifiedAt}
-}
-
-// byRule is the state a rule gives; without a rule the payment has no category.
-func byRule(r *engineRule, at string) state {
+// byRule is the state a rule gives a payment that is `now`; without a rule the payment is
+// nothing. A transfer to the account it went to already keeps its other side, and what people
+// said about transfers stays.
+func byRule(r *engineRule, at string, now state) state {
 	if r == nil {
-		return state{}
+		return state{NotTransfer: now.NotTransfer}
 	}
-	return state{
-		Category: r.row.CategoryID,
-		Source:   sql.NullString{String: sourceRule, Valid: true},
-		Rule:     sql.NullInt64{Int64: r.ID, Valid: true},
-		At:       sql.NullString{String: at, Valid: true},
+	st := state{
+		NotTransfer: now.NotTransfer,
+		Source:      sql.NullString{String: sourceRule, Valid: true},
+		Rule:        sql.NullInt64{Int64: r.ID, Valid: true},
+		At:          sql.NullString{String: at, Valid: true},
 	}
-}
-
-func (a state) same(b state) bool {
-	return a.Category == b.Category && a.Source == b.Source && a.Locked == b.Locked && a.Rule == b.Rule
-}
-
-// rowChange is a payment whose category changes. Undo puts Before back, only while it still is
-// After: what people chose since then stays.
-type rowChange struct {
-	ID     int64 `json:"id"`
-	Before state `json:"before"`
-	After  state `json:"after"`
+	if r.row.Action == actionTransfer {
+		st.Transfer = sql.NullInt64{Int64: r.row.TransferTo.Int64, Valid: true}
+		if now.Transfer == st.Transfer {
+			st.Other = now.Other
+		}
+		return st
+	}
+	st.Category = r.row.CategoryID
+	return st
 }
 
 // undoData is what a change was before. Rules are all of them, as they were, when the change
@@ -174,16 +206,31 @@ func toEngine(list []db.Rule) ([]engineRule, error) {
 	return out, nil
 }
 
-// decide returns the first rule that is on and fits, or nil. Only rules that give a category
-// decide about one.
-func decide(list []engineRule, p rules.Payment) *engineRule {
+// decide returns the first rule that is on and fits a payment, or nil. Rules that give a
+// category or a transfer decide; a payment that people said is no transfer is left alone by
+// rules about transfers.
+func decide(list []engineRule, r db.ListTransactionsBetweenRow) *engineRule {
+	p := paymentOf(r)
 	for i := range list {
-		r := &list[i]
-		if r.row.Action == actionCategory && r.On && rules.Fits(r.Conditions, p) {
-			return r
+		rule := &list[i]
+		switch {
+		case !rule.On, rule.row.Action != actionCategory && rule.row.Action != actionTransfer,
+			rule.row.Action == actionTransfer && r.NotTransfer:
+			continue
+		}
+		if rules.Fits(rule.Conditions, p) {
+			return rule
 		}
 	}
 	return nil
+}
+
+// gives tells whether a payment is what a draft gives already.
+func (d RuleDraft) givenTo(r db.ListTransactionsBetweenRow) bool {
+	if d.Transfer != nil {
+		return isLeg(r) && targetOf(r) == *d.Transfer
+	}
+	return d.Category != 0 && !isLeg(r) && r.CategoryID.Int64 == d.Category
 }
 
 func paymentOf(r db.ListTransactionsBetweenRow) rules.Payment {
@@ -288,21 +335,23 @@ func makePlan(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft
 	p.checked = len(list)
 	p.rows = make(map[int64]db.ListTransactionsBetweenRow, len(list))
 	for _, r := range list {
+		if r.Mirror {
+			continue
+		}
 		p.rows[r.ID] = r
-		pay := paymentOf(r)
 		match := Match{Transaction: Transaction{ListTransactionsBetweenRow: r}}
 		switch {
-		case !rules.Fits(d.Conditions, pay):
+		case !rules.Fits(d.Conditions, paymentOf(r)):
 			if old == nil || r.ClassifiedByRuleID.Int64 != old.ID {
 				continue
 			}
 			match.Group = GroupLost
-		case d.Category != 0 && r.CategoryID.Int64 == d.Category:
+		case d.givenTo(r):
 			match.Group = GroupSame
-		case r.Locked:
+		case fixed(r), d.Transfer != nil && r.NotTransfer:
 			match.Group = GroupManual
 		default:
-			if winner := decide(earlier, pay); winner != nil {
+			if winner := decide(earlier, r); winner != nil {
 				match.Group, match.Rule = GroupOther, winner.ID
 			} else {
 				match.Group = GroupChange
@@ -344,19 +393,60 @@ func (s *Rules) Preview(ctx context.Context, user db.User, d RuleDraft, old, pay
 		if err != nil {
 			return err
 		}
-		if d.Category != 0 {
-			if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: d.Category, HouseholdID: user.HouseholdID}); err != nil {
-				return notFound(err)
-			}
+		if err := checkResult(ctx, q, user.HouseholdID, d); err != nil {
+			return err
 		}
 		p, err := makePlan(ctx, q, user.HouseholdID, d, rule, PreviewRows, payment)
 		if err != nil {
 			return err
 		}
 		out = Preview{Checked: p.checked, Matches: p.matches}
+		if d.Transfer != nil {
+			return sidesOf(ctx, q, user.HouseholdID, *d.Transfer, p, out.Matches)
+		}
 		return nil
 	})
 	return out, err
+}
+
+// sidesOf says for the payments a rule about transfers changes what happens on the other side:
+// the payment there, a side that Moneta adds, or one that may still come.
+func sidesOf(ctx context.Context, q *db.Queries, householdID, target int64, p plan, matches []Match) error {
+	if target == 0 {
+		return nil
+	}
+	imported, err := q.ListImportedAccounts(ctx, householdID)
+	if err != nil {
+		return fmt.Errorf("listing imported accounts: %w", err)
+	}
+	var all []transfers.Row
+	for _, r := range p.rows {
+		all = append(all, matchRow(r))
+	}
+	used := map[int64]bool{}
+	for i, m := range matches {
+		if m.Group != GroupChange && m.Group != GroupSame {
+			continue
+		}
+		r := p.rows[m.Transaction.ID]
+		switch {
+		case isLeg(r) && targetOf(r) == target && r.OtherID != 0:
+			if side, ok := p.rows[r.OtherID]; ok {
+				matches[i].Side = &Transaction{ListTransactionsBetweenRow: side}
+			}
+		case !slices.Contains(imported, target):
+			matches[i].SideKind = "added"
+		default:
+			leg := matchRow(r)
+			sides := slices.DeleteFunc(transfers.Sides(leg, target, all, true), func(s transfers.Row) bool { return used[s.ID] })
+			if side, ok := transfers.Pick(leg, sides); ok {
+				matches[i].Side, used[side.ID] = &Transaction{ListTransactionsBetweenRow: p.rows[side.ID]}, true
+			} else {
+				matches[i].SideKind = "waiting"
+			}
+		}
+	}
+	return nil
 }
 
 func ownRule(ctx context.Context, q *db.Queries, householdID, id int64) (*db.Rule, error) {
@@ -383,8 +473,8 @@ func (s *Rules) Save(ctx context.Context, user db.User, id int64, d RuleDraft, e
 		if err != nil {
 			return err
 		}
-		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: d.Category, HouseholdID: user.HouseholdID}); err != nil {
-			return notFound(err)
+		if err := checkResult(ctx, q, user.HouseholdID, d); err != nil {
+			return err
 		}
 		p, err := makePlan(ctx, q, user.HouseholdID, d, old, -1, 0)
 		if err != nil {
@@ -395,18 +485,19 @@ func (s *Rules) Save(ctx context.Context, user db.User, id int64, d RuleDraft, e
 		if err != nil {
 			return fmt.Errorf("writing conditions: %w", err)
 		}
-		category := sql.NullInt64{Int64: d.Category, Valid: true}
+		category, transfer := d.gives()
 		var rule db.Rule
 		if old == nil {
 			rule, err = q.CreateRule(ctx, db.CreateRuleParams{
 				HouseholdID: user.HouseholdID, Enabled: true, Name: d.Name, Conditions: string(conditions),
-				Action: actionCategory, CategoryID: category,
+				Action: d.action(), CategoryID: category, TransferTo: transfer,
 			})
 		} else {
 			rule = *old
-			rule.Name, rule.Conditions, rule.CategoryID = d.Name, string(conditions), category
+			rule.Name, rule.Conditions, rule.Action, rule.CategoryID, rule.TransferTo = d.Name, string(conditions), d.action(), category, transfer
 			err = q.UpdateRule(ctx, db.UpdateRuleParams{
-				Name: d.Name, Conditions: string(conditions), CategoryID: category, ID: old.ID, HouseholdID: user.HouseholdID,
+				Name: d.Name, Conditions: string(conditions), Action: d.action(), CategoryID: category, TransferTo: transfer,
+				ID: old.ID, HouseholdID: user.HouseholdID,
 			})
 		}
 		if err != nil {
@@ -439,12 +530,13 @@ func (s *Rules) Save(ctx context.Context, user db.User, id int64, d RuleDraft, e
 			next := now
 			switch g := groupOf(m, e); {
 			case g == GroupLost:
-				next = byRule(decide(withoutSelf, paymentOf(r)), at)
+				next = byRule(decide(withoutSelf, r), at, now)
 			case g == GroupChange && !slices.Contains(e.Except, r.ID):
-				next = byRule(&self, at)
-			case g == GroupSame && !r.Locked && decide(after[:place], paymentOf(r)) == nil:
+				next = byRule(&self, at, now)
+				next.NotTransfer = false // people chose to change it
+			case g == GroupSame && !fixed(r) && decide(after[:place], r) == nil:
 				// It has the category already; now it is this rule that gives it.
-				next = byRule(&self, at)
+				next = byRule(&self, at, now)
 			}
 			if !next.same(now) {
 				changes = append(changes, rowChange{ID: r.ID, Before: now, After: next})
@@ -484,25 +576,25 @@ func reorder(ctx context.Context, q *db.Queries, householdID int64, order []db.R
 // stamp is when a category was chosen, as classified_at keeps it.
 func (s *Rules) stamp() string { return s.now().UTC().Format(classifiedFormat) }
 
-func writeRow(ctx context.Context, q *db.Queries, householdID, id int64, st state) error {
-	err := q.SetTransactionCategory(ctx, db.SetTransactionCategoryParams{
-		CategoryID: st.Category, Source: st.Source, Locked: st.Locked, ClassifiedAt: st.At,
-		ClassifiedByRuleID: st.Rule, ID: id, HouseholdID: householdID,
-	})
-	if err != nil {
-		return fmt.Errorf("setting the category of a payment: %w", err)
-	}
-	return nil
-}
-
-// finish writes the payments that change and remembers how to undo it all. It returns how many
-// payments got another category: those that only learned which rule gives theirs do not count.
+// finish makes the changes whole (the other sides of transfers follow), writes them and
+// remembers how to undo it all. It returns how many payments got another category or transfer:
+// those that only learned which rule gives theirs do not count. Every change that people can
+// undo goes through here: rules, transfers, answers.
 func finish(ctx context.Context, q *db.Queries, householdID int64, u undoData) (changed int, undo int64, err error) {
+	all, err := rows(ctx, q, householdID, -1)
+	if err != nil {
+		return 0, 0, err
+	}
+	imported, err := q.ListImportedAccounts(ctx, householdID)
+	if err != nil {
+		return 0, 0, fmt.Errorf("listing imported accounts: %w", err)
+	}
+	u.Rows = complete(u.Rows, all, imported, time.Now().UTC().Format(classifiedFormat))
+	if err := apply(ctx, q, householdID, u.Rows); err != nil {
+		return 0, 0, err
+	}
 	for _, c := range u.Rows {
-		if err := writeRow(ctx, q, householdID, c.ID, c.After); err != nil {
-			return 0, 0, err
-		}
-		if c.Before.Category != c.After.Category {
+		if c.Before.Category != c.After.Category || c.Before.Transfer != c.After.Transfer {
 			changed++
 		}
 	}
@@ -540,16 +632,15 @@ func (s *Rules) Undo(ctx context.Context, user db.User, id int64) error {
 		if err != nil {
 			return err
 		}
-		byID := make(map[int64]db.ListTransactionsBetweenRow, len(all))
-		for _, r := range all {
-			byID[r.ID] = r
-		}
+		now := byID(all)
+		var back []rowChange
 		for _, c := range u.Rows {
-			if r, ok := byID[c.ID]; ok && stateOf(r).same(c.After) {
-				if err := writeRow(ctx, q, user.HouseholdID, c.ID, c.Before); err != nil {
-					return err
-				}
+			if r, ok := now[c.ID]; ok && stateOf(r).same(c.After) {
+				back = append(back, rowChange{ID: c.ID, Before: c.After, After: c.Before})
 			}
+		}
+		if err := apply(ctx, q, user.HouseholdID, back); err != nil {
+			return err
 		}
 		if u.WithRules {
 			if err := putRules(ctx, q, user.HouseholdID, u.Rules); err != nil {
@@ -581,8 +672,8 @@ func putRules(ctx context.Context, q *db.Queries, householdID int64, was []db.Ru
 		}
 		if err := q.PutRule(ctx, db.PutRuleParams{
 			ID: r.ID, HouseholdID: householdID, Position: r.Position, Enabled: r.Enabled, Name: r.Name,
-			Conditions: r.Conditions, Action: r.Action, CategoryID: r.CategoryID, Pack: r.Pack, SeedKey: r.SeedKey,
-			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+			Conditions: r.Conditions, Action: r.Action, CategoryID: r.CategoryID, TransferTo: r.TransferTo, Pack: r.Pack,
+			SeedKey: r.SeedKey, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		}); err != nil {
 			return fmt.Errorf("putting a rule back: %w", err)
 		}
@@ -662,9 +753,10 @@ func (s *Rules) Delete(ctx context.Context, user db.User, id int64, clear bool) 
 			if r.ClassifiedByRuleID.Int64 != id {
 				continue
 			}
-			next := state{Category: r.CategoryID, Source: sql.NullString{String: sourceManual, Valid: true}, Locked: true, At: r.ClassifiedAt}
+			next := stateOf(r)
+			next.Source, next.Locked, next.Rule = sql.NullString{String: sourceManual, Valid: true}, true, sql.NullInt64{}
 			if clear {
-				next = byRule(decide(others, paymentOf(r)), at)
+				next = byRule(decide(others, r), at, stateOf(r))
 			}
 			changes = append(changes, rowChange{ID: r.ID, Before: stateOf(r), After: next})
 		}
@@ -692,15 +784,15 @@ type RuleChanges struct {
 func changesOfAll(list []engineRule, all []db.ListTransactionsBetweenRow, at string) []rowChange {
 	var changes []rowChange
 	for _, r := range all {
-		if r.Locked {
+		if fixed(r) {
 			continue
 		}
-		winner := decide(list, paymentOf(r))
+		winner := decide(list, r)
 		if winner == nil {
 			continue
 		}
 		now := stateOf(r)
-		if next := byRule(winner, at); !next.same(now) {
+		if next := byRule(winner, at, now); !next.same(now) {
 			changes = append(changes, rowChange{ID: r.ID, Before: now, After: next})
 		}
 	}
@@ -727,7 +819,7 @@ func (s *Rules) CheckAll(ctx context.Context, user db.User) ([]RuleChanges, erro
 		for _, rule := range list {
 			var own []Transaction
 			for _, c := range changes {
-				if c.After.Rule.Int64 == rule.ID && c.Before.Category != c.After.Category {
+				if c.After.Rule.Int64 == rule.ID && (c.Before.Category != c.After.Category || c.Before.Transfer != c.After.Transfer) {
 					own = append(own, Transaction{ListTransactionsBetweenRow: byID[c.ID]})
 				}
 			}
@@ -758,9 +850,23 @@ func (s *Rules) ApplyAll(ctx context.Context, user db.User) (Done, error) {
 	return done, err
 }
 
+// Given is what a payment is after the rules decided: a category, a transfer to an account (0:
+// one not in Moneta), or nothing.
+type Given struct {
+	Category int64
+	Transfer *int64
+}
+
+func givenOf(st state) Given {
+	if st.Transfer.Valid {
+		return Given{Transfer: &st.Transfer.Int64}
+	}
+	return Given{Category: st.Category.Int64}
+}
+
 // Release lets the rules decide again about a payment whose category was chosen by hand (spec
-// §5.1). It returns the category it has now (0: none).
-func (s *Rules) Release(ctx context.Context, user db.User, id int64) (category int64, done Done, err error) {
+// §5.1). It returns what it is now.
+func (s *Rules) Release(ctx context.Context, user db.User, id int64) (given Given, done Done, err error) {
 	err = s.store.Tx(ctx, func(q *db.Queries) error {
 		t, err := q.GetTransaction(ctx, db.GetTransactionParams{ID: id, HouseholdID: user.HouseholdID})
 		if err != nil {
@@ -781,16 +887,17 @@ func (s *Rules) Release(ctx context.Context, user db.User, id int64) (category i
 		if err != nil {
 			return err
 		}
-		next := byRule(decide(list, paymentOf(r)), s.stamp())
-		category = next.Category.Int64
+		next := byRule(decide(list, r), s.stamp(), stateOf(r))
+		given = givenOf(next)
 		done.Changed, done.Undo, err = finish(ctx, q, user.HouseholdID, undoData{Rows: []rowChange{{ID: id, Before: stateOf(r), After: next}}})
 		return err
 	})
-	return category, done, err
+	return given, done, err
 }
 
-// classifyNew asks the rules about new payments that have no category yet: those of an import,
-// or a payment in cash. It runs inside the transaction that made them.
+// classifyNew asks the rules about new payments that are nothing yet: those of an import, or a
+// payment in cash. It runs inside the transaction that made them; there is no undo, the import
+// has its own.
 func classifyNew(ctx context.Context, q *db.Queries, householdID int64, at string, isNew func(db.ListTransactionsBetweenRow) bool) error {
 	list, err := listRules(ctx, q, householdID)
 	if err != nil || len(list) == 0 {
@@ -800,17 +907,24 @@ func classifyNew(ctx context.Context, q *db.Queries, householdID int64, at strin
 	if err != nil {
 		return err
 	}
+	var changes []rowChange
 	for _, r := range all {
-		if r.CategoryID.Valid || !isNew(r) {
+		if r.CategoryID.Valid || r.TransferID.Valid || !isNew(r) {
 			continue
 		}
-		if winner := decide(list, paymentOf(r)); winner != nil {
-			if err := writeRow(ctx, q, householdID, r.ID, byRule(winner, at)); err != nil {
-				return err
-			}
+		if winner := decide(list, r); winner != nil {
+			now := stateOf(r)
+			changes = append(changes, rowChange{ID: r.ID, Before: now, After: byRule(winner, at, now)})
 		}
 	}
-	return nil
+	if len(changes) == 0 {
+		return nil
+	}
+	imported, err := q.ListImportedAccounts(ctx, householdID)
+	if err != nil {
+		return fmt.Errorf("listing imported accounts: %w", err)
+	}
+	return apply(ctx, q, householdID, complete(changes, all, imported, at))
 }
 
 // ---- Ready-made rules ----
@@ -960,11 +1074,15 @@ func addPacks(ctx context.Context, q *db.Queries, householdID int64, picks map[s
 			if r.State == "had" {
 				continue
 			}
-			if category == 0 {
-				category = r.CategoryID
-			}
-			if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: category, HouseholdID: householdID}); err != nil {
-				return notFound(err)
+			action, given := actionTransfer, sql.NullInt64{}
+			if r.Transfer == "" {
+				if category == 0 {
+					category = r.CategoryID
+				}
+				if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: category, HouseholdID: householdID}); err != nil {
+					return notFound(err)
+				}
+				action, given = actionCategory, sql.NullInt64{Int64: category, Valid: true}
 			}
 			conditions, err := json.Marshal(r.Conditions)
 			if err != nil {
@@ -972,7 +1090,7 @@ func addPacks(ctx context.Context, q *db.Queries, householdID int64, picks map[s
 			}
 			if _, err := q.CreateRule(ctx, db.CreateRuleParams{
 				HouseholdID: householdID, Position: position, Enabled: true, Conditions: string(conditions),
-				Action: actionCategory, CategoryID: sql.NullInt64{Int64: category, Valid: true},
+				Action: action, CategoryID: given,
 				Pack: sql.NullString{String: p.ID, Valid: true}, SeedKey: sql.NullString{String: key, Valid: true},
 			}); err != nil {
 				return fmt.Errorf("adding a ready-made rule: %w", err)

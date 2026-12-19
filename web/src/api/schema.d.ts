@@ -67,7 +67,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Forget an account number Moneta learned from a statement */
+        /** Forget an account number or a name Moneta learned for an account */
         delete: operations["forget-account-name"];
         options?: never;
         head?: never;
@@ -86,6 +86,40 @@ export interface paths {
         /** Write down a payment in cash */
         post: operations["create-cash-payment"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say how much cash there really is; the difference becomes one payment */
+        post: operations["create-cash-count"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash-counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a count of the cash, with the payment it made */
+        delete: operations["delete-cash-count"];
         options?: never;
         head?: never;
         patch?: never;
@@ -493,6 +527,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/savings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year of savings: what was paid in and taken out, the income, and moves that may be one */
+        get: operations["get-savings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/savings/chains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say whether two transfers are one move of savings through another account */
+        post: operations["answer-savings-chain"];
+        /** Take back the answer that two transfers are two moves */
+        delete: operations["forget-savings-chain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -618,6 +687,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transactions/{id}/sides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments in other accounts that can be the other side of this one */
+        get: operations["list-transfer-sides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Make a payment a transfer to an own account, chosen by hand */
+        put: operations["set-transfer"];
+        post?: never;
+        /** Say that a payment is no transfer: both sides go back to the rules */
+        delete: operations["remove-transfer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{id}/transfer-answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer whether a payment is a transfer; no is remembered */
+        post: operations["answer-transfer-check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{id}/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say whose wallet cash that was taken out went to */
+        put: operations["set-withdrawal-wallet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transfers/{id}/counted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a transfer into the sums of savings, or leave it out */
+        put: operations["set-transfer-counted"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transfers/{id}/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Make one move through another account two transfers again */
+        delete: operations["split-move"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/undo/{id}": {
         parameters: {
             query?: never;
@@ -706,6 +878,8 @@ export interface components {
             balance: number;
             /** @description Empty for cash */
             bank: string;
+            /** @description Cash only: the last count */
+            counted?: components["schemas"]["Counted"];
             hasPayments: boolean;
             /** Format: int64 */
             id: number;
@@ -781,6 +955,39 @@ export interface components {
             readonly $schema?: string;
             picks: components["schemas"]["Pick"][];
         };
+        "Answer-savings-chainRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Answer-savings-chainRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description The transfer that paid it in
+             */
+            in: number;
+            /** @description False: they are two moves; that is remembered */
+            one: boolean;
+            /**
+             * Format: int64
+             * @description The transfer that took the money out
+             */
+            out: number;
+        };
+        "Answer-transfer-checkRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Answer-transfer-checkRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description The payment on the other side; missing: it is no transfer
+             */
+            other?: number;
+        };
         ArchiveAccountInputBody: {
             /**
              * Format: uri
@@ -835,6 +1042,46 @@ export interface components {
             moneta: number;
             /** Format: int64 */
             statement: number;
+        };
+        CashCountFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CashCountFields.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description A cash account
+             */
+            account: number;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            amount: number;
+            /**
+             * Format: int64
+             * @description What the difference was; missing: Moneta decides (cash not recorded, or money from an own account)
+             */
+            category?: number;
+            /**
+             * Format: date
+             * @description Today or before: what was there at the end of that day
+             */
+            date: string;
+        };
+        CashCountOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CashCountOutputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            id: number;
+            /** @description The count of the same day that this one took the place of */
+            replaced?: components["schemas"]["CashCountFields"];
         };
         CashFields: {
             /**
@@ -915,6 +1162,8 @@ export interface components {
              * @description How many payments have it
              */
             payments: number;
+            /** @description Ready-made: which one it is, such as cash-not-recorded */
+            ready?: string;
             /**
              * Format: int64
              * @description How many rules give it
@@ -955,6 +1204,15 @@ export interface components {
              * @enum {string}
              */
             tax?: "health" | "learning" | "donation" | "pension" | "life" | "ask";
+        };
+        ChainHint: {
+            /**
+             * Format: int64
+             * @description The transfer out
+             */
+            id: number;
+            in: components["schemas"]["Move"];
+            out: components["schemas"]["Move"];
         };
         ChangePasswordInputBody: {
             /**
@@ -1004,6 +1262,15 @@ export interface components {
             to?: number;
             /** @description text: one of them is enough */
             words?: string[];
+        };
+        Counted: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: int64
+             * @description Cents Moneta did not know of; negative: money was missing
+             */
+            difference: number;
         };
         DoneBody: {
             /**
@@ -1185,6 +1452,13 @@ export interface components {
              * @description The rule that decides now, for other
              */
             rule?: number;
+            /** @description A rule about transfers: the payment on the other side */
+            side?: components["schemas"]["Transaction"];
+            /**
+             * @description A rule about transfers without a payment on the other side: Moneta adds it, or its statement may come
+             * @enum {string}
+             */
+            sideKind?: "added" | "waiting";
             transaction: components["schemas"]["Transaction"];
         };
         MonthSummary: {
@@ -1202,6 +1476,39 @@ export interface components {
              * @description How many payments have no category yet, in or out
              */
             unsorted: number;
+        };
+        Move: {
+            /**
+             * Format: int64
+             * @description Cents, positive
+             */
+            amount: number;
+            /** @description False: people do not want it in the sums */
+            counted: boolean;
+            /** Format: date */
+            date: string;
+            /**
+             * Format: int64
+             * @description Missing: an own account that is not in Moneta
+             */
+            from?: number;
+            /**
+             * Format: int64
+             * @description The transfer; of a move through another account, the one that came in
+             */
+            id: number;
+            /** @description Of a move through another account: the transfer out, then the one in */
+            parts?: number[];
+            /**
+             * Format: int64
+             * @description It went through this account on the way: two transfers that are one move
+             */
+            through?: number;
+            /**
+             * Format: int64
+             * @description Missing: an own account that is not in Moneta
+             */
+            to?: number;
         };
         "Move-ruleRequest": {
             /**
@@ -1233,7 +1540,7 @@ export interface components {
         PackRule: {
             /**
              * Format: int64
-             * @description Missing: the household deleted that category
+             * @description Missing: the household deleted that category, or the rule makes transfers
              */
             category?: number;
             conditions: components["schemas"]["Condition"][];
@@ -1244,6 +1551,11 @@ export interface components {
              * @enum {string}
              */
             state?: "had" | "gone";
+            /**
+             * @description The rule makes transfers to an own account that is not in Moneta
+             * @enum {string}
+             */
+            transfer?: "outside";
         };
         PacksOutputBody: {
             /**
@@ -1253,6 +1565,15 @@ export interface components {
              */
             readonly $schema?: string;
             packs: components["schemas"]["Pack"][];
+        };
+        PairCheck: {
+            candidates: components["schemas"]["Transaction"][];
+            /**
+             * Format: int64
+             * @description The id of the payment
+             */
+            id: number;
+            payment: components["schemas"]["Transaction"];
         };
         Part: {
             /**
@@ -1316,7 +1637,7 @@ export interface components {
             readonly $schema?: string;
             /**
              * Format: int64
-             * @description What the payments that fit get; needed
+             * @description What the payments that fit get; it or transfer is needed
              */
             category?: number;
             /** @description All of them must fit */
@@ -1333,6 +1654,8 @@ export interface components {
              * @description The rule that is changed; missing for a new one
              */
             rule?: number;
+            /** @description The payments that fit are transfers to this account, instead of getting a category */
+            transfer?: components["schemas"]["TransferTo"];
         };
         PreviewOutputBody: {
             /**
@@ -1431,6 +1754,8 @@ export interface components {
              * @description The rule that was saved
              */
             rule?: number;
+            /** @description A rule made it a transfer to this account */
+            transfer?: components["schemas"]["TransferTo"];
             /**
              * Format: int64
              * @description Undoes it, while nothing else was changed
@@ -1440,7 +1765,7 @@ export interface components {
         Rule: {
             /**
              * Format: int64
-             * @description What the payments that fit get; needed
+             * @description What the payments that fit get; it or transfer is needed
              */
             category?: number;
             /** @description All of them must fit */
@@ -1462,6 +1787,8 @@ export interface components {
              * @description How many payments it sorted
              */
             payments: number;
+            /** @description The payments that fit are transfers to this account, instead of getting a category */
+            transfer?: components["schemas"]["TransferTo"];
         };
         RuleChanges: {
             /** Format: int64 */
@@ -1490,7 +1817,7 @@ export interface components {
             before?: number[];
             /**
              * Format: int64
-             * @description What the payments that fit get; needed
+             * @description What the payments that fit get; it or transfer is needed
              */
             category?: number;
             /** @description All of them must fit */
@@ -1501,6 +1828,25 @@ export interface components {
             manual?: boolean;
             /** @description Only a name that was typed */
             name?: string;
+            /** @description The payments that fit are transfers to this account, instead of getting a category */
+            transfer?: components["schemas"]["TransferTo"];
+        };
+        SavingsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SavingsOutputBody.json
+             */
+            readonly $schema?: string;
+            hints: components["schemas"]["ChainHint"][];
+            /** @description Cents that came in to the household in each month, January first */
+            income: number[];
+            /** @description Of the year, the newest first */
+            moves: components["schemas"]["Move"][];
+            /** Format: int64 */
+            year: number;
+            /** @description All years with moves, the oldest first */
+            years: number[];
         };
         SessionOutputBody: {
             /**
@@ -1529,6 +1875,28 @@ export interface components {
              */
             readonly $schema?: string;
             on: boolean;
+        };
+        "Set-transfer-countedRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-transfer-countedRequest.json
+             */
+            readonly $schema?: string;
+            counted: boolean;
+        };
+        "Set-withdrawal-walletRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-withdrawal-walletRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description A cash account; missing: nobody follows that cash, and it keeps its category
+             */
+            wallet?: number;
         };
         Settings: {
             closing?: components["schemas"]["LineRule"];
@@ -1572,6 +1940,16 @@ export interface components {
             /** @description The ready-made categories, with ids only good for this answer */
             categories: components["schemas"]["Category"][];
             packs: components["schemas"]["Pack"][];
+        };
+        SidesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SidesOutputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The nearest day first */
+            transactions: components["schemas"]["Transaction"][];
         };
         StatementLine: {
             /**
@@ -1627,12 +2005,17 @@ export interface components {
              */
             amount: number;
             /**
-             * @description Who chose the category
+             * @description Who chose the category or the transfer
              * @enum {string}
              */
             by?: "manual" | "rule" | "auto_match" | "import";
             /** Format: int64 */
             category?: number;
+            /**
+             * Format: int64
+             * @description It is what a count of the cash found, and this is what was counted (cents)
+             */
+            counted?: number;
             /**
              * Format: date
              * @description The day the bank booked it
@@ -1648,6 +2031,8 @@ export interface components {
             file?: string;
             /** Format: int64 */
             id: number;
+            /** @description Moneta added it as the other side of a transfer: its account has no statements */
+            mirror?: boolean;
             note?: string;
             /** @description People wrote it down themselves: it was paid in cash */
             own?: boolean;
@@ -1661,6 +2046,8 @@ export interface components {
             rule?: number;
             /** @description When it was paid, in the bank's local time, if the statement says */
             time?: string;
+            /** @description It went to or came from an own account, so it has no category */
+            transfer?: components["schemas"]["TransferSide"];
             who?: string;
         };
         TransactionFields: {
@@ -1684,6 +2071,8 @@ export interface components {
              * @example https://example.com/api/schemas/TransactionsOutputBody.json
              */
             readonly $schema?: string;
+            /** @description Payments of the month that may be transfers: Moneta is not sure */
+            checks: components["schemas"]["PairCheck"][];
             /**
              * Format: int64
              * @description How many fit the filters, also those not on this page
@@ -1702,6 +2091,45 @@ export interface components {
             summary: components["schemas"]["MonthSummary"];
             /** @description The newest first, 100 at a time */
             transactions: components["schemas"]["Transaction"][];
+            /** @description Cash taken out this month when it is not clear whose wallet it went to */
+            withdrawals: components["schemas"]["Transaction"][];
+        };
+        TransferFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TransferFields.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Missing: an own account that is not in Moneta
+             */
+            account?: number;
+            /**
+             * Format: int64
+             * @description The payment on the other side; missing: Moneta finds it, adds it, or waits for it
+             */
+            other?: number;
+        };
+        TransferSide: {
+            /**
+             * Format: int64
+             * @description The account on the other side; missing: an own account that is not in Moneta
+             */
+            account?: number;
+            /**
+             * Format: int64
+             * @description The payment there; missing: its statement is not here yet, or never comes
+             */
+            other?: number;
+        };
+        TransferTo: {
+            /**
+             * Format: int64
+             * @description Missing: an own account that is not in Moneta
+             */
+            account?: number;
         };
         UpdateOutputBody: {
             /**
@@ -1921,7 +2349,10 @@ export interface operations {
     };
     "forget-account-name": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Where Moneta learned it */
+                from?: "statement" | "transfer";
+            };
             header?: never;
             path: {
                 id: number;
@@ -1970,6 +2401,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CashOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-cash-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashCountFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashCountOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-cash-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -3054,6 +3547,99 @@ export interface operations {
             };
         };
     };
+    "get-savings": {
+        parameters: {
+            query?: {
+                /** @description Missing: the newest year that has moves */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "answer-savings-chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer-savings-chainRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "forget-savings-chain": {
+        parameters: {
+            query: {
+                out: number;
+                in: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-session": {
         parameters: {
             query?: never;
@@ -3359,6 +3945,235 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReleaseOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-transfer-sides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SidesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "answer-transfer-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer-transfer-checkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-withdrawal-wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-withdrawal-walletRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-transfer-counted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-transfer-countedRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "split-move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
