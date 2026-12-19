@@ -111,6 +111,7 @@ export function simulate(debts: Open[], start: string, plan?: Plan, once?: Once)
   const left = new Map(debts.map((d) => [d.id, d.left]))
   const usual = debts.reduce((sum, d) => sum + d.payment, 0)
   const months: DebtMonth[] = []
+  const by: Record<number, number> = {}
   let total = 0
   let month = start
   const open = () => debts.filter((d) => left.get(d.id)! > 0)
@@ -120,6 +121,7 @@ export function simulate(debts: Open[], start: string, plan?: Plan, once?: Once)
     for (const d of open()) {
       const cost = monthlyInterest({ ...d, left: left.get(d.id)! })
       interest += cost
+      by[d.id] = (by[d.id] ?? 0) + cost
       left.set(d.id, left.get(d.id)! + cost)
     }
     const give = (id: number, amount: number) => {
@@ -141,13 +143,23 @@ export function simulate(debts: Open[], start: string, plan?: Plan, once?: Once)
             ? 1
             : b.rate - a.rate,
     )
-    for (const d of order) more = give(d.id, more)
+    const extra: Record<number, number> = {}
+    for (const d of order) {
+      const rest = give(d.id, more)
+      if (rest < more) extra[d.id] = more - rest
+      more = rest
+    }
     total += interest
-    months.push({ month, left: Object.fromEntries(left), paid, interest })
+    months.push({ month, left: Object.fromEntries(left), paid, interest, ...(Object.keys(extra).length > 0 && { extra }) })
     month = moveMonth(month, 1)
   }
   const ends = !open().length
-  return { free: ends ? (months.at(-1)?.month ?? moveMonth(start, -1)) : undefined, interest: total, months: ends ? months : months.slice(0, 120) }
+  return {
+    free: ends ? (months.at(-1)?.month ?? moveMonth(start, -1)) : undefined,
+    interest: total,
+    interestBy: by,
+    months: ends ? months : months.slice(0, 120),
+  }
 }
 
 export function payoff(debts: Open[], start: string, plan: Plan, once?: Once) {

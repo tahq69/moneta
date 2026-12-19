@@ -32,12 +32,15 @@ type RulePack struct {
 }
 
 // PackRule is a ready-made rule. Category is the key of a ready-made category; a rule without
-// one makes transfers: Transfer is then "outside", an own account that is not in Moneta (the
-// only kind a pack can name).
+// one makes transfers or payments of debts. Transfer is then "outside", an own account that is not
+// in Moneta (the only kind a pack can name). Debt is what is in the payments ("principal",
+// "interest" or "both") of the debt whose contract number stands in them: a pack knows no debts
+// of the household.
 type PackRule struct {
 	Key        string            `json:"key"`
 	Category   string            `json:"category,omitempty"`
 	Transfer   string            `json:"transfer,omitempty"`
+	Debt       string            `json:"debt,omitempty"`
 	Conditions []rules.Condition `json:"conditions"`
 }
 

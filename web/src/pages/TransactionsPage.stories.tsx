@@ -503,6 +503,13 @@ export const TagNotSaved = meta.story({
   },
 })
 
+/** An option, once its list takes presses: a list that is still opening does not. */
+async function pressable(name: string) {
+  const option = await screen.findByRole('option', { name })
+  await waitFor(() => expect(getComputedStyle(option).pointerEvents).not.toBe('none'))
+  return option
+}
+
 /** The state gives tax back for some payments. Which, is said here or in their category. */
 export const ForTheTaxRefund = meta.story({
   globals: { viewport: { value: 'desktop' } },
@@ -510,11 +517,11 @@ export const ForTheTaxRefund = meta.story({
     await userEvent.click(await canvas.findByRole('button', { name: 'More for “Cinema Riverside”' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Tax refund' }))
     await userEvent.click(await screen.findByLabelText('What it counts as'))
-    await userEvent.click(await screen.findByRole('option', { name: 'Education' }))
+    await userEvent.click(await pressable('Education'))
     // A list that is still fading out takes the next press.
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
     await userEvent.click(await screen.findByLabelText('Whom was it for?'))
-    await userEvent.click(await screen.findByRole('option', { name: 'Mia' }))
+    await userEvent.click(await pressable('Mia'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText('Education: counts for Mia.')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

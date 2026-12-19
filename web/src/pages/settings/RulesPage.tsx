@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { useAccounts, usePeople } from '@/api/accounts'
 import { useCategoryList } from '@/api/categories'
+import { useDebts } from '@/api/debts'
 import { usePacks, useRuleActions, useRuleNames, useRules } from '@/api/rules'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
 import { ListRow } from '@/components/ListRow'
@@ -91,18 +92,19 @@ export function Rules() {
   const people = usePeople()
   const nameOf = useRuleNames()
   const actions = useRuleActions()
-  const queries = [rules, packs, categories, accounts, people]
+  const debts = useDebts()
+  const queries = [rules, packs, categories, accounts, people, debts]
   const failed = queries.find((q) => q.error)?.error
   return (
     <RulesPage
       data={
-        rules.data && packs.data && categories.data && accounts.data && people.data
+        rules.data && packs.data && categories.data && accounts.data && people.data && debts.data
           ? {
               rules: rules.data,
               packs: packs.data,
               suggestions: [],
               categories: categories.data.categories,
-              debts: [],
+              debts: debts.data.debts,
               tags: [],
               accounts: accounts.data,
               people: people.data,

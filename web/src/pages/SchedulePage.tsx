@@ -1,8 +1,10 @@
 import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDebtActions, useDebts } from '@/api/debts'
 import { ColumnMapper } from '@/components/ColumnMapper'
 import { Columns } from '@/components/Columns'
 import { FormError } from '@/components/FormError'
@@ -47,7 +49,37 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Schedule). M6 connects it to the API and gives it a place in router.tsx.
+/**
+ * The page that brings the schedule of a lender in: /debts/$id/schedule. The server keeps no file: what was chosen is
+ * kept here and sent again when people save.
+ */
+export function ScheduleRoute() {
+  const { id: text } = useParams({ strict: false })
+  const id = Number(text)
+  const navigate = useNavigate()
+  const overview = useDebts()
+  const actions = useDebtActions()
+  const source = useRef<Source>(undefined)
+  return (
+    <SchedulePage
+      debt={overview.data?.debts.find((d) => d.id === id)}
+      error={overview.error?.message}
+      onRetry={() => void overview.refetch()}
+      onRead={async (next, settings) => {
+        const reading = await actions.readSchedule(id, next, settings)
+        source.current = next
+        return reading
+      }}
+      onSave={async ({ settings }) => {
+        if (source.current === undefined) throw new Error('No schedule was read')
+        await actions.saveSchedule(id, source.current, settings)
+      }}
+      onBack={() => void navigate({ to: '/debts/$id', params: { id: String(id) } })}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Schedule); ScheduleRoute connects it to the API.
 export function SchedulePage({ debt, error, onRetry, ...actions }: Props) {
   const { t } = useTranslation()
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
@@ -198,6 +230,7 @@ function ScheduleEditor({ debt, start, onRead, onSave }: EditorProps) {
         lines={lines}
         roles={SCHEDULE_ROLES.map((value) => ({ value, label: t(`schedule.roles.${value}`) }))}
         several={['ignore', 'fee']}
+        spaces
       />
       <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-16">
         <section className="flex flex-col gap-4">

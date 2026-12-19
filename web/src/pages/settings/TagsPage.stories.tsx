@@ -36,7 +36,8 @@ export const ArchiveAndUndo = meta.story({
     await userEvent.click(await canvas.findByRole('button', { name: /^Vacation 2026/ }))
     await userEvent.click(await screen.findByRole('button', { name: 'Archive' }))
     await screen.findByText('“Vacation 2026” is archived.')
-    const archive = within(canvas.getByRole('region', { name: 'Archive' }))
+    // The sheet that is still closing hides the page.
+    const archive = within(await canvas.findByRole('region', { name: 'Archive' }))
     await archive.findByRole('button', { name: /^Vacation 2026/ })
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(archive.queryByRole('button', { name: /^Vacation 2026/ })).not.toBeInTheDocument())

@@ -11,10 +11,14 @@ import {
   SparklesIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useDebt, useDebtActions, useDebts } from '@/api/debts'
+import { useRuleNames, useRules } from '@/api/rules'
 import { BalanceChart } from '@/components/BalanceChart'
 import { Columns } from '@/components/Columns'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -83,7 +87,54 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Debt). M6 connects it to the API and gives it a place in router.tsx.
+/** The page of one debt on the server: /debts/$id. */
+export function DebtRoute() {
+  const { id: text } = useParams({ strict: false })
+  const id = Number(text)
+  const navigate = useNavigate()
+  const ruleOf = useRuleNames()
+  const debt = useDebt(id, ruleOf)
+  const overview = useDebts()
+  const rules = useRules()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const actions = useDebtActions()
+  const queries = [debt, overview, rules, accounts, people]
+  // A debt that was just deleted answers 404 while the page leaves: what is on screen stays.
+  const failed = queries.find((q) => q.error && !q.data)?.error
+  const back = () => void navigate({ to: '/debts' })
+  return (
+    <DebtPage
+      data={
+        debt.data && overview.data && rules.data && accounts.data && people.data
+          ? {
+              ...debt.data,
+              rules: rules.data.filter((rule) => debt.data.rules.includes(rule.id)),
+              today: overview.data.today,
+              accounts: accounts.data,
+              people: people.data,
+            }
+          : undefined
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onBack={back}
+      onSave={(fields) => actions.save(id, fields)}
+      onClosed={(closed) => actions.setClosed(id, closed)}
+      onDelete={() => actions.remove(id)}
+      onSaveInstalment={(fields, old) => actions.saveInstalment(id, fields, old)}
+      onDeleteInstalment={(instalment) => actions.deleteInstalment(id, instalment)}
+      onClearSchedule={() => actions.clearSchedule(id)}
+      onImportSchedule={() => void navigate({ to: '/debts/$id/schedule', params: { id: String(id) } })}
+      onOpenPayment={({ date }) => void navigate({ to: '/transactions', search: { month: date.slice(0, 7), debt: id } as never })}
+      onOpenPayments={() => void navigate({ to: '/transactions', search: { month: 'all', debt: id } as never })}
+      onOpenRule={({ id: rule }) => void navigate({ to: '/rules/$id', params: { id: String(rule) } })}
+      onMakeRule={() => void navigate({ to: '/rules/new', search: { debt: id } as never })}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Debt); DebtRoute connects it to the API.
 export function DebtPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

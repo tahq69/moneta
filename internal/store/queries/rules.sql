@@ -6,12 +6,14 @@ SELECT * FROM rules WHERE household_id = ? ORDER BY position, id;
 SELECT * FROM rules WHERE id = ? AND household_id = ?;
 
 -- name: CreateRule :one
-INSERT INTO rules (household_id, position, enabled, name, conditions, action, category_id, transfer_to, pack, seed_key)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO rules (household_id, position, enabled, name, conditions, action, category_id, transfer_to, pack, seed_key,
+                   debt_id, debt_by_reference, debt_part)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING *;
 
 -- name: UpdateRule :exec
 UPDATE rules SET name = ?, conditions = ?, action = ?, category_id = ?, transfer_to = ?,
+                 debt_id = ?, debt_by_reference = ?, debt_part = ?,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE id = ? AND household_id = ?;
 
@@ -28,12 +30,17 @@ DELETE FROM rules WHERE id = ? AND household_id = ?;
 -- Undo puts a rule back as it was, with its id, so the payments it sorted point to it again.
 -- name: PutRule :exec
 INSERT INTO rules (id, household_id, position, enabled, name, conditions, action, category_id, transfer_to, pack,
-                   seed_key, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   seed_key, created_at, updated_at, debt_id, debt_by_reference, debt_part)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     position = excluded.position, enabled = excluded.enabled, name = excluded.name,
     conditions = excluded.conditions, action = excluded.action, category_id = excluded.category_id,
-    transfer_to = excluded.transfer_to, updated_at = excluded.updated_at;
+    transfer_to = excluded.transfer_to, updated_at = excluded.updated_at, debt_id = excluded.debt_id,
+    debt_by_reference = excluded.debt_by_reference, debt_part = excluded.debt_part;
+
+-- Rules about a debt that goes are deleted with it; the service keeps their payments.
+-- name: ListDebtRules :many
+SELECT * FROM rules WHERE household_id = ? AND action = 'debt' ORDER BY position, id;
 
 -- How many payments each rule sorted, and the day of the newest.
 -- name: RuleUse :many

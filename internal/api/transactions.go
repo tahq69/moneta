@@ -24,6 +24,7 @@ type Transaction struct {
 	Fee         int64         `json:"fee,omitempty" doc:"Cents the bank took on top"`
 	Category    int64         `json:"category,omitempty"`
 	Transfer    *TransferSide `json:"transfer,omitempty" doc:"It went to or came from an own account, so it has no category"`
+	Debt        *DebtLink     `json:"debt,omitempty" doc:"It pays a debt, so it has no category"`
 	By          string        `json:"by,omitempty" enum:"manual,rule,auto_match,import" doc:"Who chose the category or the transfer"`
 	Rule        int64         `json:"rule,omitempty" doc:"The rule that chose it"`
 	Own         bool          `json:"own,omitempty" doc:"People wrote it down themselves: it was paid in cash"`
@@ -62,6 +63,9 @@ func toTransaction(t service.Transaction) Transaction {
 		}
 		out.Transfer = &TransferSide{Account: other, Other: cmp.Or(t.OtherID, t.MirrorID)}
 	}
+	if t.DebtID.Valid && !t.TransferID.Valid {
+		out.Debt = &DebtLink{ID: t.DebtID.Int64, Interest: t.DebtInterest}
+	}
 	if t.Counted.Valid {
 		out.Counted = &t.Counted.Int64
 	}
@@ -73,7 +77,8 @@ func toTransaction(t service.Transaction) Transaction {
 
 // Part is a part of what was spent in a month.
 type Part struct {
-	Category int64  `json:"category,omitempty" doc:"Missing: payments without a category"`
+	Category int64  `json:"category,omitempty" doc:"Missing: payments without a category, or of debts"`
+	Debts    bool   `json:"debts,omitempty" doc:"The payments of debts: interest and what was paid back"`
 	Amount   int64  `json:"amount" doc:"Cents, positive"`
 	Inside   []Part `json:"inside,omitempty" nullable:"false" doc:"The categories inside it"`
 }
@@ -81,7 +86,7 @@ type Part struct {
 func toParts(parts []service.Part) []Part {
 	out := make([]Part, len(parts))
 	for i, p := range parts {
-		out[i] = Part{Category: p.Category, Amount: p.Amount}
+		out[i] = Part{Category: p.Category, Debts: p.Debts, Amount: p.Amount}
 		if len(p.Inside) > 0 {
 			out[i].Inside = toParts(p.Inside)
 		}
@@ -101,6 +106,7 @@ type TransactionsInput struct {
 	Account  int64  `query:"account"`
 	Category string `query:"category" pattern:"^(none|[1-9][0-9]*)$" doc:"A category with the ones inside it, or none"`
 	Rule     int64  `query:"rule" doc:"Only payments this rule sorted"`
+	Debt     int64  `query:"debt" doc:"Only payments of this debt"`
 	Kind     string `query:"kind" enum:"out,in,transfer,debt"`
 	Search   string `query:"search" maxLength:"100"`
 	Offset   int    `query:"offset" minimum:"0"`
@@ -201,7 +207,9 @@ func registerTransactions(a huma.API, d Deps) {
 		Summary:     "Payments that fit the filters, and the summary of their month",
 		Tags:        tags,
 	}, func(ctx context.Context, in *TransactionsInput) (*TransactionsOutput, error) {
-		f := service.Filters{Month: in.Month, Account: in.Account, Rule: in.Rule, Kind: in.Kind, Search: in.Search, Offset: in.Offset}
+		f := service.Filters{
+			Month: in.Month, Account: in.Account, Rule: in.Rule, Debt: in.Debt, Kind: in.Kind, Search: in.Search, Offset: in.Offset,
+		}
 		if in.Category == "none" {
 			f.None = true
 		} else if in.Category != "" {

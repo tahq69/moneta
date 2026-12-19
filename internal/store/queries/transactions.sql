@@ -10,6 +10,7 @@ ORDER BY month;
 SELECT t.id, t.account_id, t.batch_id, t.booked_on, t.occurred_at, t.amount, t.fee,
        t.counterparty, t.description, t.reference, t.raw, t.category_id, t.source, t.note,
        t.locked, t.classified_by_rule_id, t.classified_at, t.transfer_id, t.mirror, t.not_transfer,
+       t.debt_id, t.debt_interest,
        CAST(coalesce(b.file_name, '') AS TEXT) AS file_name,
        tr.from_account_id AS transfer_from, tr.to_account_id AS transfer_to,
        CAST(coalesce((SELECT o.id FROM transactions o
@@ -30,11 +31,12 @@ LIMIT sqlc.arg(max_rows);
 -- name: GetTransaction :one
 SELECT * FROM transactions WHERE id = ? AND household_id = ?;
 
--- What a payment is (spec section 5.1): a category, a side of a transfer, or nothing, and who
--- chose it: people (manual, locked), a rule (with its id), Moneta (auto_match), or nobody.
+-- What a payment is (spec section 5.1): a category, a side of a transfer, a payment of a debt (with
+-- the part of it that is interest), or nothing, and who chose it: people (manual, locked), a rule
+-- (with its id), Moneta (auto_match), or nobody.
 -- name: SetTransactionClassification :exec
 UPDATE transactions SET category_id = ?, source = ?, locked = ?, classified_at = ?, classified_by_rule_id = ?,
-                        transfer_id = ?, not_transfer = ?
+                        transfer_id = ?, not_transfer = ?, debt_id = ?, debt_interest = ?
 WHERE id = ? AND household_id = ?;
 
 -- name: SetTransactionNote :exec

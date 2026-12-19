@@ -147,7 +147,7 @@ func (q *Queries) GetCountOfTransaction(ctx context.Context, arg GetCountOfTrans
 }
 
 const getTransaction = `-- name: GetTransaction :one
-SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note, classified_by_rule_id, transfer_id, mirror, not_transfer FROM transactions WHERE id = ? AND household_id = ?
+SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note, classified_by_rule_id, transfer_id, mirror, not_transfer, debt_id, debt_interest FROM transactions WHERE id = ? AND household_id = ?
 `
 
 type GetTransactionParams struct {
@@ -183,6 +183,8 @@ func (q *Queries) GetTransaction(ctx context.Context, arg GetTransactionParams) 
 		&i.TransferID,
 		&i.Mirror,
 		&i.NotTransfer,
+		&i.DebtID,
+		&i.DebtInterest,
 	)
 	return i, err
 }
@@ -264,6 +266,7 @@ const listTransactionsBetween = `-- name: ListTransactionsBetween :many
 SELECT t.id, t.account_id, t.batch_id, t.booked_on, t.occurred_at, t.amount, t.fee,
        t.counterparty, t.description, t.reference, t.raw, t.category_id, t.source, t.note,
        t.locked, t.classified_by_rule_id, t.classified_at, t.transfer_id, t.mirror, t.not_transfer,
+       t.debt_id, t.debt_interest,
        CAST(coalesce(b.file_name, '') AS TEXT) AS file_name,
        tr.from_account_id AS transfer_from, tr.to_account_id AS transfer_to,
        CAST(coalesce((SELECT o.id FROM transactions o
@@ -310,6 +313,8 @@ type ListTransactionsBetweenRow struct {
 	TransferID         sql.NullInt64
 	Mirror             bool
 	NotTransfer        bool
+	DebtID             sql.NullInt64
+	DebtInterest       int64
 	FileName           string
 	TransferFrom       sql.NullInt64
 	TransferTo         sql.NullInt64
@@ -356,6 +361,8 @@ func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransacti
 			&i.TransferID,
 			&i.Mirror,
 			&i.NotTransfer,
+			&i.DebtID,
+			&i.DebtInterest,
 			&i.FileName,
 			&i.TransferFrom,
 			&i.TransferTo,
@@ -393,7 +400,7 @@ func (q *Queries) SetTransactionAmount(ctx context.Context, arg SetTransactionAm
 
 const setTransactionClassification = `-- name: SetTransactionClassification :exec
 UPDATE transactions SET category_id = ?, source = ?, locked = ?, classified_at = ?, classified_by_rule_id = ?,
-                        transfer_id = ?, not_transfer = ?
+                        transfer_id = ?, not_transfer = ?, debt_id = ?, debt_interest = ?
 WHERE id = ? AND household_id = ?
 `
 
@@ -405,12 +412,15 @@ type SetTransactionClassificationParams struct {
 	ClassifiedByRuleID sql.NullInt64
 	TransferID         sql.NullInt64
 	NotTransfer        bool
+	DebtID             sql.NullInt64
+	DebtInterest       int64
 	ID                 int64
 	HouseholdID        int64
 }
 
-// What a payment is (spec section 5.1): a category, a side of a transfer, or nothing, and who
-// chose it: people (manual, locked), a rule (with its id), Moneta (auto_match), or nobody.
+// What a payment is (spec section 5.1): a category, a side of a transfer, a payment of a debt (with
+// the part of it that is interest), or nothing, and who chose it: people (manual, locked), a rule
+// (with its id), Moneta (auto_match), or nobody.
 func (q *Queries) SetTransactionClassification(ctx context.Context, arg SetTransactionClassificationParams) error {
 	_, err := q.db.ExecContext(ctx, setTransactionClassification,
 		arg.CategoryID,
@@ -420,6 +430,8 @@ func (q *Queries) SetTransactionClassification(ctx context.Context, arg SetTrans
 		arg.ClassifiedByRuleID,
 		arg.TransferID,
 		arg.NotTransfer,
+		arg.DebtID,
+		arg.DebtInterest,
 		arg.ID,
 		arg.HouseholdID,
 	)

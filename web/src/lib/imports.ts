@@ -26,6 +26,8 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number]
 
 export const SEPARATORS = [';', ',', '\t'] as const satisfies readonly Schemas['Settings']['separator'][]
+/** Schedules copied from a PDF may also split their columns by spaces; statements never do. */
+export const SCHEDULE_SEPARATORS = [...SEPARATORS, ' '] as const satisfies readonly Schemas['ScheduleSettings']['separator'][]
 export const DATE_FORMATS = ['DD.MM.YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const satisfies readonly Schemas['Settings']['dates'][]
 
 /** "The column with this number holds this text." */
@@ -33,7 +35,7 @@ export type LineRule = { column: number; value: string }
 
 /** How to read the cells of a table, and what each column holds. */
 export type TableSettings<R extends string> = {
-  separator: (typeof SEPARATORS)[number]
+  separator: (typeof SCHEDULE_SEPARATORS)[number]
   /** The line of the first payment, from 1. The line above it has the names of the columns. */
   firstLine: number
   decimal: ',' | '.'

@@ -10,6 +10,7 @@ import {
   monthsBetween,
   paidShare,
   partOf,
+  planSteps,
   savedBy,
   scheduleMonths,
   timeName,
@@ -112,4 +113,109 @@ it('missingScheduleRoles asks for a date and for what the debt gets', () => {
   expect(missingScheduleRoles(['date', 'left'])).toEqual([])
   expect(missingScheduleRoles(['date', 'total'])).toEqual(['principal'])
   expect(missingScheduleRoles(['date', 'total', 'interest'])).toEqual([])
+})
+
+describe('planSteps', () => {
+  const two = [
+    { id: 1, left: 300_00 },
+    { id: 2, left: 1000_00 },
+  ]
+  const at = (name: string, left: Record<number, number>, paid: number, extra?: Record<number, number>): DebtMonth => ({
+    month: name,
+    left,
+    paid,
+    interest: 0,
+    ...(extra && { extra }),
+  })
+  // Only the usual payments: both end later and cost more.
+  const baseline = { free: '2027-09', interest: 90_00, interestBy: { 1: 20_00, 2: 70_00 }, months: [at('2027-01', { 1: 200_00, 2: 950_00 }, 150_00)] }
+
+  it('says what to pay, where the money of a finished debt goes, what each costs and saves, and the end', () => {
+    const course = {
+      free: '2027-04',
+      interest: 50_00,
+      interestBy: { 1: 10_00, 2: 40_00 },
+      months: [
+        at('2027-01', { 1: 150_00, 2: 900_00 }, 250_00, { 1: 100_00 }),
+        at('2027-02', { 1: 0, 2: 800_00 }, 250_00, { 1: 100_00, 2: 50_00 }),
+        at('2027-03', { 1: 0, 2: 550_00 }, 250_00, { 2: 150_00 }),
+        at('2027-04', { 1: 0, 2: 0 }, 250_00, { 2: 150_00 }),
+      ],
+    }
+    const { steps, varies } = planSteps(course, baseline, two)
+    expect(steps).toEqual([
+      { kind: 'start', month: '2027-01', onTop: { to: 1, amount: 100_00 } },
+      {
+        kind: 'done',
+        month: '2027-02',
+        debt: 1,
+        cost: { interest: 10_00, saved: 10_00 },
+        then: { kind: 'more', to: 2, amount: 150_00, before: 100_00, freed: 50_00 },
+      },
+      { kind: 'free', month: '2027-04', last: { debt: 2, cost: { interest: 40_00, saved: 30_00 } }, total: { interest: 50_00, saved: 40_00 } },
+    ])
+    expect(varies).toBe(false)
+  })
+
+  it('one debt and nothing on top: what to pay, and the end with nothing saved', () => {
+    const course = { free: '2027-02', interest: 2_00, interestBy: { 1: 2_00 }, months: [at('2027-01', { 1: 150_00 }, 151_00), at('2027-02', { 1: 0 }, 151_00)] }
+    expect(planSteps(course, course, [{ id: 1, left: 300_00 }]).steps).toEqual([
+      { kind: 'start', month: '2027-01', onTop: { to: undefined, amount: 0 } },
+      { kind: 'free', month: '2027-02', total: { interest: 2_00, saved: 0 } },
+    ])
+  })
+
+  it('nothing on top: the money of a finished debt goes to the next one', () => {
+    const course = {
+      free: '2027-03',
+      interest: 0,
+      months: [at('2027-01', { 1: 0, 2: 800_00 }, 300_00), at('2027-02', { 1: 0, 2: 550_00 }, 300_00, { 2: 50_00 }), at('2027-03', { 1: 0, 2: 0 }, 300_00, { 2: 50_00 })],
+    }
+    const done = planSteps(course, baseline, two).steps[1]
+    expect(done).toEqual({ kind: 'done', month: '2027-01', debt: 1, then: { kind: 'freed', to: 2, amount: 50_00 } })
+  })
+
+  it('the same money moves on, or what a debt freed stays with the family', () => {
+    const moves = {
+      free: '2027-03',
+      interest: 0,
+      months: [
+        at('2027-01', { 1: 0, 2: 800_00 }, 400_00, { 1: 100_00 }),
+        at('2027-02', { 1: 0, 2: 600_00 }, 200_00, { 2: 100_00 }),
+        at('2027-03', { 1: 0, 2: 0 }, 200_00, { 2: 100_00 }),
+      ],
+    }
+    expect(planSteps(moves, baseline, two).steps[1]).toMatchObject({ then: { kind: 'moves', to: 2, amount: 100_00 } })
+    const kept = { ...moves, months: [at('2027-01', { 1: 0, 2: 800_00 }, 400_00, { 2: 100_00 }), ...moves.months.slice(1)] }
+    expect(planSteps(kept, baseline, two).steps[1]).toMatchObject({ then: { kind: 'kept' } })
+  })
+
+  it('two in the same month: only the last says where the money goes', () => {
+    const three = [...two, { id: 3, left: 5000_00 }]
+    const course = {
+      interest: 0,
+      months: [at('2027-01', { 1: 0, 2: 0, 3: 4000_00 }, 600_00, { 1: 100_00 }), at('2027-02', { 1: 0, 2: 0, 3: 3000_00 }, 600_00, { 3: 500_00 })],
+    }
+    const [, first, second] = planSteps(course, baseline, three).steps
+    expect(first).toEqual({ kind: 'done', month: '2027-01', debt: 1 })
+    expect(second).toMatchObject({ debt: 2, then: { kind: 'more', to: 3 } })
+  })
+
+  it('saves nothing to compare with when the usual payments never end', () => {
+    const never = { interest: 999_00, interestBy: { 1: 999_00 }, months: [at('2027-01', { 1: 310_00 }, 1_00)] }
+    const course = { free: '2027-01', interest: 3_00, interestBy: { 1: 3_00 }, months: [at('2027-01', { 1: 0 }, 303_00, { 1: 300_00 })] }
+    expect(planSteps(course, never, [{ id: 1, left: 300_00 }]).steps.at(-1)).toEqual({ kind: 'free', month: '2027-01', total: { interest: 3_00 } })
+  })
+
+  it('notices a schedule that changes the payment; a course that never ends has no end', () => {
+    const course = { interest: 0, months: [at('2027-01', { 1: 290_00 }, 12_00), at('2027-02', { 1: 280_00 }, 11_00), at('2027-03', { 1: 270_00 }, 10_00)] }
+    const { steps, varies } = planSteps(course, course, [{ id: 1, left: 300_00 }])
+    expect(varies).toBe(true)
+    expect(steps.map((s) => s.kind)).toEqual(['start'])
+  })
+
+  it('has nothing to say without months', () => {
+    const none = { free: '2026-12', interest: 0, months: [] }
+    expect(planSteps(none, none, []).steps).toEqual([])
+  })
 })

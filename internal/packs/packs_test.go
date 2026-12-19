@@ -33,9 +33,11 @@ func TestRulePacks(t *testing.T) {
 			}
 			seen[r.Key] = true
 			switch {
-			case r.Transfer != "" && (r.Transfer != TransferOutside || r.Category != ""):
+			case r.Transfer != "" && (r.Transfer != TransferOutside || r.Category != "" || r.Debt != ""):
 				t.Errorf("%s: a transfer goes outside and gives no category", p.SeedKey(r))
-			case r.Transfer == "":
+			case r.Debt != "" && (r.Category != "" || (r.Debt != "principal" && r.Debt != "interest" && r.Debt != "both")):
+				t.Errorf("%s: a debt is principal, interest or both, and gives no category", p.SeedKey(r))
+			case r.Transfer == "" && r.Debt == "":
 				if _, ok := keys[r.Category]; !ok {
 					t.Errorf("%s: no ready-made category %q", p.SeedKey(r), r.Category)
 				}

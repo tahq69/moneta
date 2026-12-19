@@ -1,8 +1,10 @@
 import { ChevronDownIcon, CircleCheckIcon, CircleIcon, FileQuestionMarkIcon, HandCoinsIcon, PartyPopperIcon, PlusIcon } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDebtActions, useDebts } from '@/api/debts'
 import { BalanceChart } from '@/components/BalanceChart'
 import { Columns } from '@/components/Columns'
 import { DebtSheet } from '@/components/DebtSheet'
@@ -56,7 +58,25 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Debts). M6 connects it to the API and to its place in router.tsx.
+/** The page of debts on the server. */
+export function DebtsRoute() {
+  const navigate = useNavigate()
+  const debts = useDebts()
+  const actions = useDebtActions()
+  return (
+    <DebtsPage
+      data={debts.data}
+      error={debts.error?.message}
+      onRetry={() => void debts.refetch()}
+      onPreview={actions.preview}
+      onSavePlan={actions.savePlan}
+      onAdd={actions.add}
+      onOpen={({ id }) => void navigate({ to: '/debts/$id', params: { id: String(id) } })}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Debts); DebtsRoute connects it to the API.
 export function DebtsPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

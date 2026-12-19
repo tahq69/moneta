@@ -44,6 +44,9 @@ lose it when their first statement comes. Rules and ready-made rules make transf
 accounts from them. Cash is counted from Transactions and Accounts. The page of savings works on the server (moves of a
 year, income by month, "one move?" hints, split, leave out). e2e and a look at both widths and themes.
 
+**M6 Debts**: debts, their schedules and the payoff plan work on the server. The plan, what is left, the matching of payments to a schedule and the progress are pure functions (`internal/debts`); a schedule is read by `internal/importer` (`ReadSchedule`). Payments of debts are one part "Debts" of the month summary. Rules give debts, also by the contract number; numbers that no debt has are offered as unknown loans. Debts, plans and schedules can be closed, deleted and changed with undo. The ready-made rules "Swedbank: loans". The screens are connected and `web/e2e/debts.spec.ts` passes. Left: a look at the real app at both widths and in
+both themes.
+
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
@@ -192,14 +195,16 @@ and later install v0.0.2 over it without losing anything.
 - [x] Screens in Storybook on invented data: Pages/Debts (what is left, the plan with its three ways, what-if, progress,
   unknown loans), Pages/Debt (payments, schedule, rules), Pages/Schedule (bring in a schedule); payments of debts in
   Pages/Transactions, Pages/Rule and Pages/Rules, and the ready-made rules "Swedbank: loans"
-- [ ] Migration, queries and service: debts, schedules, the debt of a payment with its interest, plan snapshots
-- [ ] The payoff plan as a pure function, tests first (§7.5). `simulate` in `web/.storybook/fakeDebts.ts` is a simple
+- [x] Migration, queries and service: debts, schedules, the debt of a payment with its interest, plan snapshots
+- [x] The payoff plan as a pure function, tests first (§7.5). `simulate` in `web/.storybook/fakeDebts.ts` is a simple
   one: it does not use the amounts of a schedule
-- [ ] Payments matched to the schedule: paid, partly, late, missing, extra
-- [ ] Reading a schedule (§10.7). `readSchedule` in `web/.storybook/useFakeDebts.ts` shows what the page expects
-- [ ] Rules about debts, "by contract number" too; payments whose number no debt has
-- [ ] API: the shapes the screens expect are in `web/src/lib/debts.ts`
-- [ ] Connect the screens, e2e
+- [x] Payments matched to the schedule: paid, partly, late, missing, extra
+- [x] Reading a schedule (§10.7). `readSchedule` in `web/.storybook/useFakeDebts.ts` shows what the page expects
+- [x] Rules about debts, "by contract number" too; payments whose number no debt has
+- [x] API: the shapes the screens expect are in `web/src/lib/debts.ts`
+- [x] Connect the screens (`/debts`, `/debts/$id`, `/debts/$id/schedule`, the debt actions of Transactions, rules that
+  give debts), e2e (`web/e2e/debts.spec.ts`)
+- [ ] Look at the real app at desktop and phone width, light and dark
 
 ### M7 Recurring payments (spec §11)
 
@@ -442,6 +447,21 @@ the owner's confirmation.
 | 2026-12-19 | Counting the cash: what is missing goes to "Cash, not recorded", more than expected is a transfer from an own account that is not in Moneta, unless people chose a category. A second count of a day takes the place of the first, and the undo brings the first back | Decision of 2026-12-17; the transfer keeps it out of income |
 | 2026-12-19 | Ready-made transfer rules (Swedbank: "starp saviem kontiem", "krājrīk…"; Revolut: savings) mark transfers to an own account that is not in Moneta, because a pack knows no accounts of the household (assumed, confirm later) | They keep the month right from the first import; people point them at an account later |
 | 2026-12-19 | "Two moves" in the hints of Savings is remembered; "one move" joins the two transfers (`reallocation_group`) and can be split again | Spec §7.4 |
+| 2026-12-19 | The plan is kept only as plan snapshots (`debt_plans`): the newest is the plan, the older ones its history. Saving the same plan again writes nothing | Spec §7.5: a snapshot only when strategy, extra or its debt changes |
+| 2026-12-19 | A rule that goes by the contract number fits only when a debt has that number; otherwise the next rules decide, and the number is shown under "Unknown loans" (assumed, confirm later) | A payment should not wait without a category for a debt that may never be added |
+| 2026-12-19 | Rules about debts fit only money out (assumed, confirm later) | Money back from a lender is rare and should be looked at by hand |
+| 2026-12-19 | The interest of a payment that a rule gives is the interest and fees of that month's instalment, else what the rate gives on the balance; never more than the payment. An interest that people corrected stays while the same rule gives the same debt (assumed, confirm later) | Spec §7.5, leasing paid as one row |
+| 2026-12-19 | Closing and deleting a debt can be undone. A deleted debt stays hidden until its undo is gone; its payments are plain payments again and its rules are deleted (assumed, confirm later) | Nothing disappears by surprise, the same as rules |
+| 2026-12-19 | "It does not pay a debt" leaves the payment without anything, as chosen by hand: rules leave it alone (assumed, confirm later) | Otherwise the next "Apply all rules" would mark it again |
+| 2026-12-19 | A payment is for the earliest instalment not paid yet whose day is at most 10 days after it; more than 5 days after the day is late; a payment with no such instalment is extra. Instalments from before the first payment in Moneta count as paid (assumed, confirm later) | Statements often start after a loan did |
+| 2026-12-19 | Importing a schedule reads the file again on saving, exactly as shown, and sets the balance (as of the day before the first instalment), the rate (the interest of the first year), the payment and the day (of the next instalment) | Spec §7.5; the same as statements (decision of 2026-12-18) |
+| 2026-12-19 | What is left after an instalment is the sum of the principal of the instalments after it; it is not stored | Editing one row cannot make the rest wrong |
+| 2026-12-19 | The ready-made rules "Swedbank: loans" are a pack of their own (`loans`), by the contract number | They are useful only to families with a Swedbank loan |
+| 2026-12-19 | The fake debts of Storybook (`fakeDebts.ts`, `useFakeDebts.ts`) stay: the prototypes of M7, M8, M11 and M12 and many component stories use them | CLAUDE.md says a milestone deletes its fakes; these are still needed |
+| 2026-12-19 | The money on top of a plan is the extra, plus the usual payment of every debt the plan has finished. An open debt pays only what it asks for that month (its schedule may ask less than its payment): that difference is not money on top | One debt with 0 on top ended sooner than without a plan |
+| 2026-12-19 | Money on top shortens a loan with a schedule: it keeps paying the instalment of the schedule, and its interest follows what is really left. Without extra it is the bank's schedule exactly (spec §7.5) | Paying more almost always means "finish sooner"; lowering the instalments moved the end date by a few months only |
+| 2026-12-19 | "What happens" (`PlanSteps`) says the plan in steps: "From now on" what to pay on top and for which debt; each debt paid off, where its money goes and (quieter) its interest and what the plan saves on it; the end with the interest in total and the saving. No row for a debt that never ends: the warning above the chart says it | People could not follow the chart without the numbers; "Interest on the way" did not say what the plan achieves |
+| 2026-12-19 | Schedules can be split by spaces (`internal/importer/spaces.go`, spec §10.7): an amount takes its space-separated thousands, everything else is cut at spaces; gaps of two or more spaces or tabs win when the text has them. Statements do not offer it | Schedules copied from a PDF have spaces between the columns and in the amounts; descriptions of statements are full of spaces |
 
 ## Open questions still waiting for the owner
 
@@ -455,13 +475,12 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the
   day. The real one uses "Started Date" (see Decisions).
-- `TransactionsPage` offers an action only when it gets its handler: debts (M6), recurring payments (M7), tags (M11)
+- `TransactionsPage` offers an action only when it gets its handler: recurring payments (M7), tags (M11)
   and the tax refund (M12). The Transactions route passes only what exists.
-- M6: the kind "debt" of the filters finds nothing, and the month summary has no "Debts" part yet.
-- M6, M7, M11: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers only `READY` results (categories and transfers) and no
-  tags; the service knows only `action = 'category'` and `'transfer'` (the table allows the others). Add each result
+- M7, M11: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers `READY` results (categories, transfers and debts) and no
+  tags; the service knows `action = 'category'`, `'transfer'` and `'debt'` (the table allows the others). Add each result
   there, in `decide`/`byRule` of `internal/service/rules.go`, in `state` of `classify.go` when it is a kind of its own, and
-  in the packs. Debts and tags of the rules list come from `Rules` in `RulesPage.tsx`.
+  in the packs. Tags of the rules list come from `Rules` in `RulesPage.tsx`.
 - M8: suggestions of rules (`suggestions: []`, `onDismiss`) and new ready-made rules in "Needs your attention"; the
   payments that may be transfers and the withdrawals of a month (in the answer of `list-transactions`) join it too.
 - M5 leftovers: Pages/App/Savings and Pages/App/Transactions show "could not load" in Storybook, because

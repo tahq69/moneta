@@ -13,19 +13,22 @@ import (
 	"moneta/internal/transfers"
 )
 
-// What a payment is (spec §5.1) is exactly one of: nothing, a category, or a side of a transfer.
-// Every change of it goes through apply, so transfers, the mirrors Moneta adds and the rows of
-// cash counts always follow the payments.
+// What a payment is (spec §5.1) is exactly one of: nothing, a category, a side of a transfer, or a
+// payment of a debt. Every change of it goes through apply, so transfers, the mirrors Moneta adds
+// and the rows of cash counts always follow the payments.
 
 const sourceMatch = "auto_match"
 
 // state is what a payment is and who chose it, as it is kept. A side of a transfer has the
-// account on the other side (0: one that is not in Moneta) and the payment there (0: none yet).
-// The names of the JSON fields never change: undos keep them.
+// account on the other side (0: one that is not in Moneta) and the payment there (0: none yet). A
+// payment of a debt has the cents of it that are interest. The names of the JSON fields never
+// change: undos keep them.
 type state struct {
 	Category    sql.NullInt64  `json:"category"`
 	Transfer    sql.NullInt64  `json:"transfer"`
 	Other       int64          `json:"other,omitempty"`
+	Debt        int64          `json:"debt,omitempty"`
+	Interest    int64          `json:"interest,omitempty"`
 	NotTransfer bool           `json:"notTransfer,omitempty"`
 	Source      sql.NullString `json:"source"`
 	Locked      bool           `json:"locked"`
@@ -38,17 +41,27 @@ func stateOf(r db.ListTransactionsBetweenRow) state {
 		Category: r.CategoryID, Source: r.Source, Locked: r.Locked, Rule: r.ClassifiedByRuleID, At: r.ClassifiedAt,
 		NotTransfer: r.NotTransfer,
 	}
-	if isLeg(r) {
+	switch {
+	case isLeg(r):
 		s.Category = sql.NullInt64{}
 		s.Transfer = sql.NullInt64{Int64: targetOf(r), Valid: true}
 		s.Other = r.OtherID
+	case r.DebtID.Valid && !r.Mirror:
+		s.Category = sql.NullInt64{}
+		s.Debt, s.Interest = r.DebtID.Int64, r.DebtInterest
 	}
 	return s
 }
 
 func (a state) same(b state) bool {
-	return a.Category == b.Category && a.Transfer == b.Transfer && a.Other == b.Other && a.NotTransfer == b.NotTransfer &&
-		a.Source == b.Source && a.Locked == b.Locked && a.Rule == b.Rule
+	return a.Category == b.Category && a.Transfer == b.Transfer && a.Other == b.Other && a.Debt == b.Debt &&
+		a.Interest == b.Interest && a.NotTransfer == b.NotTransfer && a.Source == b.Source && a.Locked == b.Locked &&
+		a.Rule == b.Rule
+}
+
+// gives tells whether two states give a payment something else: another category, transfer or debt.
+func (a state) gives(b state) bool {
+	return a.Category != b.Category || a.Transfer != b.Transfer || a.Debt != b.Debt
 }
 
 // isLeg tells whether a payment is a real side of a transfer, not one Moneta added.
@@ -188,7 +201,7 @@ func matchRow(r db.ListTransactionsBetweenRow) transfers.Row {
 	}
 	row := transfers.Row{
 		ID: r.ID, Account: r.AccountID, Day: day, Amount: r.Amount, Who: r.Counterparty, What: r.Description,
-		Category: r.CategoryID.Valid, Locked: r.Locked, NotTransfer: r.NotTransfer, Mirror: r.Mirror,
+		Category: r.CategoryID.Valid || r.DebtID.Valid, Locked: r.Locked, NotTransfer: r.NotTransfer, Mirror: r.Mirror,
 	}
 	if isLeg(r) {
 		row.Transfer, row.Target, row.Partner = true, targetOf(r), r.OtherID
@@ -243,12 +256,16 @@ func apply(ctx context.Context, q *db.Queries, householdID int64, changes []rowC
 
 func writeState(ctx context.Context, q *db.Queries, householdID, id int64, st state, transfer sql.NullInt64) error {
 	category := st.Category
-	if st.Transfer.Valid {
+	debt, interest := sql.NullInt64{Int64: st.Debt, Valid: st.Debt != 0}, st.Interest
+	if st.Transfer.Valid || debt.Valid {
 		category = sql.NullInt64{}
+	}
+	if st.Transfer.Valid || !debt.Valid {
+		debt, interest = sql.NullInt64{}, 0
 	}
 	err := q.SetTransactionClassification(ctx, db.SetTransactionClassificationParams{
 		CategoryID: category, Source: st.Source, Locked: st.Locked, ClassifiedAt: st.At, ClassifiedByRuleID: st.Rule,
-		TransferID: transfer, NotTransfer: st.NotTransfer, ID: id, HouseholdID: householdID,
+		TransferID: transfer, NotTransfer: st.NotTransfer, DebtID: debt, DebtInterest: interest, ID: id, HouseholdID: householdID,
 	})
 	if err != nil {
 		return fmt.Errorf("saving what a payment is: %w", err)

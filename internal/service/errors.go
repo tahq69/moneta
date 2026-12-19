@@ -60,4 +60,8 @@ var (
 	ErrUpdateFailed         = &Error{KindUnavailable, "error.update_failed"}
 	ErrUpdateRunning        = &Error{KindConflict, "error.update_running"}
 	ErrNoUpdate             = &Error{KindConflict, "error.no_update"}
+	ErrNotASchedule         = &Error{KindInvalid, "error.not_a_schedule"}
+	ErrScheduleIncomplete   = &Error{KindInvalid, "error.schedule_incomplete"}
+	ErrScheduleEmpty        = &Error{KindInvalid, "error.schedule_empty"}
+	ErrNotDebtPayment       = &Error{KindConflict, "error.not_debt_payment"}
 )

@@ -53,9 +53,11 @@ internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everyt
 internal/service/    business logic: auth.go (first run, logins), people.go, accounts.go, imports.go, categories.go,
                      transactions.go (month summary, cash), rules.go (preview and save in one plan, undo, packs),
                      classify.go (what a payment is: state, apply, settle), transfers.go (marks, answers, savings,
-                     counts) (payoff, forecast … to come)
+                     counts), debts.go (debts, plan, schedule), debtrules.go (which debt a rule gives)
+                     (forecast … to come)
 internal/rules/      the rules engine: conditions, Fits, Decide; pure functions, no database
 internal/transfers/  the matcher, withdrawals to wallets, counted cash, chains of savings; pure functions
+internal/debts/      the payoff plan, what is left, payments matched to a schedule, progress; pure functions
 internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded
@@ -68,7 +70,7 @@ internal/desktop/    Windows only: single instance, tray, message box, opening t
 internal/logging/    slog to file or console
 internal/whatsnew/   release notes as data: notes/<version>.json in three languages
 internal/update/     update check (GitHub Releases), checked download of the installer
-internal/importer/   statement parser, pure functions, no database; golden files in testdata/
+internal/importer/   statement parser, pure functions, no database; golden files in testdata/, schedules of lenders (schedule.go)
 internal/packs/      ready-made statement formats, categories and rules (rules/*.json) as JSON data, embedded. A
                      ready-made rule's key never changes: households remember it
 web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
@@ -266,6 +268,11 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
   with your own named `ComboboxTrigger`, and `aria-label` on `ComboboxContent` (see its stories).
 - Lists that open inside a sheet must be inside its element (`useSheetElement`, done in `SelectField`): the dialog
   blocks everything outside.
+- The full story run is slow (both themes side by side), so stories must wait for what they need: a list that is still
+  opening ignores presses, one that is still closing takes the next one. Testing Library waits 5 s in stories
+  (`.storybook/preview.tsx`). axe's `scrollable-region-focusable` is off for combobox lists only (`.storybook/a11y.ts`):
+  their options are reached with the arrow keys from the field. A story is tried a second time before it fails
+  (`retry: 1` in `web/vite.config.ts`); one that fails alone is a real problem.
 - Storybook reads props with `react-docgen`, because its own reader needs the TypeScript 6 compiler API.
 - Default ports: 47800 for the installed app, 8080 for `--dev` (Vite proxies `/api` to it), 5173 for Vite,
   6006 for Storybook.

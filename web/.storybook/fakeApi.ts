@@ -147,6 +147,18 @@ function defaultAnswers(language: Language, theme: Theme): Answers {
     'GET /api/update': { enabled: true, checkedAt: '2026-03-05T10:00:00Z' },
     'POST /api/update/check': { enabled: true, checkedAt: '2026-03-06T08:30:00Z' },
     'POST /api/update/install': null,
+    'GET /api/debts': {
+      today: '2026-03-05',
+      debts: [],
+      plan: { strategy: 'rate', extra: 0 },
+      payoff: {
+        plan: { interest: 0, interestBy: {}, months: [] },
+        baseline: { interest: 0, interestBy: {}, months: [] },
+        strategies: { one: { interest: 0 }, rate: { interest: 0 }, size: { interest: 0 } },
+      },
+      past: [],
+      unknown: [],
+    },
   }
 }
 

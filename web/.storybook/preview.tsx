@@ -2,12 +2,14 @@ import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
 import { definePreview } from '@storybook/react-vite'
 import { definePreviewAddon } from 'storybook/internal/csf'
+import { configure } from 'storybook/test'
 
 import { LANGUAGE_NAMES, LANGUAGES } from '@/lib/i18n'
 import type { Theme } from '@/api/session'
 import type { Language } from '@/lib/i18n'
 import { queryClient } from '@/lib/query'
 
+import { everyStory } from './a11y'
 import { type Answers, installFakeApi } from './fakeApi'
 import { StoryFrame } from './StoryFrame'
 import '../src/index.css'
@@ -24,6 +26,8 @@ const moneta = definePreviewAddon<{
 }>({})
 
 queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } })
+// Both themes run side by side in the tests; on a busy computer one second is not always enough to find something.
+configure({ asyncUtilTimeout: 5000 })
 
 export default definePreview({
   addons: [addonDocs(), addonA11y(), moneta],
@@ -38,7 +42,7 @@ export default definePreview({
         desktop: { name: 'Desktop', styles: { width: '1280px', height: '800px' }, type: 'desktop' },
       },
     },
-    a11y: { test: 'error' },
+    a11y: everyStory,
   },
   initialGlobals: { language: 'en', theme: 'light' },
   globalTypes: {

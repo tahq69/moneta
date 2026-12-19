@@ -70,6 +70,46 @@ type ChainAnswer struct {
 	InTransferID  int64
 }
 
+type Debt struct {
+	ID          int64
+	HouseholdID int64
+	Name        string
+	Kind        string
+	Lender      string
+	Reference   string
+	Original    sql.NullInt64
+	Balance     int64
+	AsOf        string
+	Rate        int64
+	Payment     int64
+	Day         int64
+	ClosedOn    sql.NullString
+	Deleted     bool
+	CreatedAt   string
+}
+
+type DebtInstalment struct {
+	ID          int64
+	HouseholdID int64
+	DebtID      int64
+	DueOn       string
+	Principal   int64
+	Interest    int64
+	Fee         int64
+}
+
+type DebtPlan struct {
+	ID          int64
+	HouseholdID int64
+	Strategy    string
+	Extra       int64
+	DebtID      sql.NullInt64
+	SavedOn     string
+	StartLeft   string
+	Months      string
+	CreatedAt   string
+}
+
 type Household struct {
 	ID               int64
 	Name             string
@@ -117,19 +157,22 @@ type PackRulesSeen struct {
 }
 
 type Rule struct {
-	ID          int64
-	HouseholdID int64
-	Position    int64
-	Enabled     bool
-	Name        string
-	Conditions  string
-	Action      string
-	CategoryID  sql.NullInt64
-	Pack        sql.NullString
-	SeedKey     sql.NullString
-	CreatedAt   string
-	UpdatedAt   string
-	TransferTo  sql.NullInt64
+	ID              int64
+	HouseholdID     int64
+	Position        int64
+	Enabled         bool
+	Name            string
+	Conditions      string
+	Action          string
+	CategoryID      sql.NullInt64
+	Pack            sql.NullString
+	SeedKey         sql.NullString
+	CreatedAt       string
+	UpdatedAt       string
+	TransferTo      sql.NullInt64
+	DebtID          sql.NullInt64
+	DebtByReference bool
+	DebtPart        sql.NullString
 }
 
 type Session struct {
@@ -163,6 +206,8 @@ type Transaction struct {
 	TransferID         sql.NullInt64
 	Mirror             bool
 	NotTransfer        bool
+	DebtID             sql.NullInt64
+	DebtInterest       int64
 }
 
 type Transfer struct {

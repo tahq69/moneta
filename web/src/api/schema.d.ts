@@ -179,6 +179,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The debts, the plan and what it does, the progress and the unknown loans */
+        get: operations["get-debts"];
+        put?: never;
+        /** Add a debt */
+        post: operations["create-debt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the plan; progress is measured against it */
+        put: operations["save-debt-plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a plan, and maybe one more payment, would do; nothing is saved */
+        post: operations["preview-debt-plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One debt: its schedule, payments, course and rules */
+        get: operations["get-debt"];
+        /** Change a debt */
+        put: operations["update-debt"];
+        post?: never;
+        /** Delete a debt: its payments are nothing again and its rules go; it can be undone */
+        delete: operations["delete-debt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/{id}/closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Close a debt (it is paid off) or open it again */
+        put: operations["set-debt-closed"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/{id}/instalments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an instalment to the schedule of a debt */
+        post: operations["create-instalment"];
+        /** Delete the whole schedule of a debt; it can be undone */
+        delete: operations["clear-debt-schedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/{id}/instalments/{instalment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an instalment */
+        put: operations["update-instalment"];
+        post?: never;
+        /** Delete an instalment; it can be undone */
+        delete: operations["delete-instalment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the instalments of a schedule in the place of the schedule of the debt */
+        put: operations["save-debt-schedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debts/{id}/schedule/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a schedule of the lender means; nothing is saved */
+        post: operations["read-debt-schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/formats": {
         parameters: {
             query?: never;
@@ -665,6 +823,24 @@ export interface paths {
         put: operations["update-transaction"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{id}/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say by hand that a payment pays a debt, and how much of it is interest */
+        put: operations["set-debt-payment"];
+        post?: never;
+        /** Say that a payment does not pay a debt; rules leave it alone then */
+        delete: operations["remove-debt-payment"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1272,6 +1448,344 @@ export interface components {
              */
             difference: number;
         };
+        Debt: {
+            /** Format: date */
+            asOf: string;
+            /**
+             * Format: int64
+             * @description Cents that were left to pay at the end of asOf
+             */
+            balance: number;
+            /**
+             * Format: date
+             * @description The day it was paid off
+             */
+            closed?: string;
+            /**
+             * Format: int64
+             * @description The day of the month it is due
+             */
+            day: number;
+            /** @description The month of the last payment with the saved plan; missing: it is never paid off */
+            free?: string;
+            /** Format: int64 */
+            id: number;
+            interest: components["schemas"]["DebtInterest"];
+            /** @enum {string} */
+            kind: "loan" | "mortgage" | "card" | "leasing" | "personal" | "other";
+            /** @description The month of the last instalment of the lender */
+            lastInstalment?: string;
+            /**
+             * Format: int64
+             * @description Cents that are left to pay today
+             */
+            left: number;
+            /** @description Empty: nobody said */
+            lender: string;
+            /**
+             * Format: date
+             * @description The day of a payment that was due and is not here
+             */
+            missing?: string;
+            name: string;
+            next?: components["schemas"]["DebtDue"];
+            /**
+             * Format: int64
+             * @description Cents that were borrowed; missing: nobody said
+             */
+            original?: number;
+            /**
+             * Format: int64
+             * @description Cents: the smallest payment of a month
+             */
+            payment: number;
+            /**
+             * Format: int64
+             * @description Hundredths of a percent a year: 12.9% is 1290
+             */
+            rate: number;
+            /** @description The number of the contract as it stands in statements; empty: there is none */
+            reference: string;
+        };
+        DebtComparedMonth: {
+            /**
+             * Format: int64
+             * @description Cents that were owed
+             */
+            actual: number;
+            month: string;
+            /**
+             * Format: int64
+             * @description Cents the plan wanted to be owed at the end of the month
+             */
+            planned: number;
+        };
+        DebtCourse: {
+            /** @description The month the last debt is paid off */
+            free?: string;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            interest: number;
+            /** @description The interest in cents, by the id of the debt */
+            interestBy: {
+                [key: string]: number;
+            };
+            months: components["schemas"]["DebtMonth"][];
+        };
+        DebtDetails: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DebtDetails.json
+             */
+            readonly $schema?: string;
+            /** @description What will be left of it with the saved plan */
+            course: components["schemas"]["DebtCourse"];
+            debt: components["schemas"]["Debt"];
+            /** @description What was left of it at the end of the months since its first payment */
+            past: components["schemas"]["DebtMonth"][];
+            /** @description The newest first */
+            payments: components["schemas"]["DebtPayment"][];
+            /** @description The ids of the rules about this debt */
+            rules: number[];
+            /** @description By date; empty: there is no schedule */
+            schedule: components["schemas"]["Instalment"][];
+        };
+        DebtDue: {
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            amount: number;
+            /** Format: date */
+            date: string;
+        };
+        DebtEnding: {
+            free?: string;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            interest: number;
+        };
+        DebtFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DebtFields.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date
+             * @description Payments after this day make the balance smaller
+             */
+            asOf: string;
+            /**
+             * Format: int64
+             * @description Cents that were left to pay at the end of asOf
+             */
+            balance: number;
+            /**
+             * Format: int64
+             * @description The day of the month it is due
+             */
+            day: number;
+            /** @enum {string} */
+            kind: "loan" | "mortgage" | "card" | "leasing" | "personal" | "other";
+            /** @description Empty: nobody said */
+            lender?: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Cents that were borrowed; missing: nobody said
+             */
+            original?: number;
+            /**
+             * Format: int64
+             * @description Cents: the smallest payment of a month
+             */
+            payment: number;
+            /**
+             * Format: int64
+             * @description Hundredths of a percent a year: 12.9% is 1290
+             */
+            rate: number;
+            /** @description The number of the contract as it stands in statements; empty: there is none */
+            reference?: string;
+        };
+        DebtIDOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DebtIDOutputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            id: number;
+        };
+        DebtInterest: {
+            /**
+             * Format: int64
+             * @description Cents of interest in all the payments
+             */
+            total: number;
+            /**
+             * Format: int64
+             * @description Cents of interest this year
+             */
+            year: number;
+        };
+        DebtLink: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DebtLink.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description Cents of the payment that are interest; the rest makes the debt smaller
+             */
+            interest: number;
+        };
+        DebtMonth: {
+            /** @description A plan: cents on top of the usual payments, by the id of the debt that got them */
+            extra?: {
+                [key: string]: number;
+            };
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            interest: number;
+            /** @description Cents by the id of the debt */
+            left: {
+                [key: string]: number;
+            };
+            month: string;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            paid: number;
+        };
+        DebtPayment: {
+            /**
+             * Format: date
+             * @description The date of the instalment it was for
+             */
+            due?: string;
+            /** @description It was more than the instalments asked */
+            extra?: boolean;
+            transaction: components["schemas"]["Transaction"];
+        };
+        DebtPayoff: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DebtPayoff.json
+             */
+            readonly $schema?: string;
+            /** @description Only the usual payments, nothing on top */
+            baseline: components["schemas"]["DebtCourse"];
+            plan: components["schemas"]["DebtCourse"];
+            /** @description The same money on top, with each of the strategies */
+            strategies: components["schemas"]["DebtStrategies"];
+        };
+        DebtPlan: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DebtPlan.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description For one
+             */
+            debt?: number;
+            /**
+             * Format: int64
+             * @description Cents a month on top of the usual payments
+             */
+            extra: number;
+            /**
+             * @description Who gets what is paid on top: the highest rate, the smallest debt, or one that people choose
+             * @enum {string}
+             */
+            strategy: "rate" | "size" | "one";
+        };
+        DebtProgress: {
+            /**
+             * Format: int64
+             * @description How far ahead (or behind, negative) of the plan, when the plan says it
+             */
+            days?: number;
+            /**
+             * Format: int64
+             * @description Cents of interest since then
+             */
+            interest: number;
+            months: components["schemas"]["DebtComparedMonth"][];
+            /**
+             * Format: date
+             * @description The day the plan was saved
+             */
+            since: string;
+            steps: components["schemas"]["DebtStep"][];
+        };
+        DebtStep: {
+            done: boolean;
+            /** @description The month it was or will be reached */
+            month?: string;
+            /**
+             * Format: int64
+             * @enum {integer}
+             */
+            percent: 25 | 50 | 75 | 100;
+        };
+        DebtStrategies: {
+            one: components["schemas"]["DebtEnding"];
+            rate: components["schemas"]["DebtEnding"];
+            size: components["schemas"]["DebtEnding"];
+        };
+        DebtTo: {
+            /**
+             * Format: int64
+             * @description Missing: the debt whose contract number stands in the payment
+             */
+            debt?: number;
+            /**
+             * @description Only paying back, only interest, or both
+             * @enum {string}
+             */
+            part: "principal" | "interest" | "both";
+        };
+        DebtsOverview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DebtsOverview.json
+             */
+            readonly $schema?: string;
+            debts: components["schemas"]["Debt"][];
+            /** @description The months since the plan was saved, up to now */
+            past: components["schemas"]["DebtMonth"][];
+            /** @description What the saved plan does */
+            payoff: components["schemas"]["DebtPayoff"];
+            /** @description The saved plan */
+            plan: components["schemas"]["DebtPlan"];
+            /** @description Missing while there is nothing to compare: the plan is new */
+            progress?: components["schemas"]["DebtProgress"];
+            /** Format: date */
+            today: string;
+            /** @description Contract numbers in payments that no debt has */
+            unknown: components["schemas"]["UnknownLoan"][];
+        };
         DoneBody: {
             /**
              * Format: uri
@@ -1419,6 +1933,73 @@ export interface components {
             /** Format: int64 */
             format: number;
         };
+        Instalment: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            fee: number;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            interest: number;
+            /**
+             * Format: int64
+             * @description Cents that are owed after it
+             */
+            left: number;
+            /** @description What came for it, and when */
+            paid?: components["schemas"]["InstalmentPaid"];
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            principal: number;
+            /**
+             * @description done: paid. part: not all of it came. late: paid, but after its day. missing: its day is over. next: the coming one
+             * @enum {string}
+             */
+            state: "done" | "part" | "late" | "missing" | "next" | "later";
+        };
+        InstalmentFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/InstalmentFields.json
+             */
+            readonly $schema?: string;
+            /** Format: date */
+            date: string;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            fee: number;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            interest: number;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            principal: number;
+        };
+        InstalmentPaid: {
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            amount: number;
+            /** Format: date */
+            date: string;
+        };
         KnownName: {
             /** @enum {string} */
             from: "statement" | "transfer";
@@ -1442,11 +2023,13 @@ export interface components {
             username: string;
         };
         Match: {
+            /** @description A rule about debts: which one, and how much of the payment is interest */
+            debt?: components["schemas"]["DebtLink"];
             /**
-             * @description change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits
+             * @description change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits; unknown: no debt has the contract number of this payment
              * @enum {string}
              */
-            group: "change" | "same" | "manual" | "other" | "lost";
+            group: "change" | "same" | "manual" | "other" | "lost" | "unknown";
             /**
              * Format: int64
              * @description The rule that decides now, for other
@@ -1528,6 +2111,14 @@ export interface components {
             lv?: string;
             ru?: string;
         };
+        OnceFields: {
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            amount: number;
+            month: string;
+        };
         Pack: {
             /** @description Only useful with this bank */
             bank?: string;
@@ -1540,10 +2131,12 @@ export interface components {
         PackRule: {
             /**
              * Format: int64
-             * @description Missing: the household deleted that category, or the rule makes transfers
+             * @description Missing: the household deleted that category, or the rule makes transfers or payments of debts
              */
             category?: number;
             conditions: components["schemas"]["Condition"][];
+            /** @description The rule makes payments of the debt whose contract number stands in them */
+            debt?: components["schemas"]["DebtTo"];
             /** @description pack/rule; never changes */
             key: string;
             /**
@@ -1583,9 +2176,11 @@ export interface components {
             amount: number;
             /**
              * Format: int64
-             * @description Missing: payments without a category
+             * @description Missing: payments without a category, or of debts
              */
             category?: number;
+            /** @description The payments of debts: interest and what was paid back */
+            debts?: boolean;
             /** @description The categories inside it */
             inside?: components["schemas"]["Part"][];
         };
@@ -1628,6 +2223,16 @@ export interface components {
             category?: number;
             key: string;
         };
+        PreviewDebtPlanInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PreviewDebtPlanInputBody.json
+             */
+            readonly $schema?: string;
+            once?: components["schemas"]["OnceFields"];
+            plan: components["schemas"]["DebtPlan"];
+        };
         PreviewInputBody: {
             /**
              * Format: uri
@@ -1637,11 +2242,13 @@ export interface components {
             readonly $schema?: string;
             /**
              * Format: int64
-             * @description What the payments that fit get; it or transfer is needed
+             * @description What the payments that fit get; it, transfer or debt is needed
              */
             category?: number;
             /** @description All of them must fit */
             conditions: components["schemas"]["Condition"][];
+            /** @description The payments that fit pay this debt, instead of getting a category */
+            debt?: components["schemas"]["DebtTo"];
             /** @description Only a name that was typed */
             name?: string;
             /**
@@ -1698,6 +2305,18 @@ export interface components {
             /** @description Read with settings that are not saved yet */
             settings?: components["schemas"]["Settings"];
         };
+        ReadScheduleInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ReadScheduleInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The bytes of the file, or pasted text, base64 */
+            file: string;
+            /** @description Read with settings that are not saved yet; without them Moneta guesses */
+            settings?: components["schemas"]["ScheduleSettings"];
+        };
         Reading: {
             /**
              * Format: uri
@@ -1749,6 +2368,8 @@ export interface components {
              * @description How many payments got another category
              */
             changed: number;
+            /** @description A rule made it a payment of this debt */
+            debt?: components["schemas"]["DebtLink"];
             /**
              * Format: int64
              * @description The rule that was saved
@@ -1765,11 +2386,13 @@ export interface components {
         Rule: {
             /**
              * Format: int64
-             * @description What the payments that fit get; it or transfer is needed
+             * @description What the payments that fit get; it, transfer or debt is needed
              */
             category?: number;
             /** @description All of them must fit */
             conditions: components["schemas"]["Condition"][];
+            /** @description The payments that fit pay this debt, instead of getting a category */
+            debt?: components["schemas"]["DebtTo"];
             /** Format: int64 */
             id: number;
             /**
@@ -1817,11 +2440,13 @@ export interface components {
             before?: number[];
             /**
              * Format: int64
-             * @description What the payments that fit get; it or transfer is needed
+             * @description What the payments that fit get; it, transfer or debt is needed
              */
             category?: number;
             /** @description All of them must fit */
             conditions: components["schemas"]["Condition"][];
+            /** @description The payments that fit pay this debt, instead of getting a category */
+            debt?: components["schemas"]["DebtTo"];
             /** @description Payments that stay as they are this time */
             except?: number[];
             /** @description Also change payments whose category was chosen by hand */
@@ -1830,6 +2455,17 @@ export interface components {
             name?: string;
             /** @description The payments that fit are transfers to this account, instead of getting a category */
             transfer?: components["schemas"]["TransferTo"];
+        };
+        SaveScheduleInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SaveScheduleInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The bytes of the file, or pasted text, base64 */
+            file: string;
+            settings: components["schemas"]["ScheduleSettings"];
         };
         SavingsOutputBody: {
             /**
@@ -1847,6 +2483,93 @@ export interface components {
             year: number;
             /** @description All years with moves, the oldest first */
             years: number[];
+        };
+        ScheduleLine: {
+            /**
+             * Format: int64
+             * @description The column to blame, from 0
+             */
+            column?: number;
+            /** Format: date */
+            date?: string;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            fee?: number;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            interest?: number;
+            /**
+             * Format: int64
+             * @description Cents that are owed after it, when the file says
+             */
+            left?: number;
+            /**
+             * Format: int64
+             * @description The line in the file, from 1
+             */
+            line: number;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            principal?: number;
+            /** @description Why the line cannot be read */
+            problem?: string;
+            /** @enum {string} */
+            status: "good" | "problem";
+        };
+        ScheduleReading: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ScheduleReading.json
+             */
+            readonly $schema?: string;
+            /** @description The first lines of the file, split into cells */
+            cells: string[][];
+            lines: components["schemas"]["ScheduleLine"][];
+            settings: components["schemas"]["ScheduleSettings"];
+            /** @description What the debt gets from it; missing while nothing can be read */
+            terms?: components["schemas"]["ScheduleTerms"];
+        };
+        ScheduleSettings: {
+            columns: ("ignore" | "date" | "left" | "principal" | "interest" | "fee" | "total")[];
+            /** @enum {string} */
+            dates: "DD.MM.YYYY" | "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY";
+            /** @enum {string} */
+            decimal: "," | ".";
+            /** Format: int64 */
+            firstLine: number;
+            /** @enum {string} */
+            separator: ";" | "," | "\t" | " ";
+        };
+        ScheduleTerms: {
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            balance: number;
+            /** Format: int64 */
+            day: number;
+            /**
+             * Format: date
+             * @description The date of the last instalment
+             */
+            last: string;
+            /**
+             * Format: int64
+             * @description Cents
+             */
+            payment: number;
+            /**
+             * Format: int64
+             * @description Hundredths of a percent a year
+             */
+            rate: number;
         };
         SessionOutputBody: {
             /**
@@ -1866,6 +2589,15 @@ export interface components {
             user?: components["schemas"]["User"];
             /** @description The running app version */
             version: string;
+        };
+        "Set-debt-closedRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-debt-closedRequest.json
+             */
+            readonly $schema?: string;
+            closed: boolean;
         };
         "Set-rule-onRequest": {
             /**
@@ -2021,6 +2753,8 @@ export interface components {
              * @description The day the bank booked it
              */
             date: string;
+            /** @description It pays a debt, so it has no category */
+            debt?: components["schemas"]["DebtLink"];
             description?: string;
             /**
              * Format: int64
@@ -2130,6 +2864,14 @@ export interface components {
              * @description Missing: an own account that is not in Moneta
              */
             account?: number;
+        };
+        UnknownLoan: {
+            /** Format: date */
+            last: string;
+            lender: string;
+            /** Format: int64 */
+            payments: number;
+            reference: string;
         };
         UpdateOutputBody: {
             /**
@@ -2656,6 +3398,462 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtsOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtIDOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "save-debt-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtPlan"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "preview-debt-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewDebtPlanInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtPayoff"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtFields"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-debt-closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-debt-closedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-instalment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstalmentFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtIDOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "clear-debt-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-instalment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                instalment: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstalmentFields"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-instalment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                instalment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "save-debt-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveScheduleInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "read-debt-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadScheduleInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleReading"];
+                };
             };
             /** @description Error */
             default: {
@@ -3832,6 +5030,8 @@ export interface operations {
                 category?: string;
                 /** @description Only payments this rule sorted */
                 rule?: number;
+                /** @description Only payments of this debt */
+                debt?: number;
                 kind?: "out" | "in" | "transfer" | "debt";
                 search?: string;
                 offset?: number;
@@ -3914,6 +5114,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-debt-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtLink"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-debt-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
             };
             /** @description Error */
             default: {

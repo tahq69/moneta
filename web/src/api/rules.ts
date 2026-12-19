@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next'
 
 import { type Account, accountName, type Person } from '@/lib/accounts'
 import { useCategories } from '@/lib/categories'
+import type { Debt } from '@/lib/debts'
 import type {
   Condition,
+  DebtResult,
   Done,
   Extras,
   Match,
@@ -22,6 +24,7 @@ import type { Transaction, TransferTarget } from '@/lib/transactions'
 import { useAccounts, usePeople } from './accounts'
 import { CATEGORIES, fromApi as categoryFromApi, TRANSACTIONS, useCategoryList } from './categories'
 import { api, unwrap } from './client'
+import { DEBTS, useDebts } from './debts'
 import type { components } from './schema'
 import { fromApi as transactionFromApi } from './transactions'
 
@@ -30,7 +33,7 @@ type Schemas = components['schemas']
 export const RULES = ['rules'] as const
 const PACKS = ['rule-packs'] as const
 /** Balances do not change with categories, but accounts list nothing about rules either: these are all that do. */
-const CHANGED = [RULES, PACKS, TRANSACTIONS, CATEGORIES] as const
+const CHANGED = [RULES, PACKS, TRANSACTIONS, CATEGORIES, DEBTS] as const
 
 /** Only the fields of its kind, with what the pages expect when one is missing. */
 export function toCondition({ kind, place, fit, words, direction, account, amount, to }: Schemas['Condition']): Condition {
@@ -51,12 +54,16 @@ const toApi = (conditions: Condition[]) => conditions as Schemas['Condition'][]
 /** The API leaves out an own account that is not in Moneta; the pages call it 'outside'. */
 const targetOf = (transfer?: Schemas['TransferTo']): TransferTarget | undefined => transfer && (transfer.account ?? 'outside')
 
-const ruleFromApi = ({ category, conditions, name, last, pack, transfer, ...rule }: Schemas['Rule']): Rule => ({
+/** The API leaves the debt out when the contract number in the payment tells which one it is. */
+const debtResultOf = (debt?: Schemas['DebtTo']): DebtResult | undefined => debt && { to: debt.debt ?? 'reference', part: debt.part }
+
+const ruleFromApi = ({ category, conditions, name, last, pack, transfer, debt, ...rule }: Schemas['Rule']): Rule => ({
   ...rule,
   name: name || undefined,
   conditions: conditions.map(toCondition),
   category: category || undefined,
   transfer: targetOf(transfer),
+  debt: debtResultOf(debt),
   last: last || undefined,
   pack: pack || undefined,
 })
@@ -67,11 +74,12 @@ const packFromApi = ({ id, name, bank, news, rules }: Schemas['Pack']): Pack => 
   name,
   bank: bank || undefined,
   news: news || undefined,
-  rules: rules.map(({ key, conditions, category, transfer, state }) => ({
+  rules: rules.map(({ key, conditions, category, transfer, debt, state }) => ({
     key: key.slice(id.length + 1),
     conditions: conditions.map(toCondition),
     category: category || undefined,
     transfer,
+    debt: debtResultOf(debt),
     state,
   })),
 })
@@ -112,30 +120,33 @@ export function useRuleNames() {
   const categories = useCategoryList()
   const accounts = useAccounts()
   const people = usePeople()
+  const debts = useDebts()
   const views = useCategories(categories.data?.categories ?? [])
   return (id?: number) => {
     const rule = rules.data?.find((r) => r.id === id)
     if (!rule) return undefined
-    const wording = wordingOf(t, i18n.language, accounts.data ?? [], people.data ?? [])
+    const wording = wordingOf(t, i18n.language, accounts.data ?? [], people.data ?? [], debts.data?.debts ?? [])
     return ruleName(rule, resultName(rule, (c) => views.get(c)?.name, wording), wording)
   }
 }
 
-const wordingOf = (t: ReturnType<typeof useTranslation>['t'], language: string, accounts: Account[], people: Person[]) => ({
+const wordingOf = (t: ReturnType<typeof useTranslation>['t'], language: string, accounts: Account[], people: Person[], debts: Debt[]) => ({
   t,
   language,
   accountOf: (id: number) => {
     const account = accounts.find((a) => a.id === id)
     return account ? accountName(account, people, t) : ''
   },
-  debtOf: () => '',
+  debtOf: (id: number) => debts.find((d) => d.id === id)?.name ?? '',
 })
 
-/** A rule makes transfers or gives a category; debts and recurring payments come with their milestones. */
-const toFields = ({ name, conditions, category, transfer }: RuleDraft) =>
-  transfer === undefined
-    ? { name, conditions: toApi(conditions), category }
-    : { name, conditions: toApi(conditions), transfer: { account: transfer === 'outside' ? undefined : transfer } }
+/** A rule makes transfers, pays a debt or gives a category; recurring payments come with their milestone. */
+const toFields = ({ name, conditions, category, transfer, debt }: RuleDraft) => {
+  const base = { name, conditions: toApi(conditions) }
+  if (debt) return { ...base, debt: { debt: debt.to === 'reference' ? undefined : debt.to, part: debt.part } }
+  if (transfer !== undefined) return { ...base, transfer: { account: transfer === 'outside' ? undefined : transfer } }
+  return { ...base, category }
+}
 
 export function useRuleActions() {
   const queryClient = useQueryClient()
@@ -163,11 +174,12 @@ export function useRuleActions() {
       return {
         checked,
         matches: matches.map(
-          ({ transaction, group, rule, side, sideKind }): Match => ({
+          ({ transaction, group, rule, side, sideKind, debt }): Match => ({
             transaction: transactionFromApi(transaction, nameOf),
             group,
             rule: rule ? { id: rule, name: nameOf(rule) } : undefined,
             side: side ? transactionFromApi(side, nameOf) : sideKind,
+            debt: debt && { id: debt.id, interest: debt.interest },
           }),
         ),
       }
@@ -185,7 +197,7 @@ export function useRuleActions() {
       changed(unwrap(api.PUT('/api/rules/{id}/position', { params: { path: { id } }, body: { position } }))),
     remove: ({ id }: Rule, clear: boolean) =>
       done(unwrap(api.DELETE('/api/rules/{id}', { params: { path: { id }, query: { clear } } }))),
-    /** Those of debts come with M6. */
+    /** Rules that pay debts, and transfers, are picked without a category. */
     addPacks: (picks: Picks) =>
       changed(
         unwrap(
@@ -202,17 +214,23 @@ export function useRuleActions() {
       return changes.flatMap(({ rule, transactions }) => {
         const own = rules.find((r) => r.id === rule)
         if (!own) return []
-        const { id, category, transfer } = own
-        return [{ id, name: nameOf(id), category, transfer, payments: transactions.map((x) => transactionFromApi(x, nameOf)) }]
+        const { id, category, transfer, debt } = own
+        return [{ id, name: nameOf(id), category, transfer, debt, payments: transactions.map((x) => transactionFromApi(x, nameOf)) }]
       })
     },
     applyAll: () => done(unwrap(api.POST('/api/rules/apply'))),
     /** Rules may sort the payment again. Answers with what it has now. */
     async release({ id }: Transaction): Promise<Result & Pick<Done, 'undo'>> {
-      const { category, transfer, undo: undoID } = await changed(
+      const { category, transfer, debt, undo: undoID } = await changed(
         unwrap(api.POST('/api/transactions/{id}/release', { params: { path: { id } } })),
       )
-      return { category: category || undefined, transfer: targetOf(transfer), undo: undo(undoID) }
+      return {
+        category: category || undefined,
+        transfer: targetOf(transfer),
+        // The payment knows its debt by id; with no interest in it the whole payment pays back.
+        debt: debt && { to: debt.id, part: debt.interest > 0 ? ('both' as const) : ('principal' as const) },
+        undo: undo(undoID),
+      }
     },
   }
 }

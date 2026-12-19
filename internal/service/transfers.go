@@ -195,7 +195,7 @@ func (s *Transfers) Unmark(ctx context.Context, user db.User, id int64) (Done, e
 			if !x.Counted.Valid {
 				asked := x
 				asked.NotTransfer = true
-				next = byRule(decide(list, asked), at, next)
+				next = byRule(decide(list, asked), asked, at, next)
 			}
 			return rowChange{ID: x.ID, Before: now, After: next}
 		}

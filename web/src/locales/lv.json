@@ -376,7 +376,8 @@
     "separators": {
       "semicolon": "; Semikols",
       "comma": ", Komats",
-      "tab": "Tabulators"
+      "tab": "Tabulators",
+      "spaces": "Atstarpes"
     },
     "firstLine": "Pirmais maksājums ir",
     "dates": "Datumi izskatās šādi",
@@ -1124,6 +1125,29 @@
       "one": "Tikai tas saņem vairāk. Atmaksāta parāda maksājums paliek jums."
     },
     "interestAmount": "procenti {{amount}}",
+    "how": {
+      "title": "Kas notiks",
+      "now": "No šī brīža",
+      "start": "Katru mēnesi maksājiet parastos maksājumus un {{amount}} vairāk parādam “{{name}}”.",
+      "startUsual": "Katru mēnesi maksājiet tikai parastos maksājumus.",
+      "done": "Parāds “{{name}}” ir atmaksāts.",
+      "more": "No nākamā mēneša parāds “{{name}}” saņem {{amount}} vairāk: jūsu {{before}} un {{freed}}, kas vairs nav vajadzīgi parādam “{{done}}”.",
+      "freed": "No nākamā mēneša parāds “{{name}}” saņem {{amount}}, kas vairs nav vajadzīgi parādam “{{done}}”.",
+      "moves": "No nākamā mēneša parāds “{{name}}” saņem šos {{amount}} vairāk.",
+      "kept": "Tā {{amount}} mēnesī paliek jums.",
+      "last": "Parāds “{{name}}” bija pēdējais: viss ir atmaksāts.",
+      "free": "Viss ir atmaksāts.",
+      "costOf": "Par to jūs samaksāsiet {{interest}} procentos un ietaupīsiet {{saved}}.",
+      "costOfNoSaving": "Par to jūs samaksāsiet {{interest}} procentos.",
+      "costOfNever": "Par to jūs samaksāsiet {{interest}} procentos. Bez plāna tas nekad netiktu atmaksāts.",
+      "single": "Jūs samaksāsiet {{interest}} procentos un ietaupīsiet {{saved}}.",
+      "singleNoSaving": "Jūs samaksāsiet {{interest}} procentos.",
+      "singleNever": "Jūs samaksāsiet {{interest}} procentos. Bez plāna tas nekad netiktu atmaksāts.",
+      "total": "Kopā jūs samaksāsiet {{interest}} procentos un ietaupīsiet {{saved}}.",
+      "totalNoSaving": "Kopā jūs samaksāsiet {{interest}} procentos.",
+      "totalNever": "Kopā jūs samaksāsiet {{interest}} procentos. Bez plāna parādi nekad netiktu atmaksāti.",
+      "varies": "Kredīts ar aizdevēja grafiku dažos mēnešos prasa nedaudz vairāk vai mazāk."
+    },
     "which": "Parāds",
     "savePlan": "Saglabāt plānu",
     "resetPlan": "Atpakaļ uz jūsu plānu",

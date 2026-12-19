@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { expect, screen } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 
 import { categories, category } from '#.storybook/fakeTransactions'
 import preview from '#.storybook/preview'
@@ -49,6 +49,8 @@ export const Choose = meta.story({
     await userEvent.click(canvas.getByLabelText(/^Category/))
     await userEvent.click(await screen.findByRole('option', { name: 'Housing › Utilities' }))
     await expect(await canvas.findByText('Housing › Utilities')).toBeVisible()
+    // The accessibility check must not judge a list that is still closing.
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
   },
 })
 

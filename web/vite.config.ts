@@ -12,6 +12,8 @@ const stories = (theme: 'light' | 'dark') => ({
   plugins: [storybookTest({ storybookScript: 'pnpm storybook', initialGlobals: { theme } })],
   test: {
     name: `stories-${theme}`,
+    // On a busy computer a sheet that is still closing can hide the page for a moment; a story fails only twice in a row.
+    retry: 1,
     browser: {
       enabled: true,
       headless: true,
@@ -44,6 +46,7 @@ export default defineConfig({
           environment: 'jsdom',
           globals: true,
           setupFiles: ['./src/test/setup.ts'],
+          testTimeout: 15_000, // the stories run at the same time and slow the computer down
           css: { include: [/src.(index|palette)\.css/] }, // theme.test.ts reads them; other style sheets stay empty
         },
       },

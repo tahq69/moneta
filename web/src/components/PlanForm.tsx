@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { DebtField } from '@/components/DebtField'
 import { FormError } from '@/components/FormError'
 import { MoneyField } from '@/components/MoneyField'
+import { PlanSteps } from '@/components/PlanSteps'
 import { RadioList } from '@/components/RadioList'
 import { SubmitButton } from '@/components/SubmitButton'
 import { Button } from '@/components/ui/button'
@@ -104,6 +105,7 @@ export function PlanForm({ debts, plan, onChange, payoff, changed, waiting, onSa
           />
         </div>
       )}
+      <PlanSteps course={payoff.plan} baseline={payoff.baseline} debts={debts} waiting={waiting} />
       <FormError message={error} />
       {changed && (
         <div className="flex flex-wrap gap-2">

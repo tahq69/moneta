@@ -48,6 +48,9 @@ func Decode(raw []byte) (string, error) {
 
 // Split cuts text into rows of trimmed cells. Quotes work as in CSV; empty lines are left out.
 func Split(text, separator string) [][]string {
+	if separator == SeparatorSpaces { // schedules only
+		return splitSpaces(text)
+	}
 	r := csv.NewReader(strings.NewReader(text))
 	r.Comma, _ = utf8.DecodeRuneInString(separator)
 	r.LazyQuotes = true

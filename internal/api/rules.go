@@ -48,18 +48,41 @@ type TransferTo struct {
 
 func toTransferTo(account sql.NullInt64) *TransferTo { return &TransferTo{Account: account.Int64} }
 
+// DebtTo is the debt that payments pay, and what is in them.
+type DebtTo struct {
+	Debt int64  `json:"debt,omitempty" doc:"Missing: the debt whose contract number stands in the payment"`
+	Part string `json:"part" enum:"principal,interest,both" doc:"Only paying back, only interest, or both"`
+}
+
+func toDebtTo(r service.Rule) *DebtTo {
+	if r.Action != "debt" {
+		return nil
+	}
+	return &DebtTo{Debt: r.DebtID.Int64, Part: r.DebtPart.String}
+}
+
+// DebtLink is the debt a payment pays, and the cents of it that are interest.
+type DebtLink struct {
+	ID       int64 `json:"id"`
+	Interest int64 `json:"interest" minimum:"0" doc:"Cents of the payment that are interest; the rest makes the debt smaller"`
+}
+
 // RuleFields is a rule as people make it.
 type RuleFields struct {
 	Name       string      `json:"name,omitempty" maxLength:"80" doc:"Only a name that was typed"`
 	Conditions []Condition `json:"conditions" nullable:"false" maxItems:"20" doc:"All of them must fit"`
-	Category   int64       `json:"category,omitempty" doc:"What the payments that fit get; it or transfer is needed"`
+	Category   int64       `json:"category,omitempty" doc:"What the payments that fit get; it, transfer or debt is needed"`
 	Transfer   *TransferTo `json:"transfer,omitempty" doc:"The payments that fit are transfers to this account, instead of getting a category"`
+	Debt       *DebtTo     `json:"debt,omitempty" doc:"The payments that fit pay this debt, instead of getting a category"`
 }
 
 func (f RuleFields) draft() service.RuleDraft {
 	d := service.RuleDraft{Name: f.Name, Conditions: fromConditions(f.Conditions), Category: f.Category}
 	if f.Transfer != nil {
 		d.Transfer = &f.Transfer.Account
+	}
+	if f.Debt != nil {
+		d.Debt = &service.DebtResult{ID: f.Debt.Debt, Part: f.Debt.Part}
 	}
 	return d
 }
@@ -81,6 +104,7 @@ func toRule(ctx context.Context, r service.Rule) Rule {
 	if r.Action == "transfer" {
 		out.Transfer = toTransferTo(r.TransferTo)
 	}
+	out.Debt = toDebtTo(r)
 	for _, p := range packs.RulePacks() {
 		if p.ID == r.Pack.String {
 			out.Pack = p.Name(i18n.Language(ctx))
@@ -105,10 +129,11 @@ type PreviewInput struct {
 
 type Match struct {
 	Transaction Transaction  `json:"transaction"`
-	Group       string       `json:"group" enum:"change,same,manual,other,lost" doc:"change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits"`
+	Group       string       `json:"group" enum:"change,same,manual,other,lost,unknown" doc:"change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits; unknown: no debt has the contract number of this payment"`
 	Rule        int64        `json:"rule,omitempty" doc:"The rule that decides now, for other"`
 	Side        *Transaction `json:"side,omitempty" doc:"A rule about transfers: the payment on the other side"`
 	SideKind    string       `json:"sideKind,omitempty" enum:"added,waiting" doc:"A rule about transfers without a payment on the other side: Moneta adds it, or its statement may come"`
+	Debt        *DebtLink    `json:"debt,omitempty" doc:"A rule about debts: which one, and how much of the payment is interest"`
 }
 
 func toMatch(m service.Match) Match {
@@ -116,6 +141,9 @@ func toMatch(m service.Match) Match {
 	if m.Side != nil {
 		side := toTransaction(*m.Side)
 		out.Side = &side
+	}
+	if m.Debt != nil {
+		out.Debt = &DebtLink{ID: m.Debt.ID, Interest: m.Debt.Interest}
 	}
 	return out
 }
@@ -168,8 +196,9 @@ type RuleChanges struct {
 type PackRule struct {
 	Key        string      `json:"key" doc:"pack/rule; never changes"`
 	Conditions []Condition `json:"conditions" nullable:"false"`
-	Category   int64       `json:"category,omitempty" doc:"Missing: the household deleted that category, or the rule makes transfers"`
+	Category   int64       `json:"category,omitempty" doc:"Missing: the household deleted that category, or the rule makes transfers or payments of debts"`
 	Transfer   string      `json:"transfer,omitempty" enum:"outside" doc:"The rule makes transfers to an own account that is not in Moneta"`
+	Debt       *DebtTo     `json:"debt,omitempty" doc:"The rule makes payments of the debt whose contract number stands in them"`
 	State      string      `json:"state,omitempty" enum:"had,gone" doc:"had: the household has it; gone: it had it and deleted it"`
 }
 
@@ -186,10 +215,14 @@ func toPacks(ctx context.Context, list []service.Pack) []Pack {
 	for i, p := range list {
 		out[i] = Pack{ID: p.ID, Name: p.Name(i18n.Language(ctx)), Bank: p.Bank, News: p.News, Rules: []PackRule{}}
 		for _, r := range p.Rules {
-			out[i].Rules = append(out[i].Rules, PackRule{
+			rule := PackRule{
 				Key: p.SeedKey(r.PackRule), Conditions: toConditions(r.Conditions), Category: r.CategoryID,
 				Transfer: r.Transfer, State: r.State,
-			})
+			}
+			if r.Debt != "" {
+				rule.Debt, rule.Category = &DebtTo{Part: r.Debt}, 0
+			}
+			out[i].Rules = append(out[i].Rules, rule)
 		}
 	}
 	return out
@@ -219,6 +252,7 @@ type ReleaseOutput struct {
 		DoneBody
 		Category int64       `json:"category,omitempty" doc:"What it has now; missing: no rule fits it"`
 		Transfer *TransferTo `json:"transfer,omitempty" doc:"A rule made it a transfer to this account"`
+		Debt     *DebtLink   `json:"debt,omitempty" doc:"A rule made it a payment of this debt"`
 	}
 }
 
@@ -444,6 +478,9 @@ func registerRules(a huma.API, d Deps) {
 		out.Body.Category = given.Category
 		if given.Transfer != nil {
 			out.Body.Transfer = &TransferTo{Account: *given.Transfer}
+		}
+		if given.Debt != nil {
+			out.Body.Debt = &DebtLink{ID: given.Debt.ID, Interest: given.Debt.Interest}
 		}
 		return out, nil
 	})

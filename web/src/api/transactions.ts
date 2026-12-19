@@ -4,7 +4,7 @@ import type { Account, AccountFields } from '@/lib/accounts'
 import type { CashCount, CashFields, CashTools } from '@/lib/cash'
 import { localDay } from '@/lib/format'
 import type { Done } from '@/lib/rules'
-import type { Filters, PairCheck, Transaction, TransactionFields, TransferTarget } from '@/lib/transactions'
+import type { Filters, PairCheck, Part, Transaction, TransactionFields, TransferTarget } from '@/lib/transactions'
 
 import { CATEGORIES, TRANSACTIONS } from './categories'
 import { api, unwrap } from './client'
@@ -48,14 +48,22 @@ export const fromApi = (
   transfer: transfer && { with: transfer.account ?? 'outside', other: transfer.other },
 })
 
-/** What the server can filter by. Debts, recurring payments and tags come with their milestones. */
-const queryOf = ({ month, account, category, kind, rule, search }: Filters) => ({
+/** What the server can filter by. Recurring payments and tags come with their milestones. */
+const queryOf = ({ month, account, category, kind, rule, debt, search }: Filters) => ({
   month,
   account,
   category: category === undefined ? undefined : String(category),
   kind,
   rule,
+  debt,
   search,
+})
+
+/** What paid back debts is no category, but the pages name it 'debts'. */
+const partFromApi = ({ amount, category, debts, inside }: Schemas['Part']): Part => ({
+  amount,
+  category: debts ? 'debts' : category,
+  inside: inside?.map(partFromApi),
 })
 
 /** One payment, with the line of its statement. */
@@ -91,7 +99,7 @@ export function useTransactions(filters: Filters, ruleOf?: (id: number) => strin
       sum: first.sum,
       month: first.month,
       months: first.months,
-      summary: first.summary,
+      summary: { ...first.summary, parts: first.summary.parts.map(partFromApi) },
       checks: first.checks.map(({ id, payment, candidates }): PairCheck => ({ id, payment: read(payment), candidates: candidates.map(read) })),
       withdrawals: first.withdrawals.map(read),
     },

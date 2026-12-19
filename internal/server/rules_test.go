@@ -447,8 +447,14 @@ func TestSetUpWithRules(t *testing.T) {
 		Categories []categoryBody
 	}
 	app.client().do(http.MethodGet, "/api/setup/rule-packs", nil).want(http.StatusOK).decode(&ready)
-	if len(ready.Packs) == 0 || len(ready.Categories) != 36 || ready.Packs[0].Rules[0].Category == 0 {
+	if len(ready.Packs) == 0 || len(ready.Categories) != 36 {
 		t.Fatalf("ready %+v", ready)
+	}
+	for _, p := range ready.Packs {
+		// The loans pack has rules for debts, which have no category.
+		if p.ID != "loans" && p.Rules[0].Category == 0 {
+			t.Fatalf("ready %+v", ready)
+		}
 	}
 	c := app.client()
 	c.do(http.MethodPost, "/api/setup", with(validSetup(), obj{"rules": []string{"swedbank/fees", "latvia/groceries"}})).want(http.StatusOK)

@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
 import { useCategoryList } from '@/api/categories'
+import { useDebtActions, useDebts } from '@/api/debts'
 import { useRuleActions, useRuleNames } from '@/api/rules'
 import { useTransactionActions, useTransactions } from '@/api/transactions'
 import { CategoryPicker } from '@/components/CategoryPicker'
@@ -167,7 +168,9 @@ export function Transactions() {
   const { save } = useAccountActions()
   const actions = useTransactionActions(save)
   const rules = useRuleActions()
-  const queries = [list, categories, accounts, people]
+  const debts = useDebts()
+  const debtActions = useDebtActions()
+  const queries = [list, categories, accounts, people, debts]
   const failed = queries.find((q) => q.error)?.error
   return (
     <TransactionsPage
@@ -176,7 +179,15 @@ export function Transactions() {
         list.list &&
         categories.data &&
         accounts.data &&
-        people.data && { ...list.list, ...categories.data, rule: ruleOf(filters.rule), accounts: accounts.data, people: people.data }
+        people.data &&
+        debts.data && {
+          ...list.list,
+          ...categories.data,
+          rule: ruleOf(filters.rule),
+          accounts: accounts.data,
+          people: people.data,
+          debts: debts.data.debts,
+        }
       }
       error={failed?.message}
       onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
@@ -194,6 +205,11 @@ export function Transactions() {
       onNotTransfer={actions.notTransfer}
       onAnswer={actions.answer}
       onWithdrawal={actions.withdrawal}
+      onDebt={({ id }, link) => debtActions.markPayment(id, link)}
+      onNotDebt={({ id }) => debtActions.unmarkPayment(id)}
+      onOpenDebt={(debt) =>
+        void (debt === undefined ? navigate({ to: '/debts' }) : navigate({ to: '/debts/$id', params: { id: String(debt) } }))
+      }
     />
   )
 }

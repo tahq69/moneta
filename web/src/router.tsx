@@ -5,7 +5,10 @@ import { AppLayout } from '@/components/AppLayout'
 import { SECTIONS } from '@/lib/nav'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { Accounts } from '@/pages/AccountsPage'
+import { DebtRoute } from '@/pages/DebtPage'
+import { DebtsRoute } from '@/pages/DebtsPage'
 import { Import } from '@/pages/ImportPage'
+import { ScheduleRoute } from '@/pages/SchedulePage'
 import { Transactions } from '@/pages/TransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RuleRoute } from '@/pages/RulePage'
@@ -60,7 +63,9 @@ const routeTree = root.addChildren([
     component: Transactions,
     staticData: { title: 'nav.transactions' },
   }),
-  section('/debts', 'debts'),
+  createRoute({ getParentRoute: () => root, path: '/debts', component: DebtsRoute, staticData: { title: 'nav.debts' } }),
+  createRoute({ getParentRoute: () => root, path: '/debts/$id', component: DebtRoute, staticData: { title: 'nav.debts' } }),
+  createRoute({ getParentRoute: () => root, path: '/debts/$id/schedule', component: ScheduleRoute, staticData: { title: 'nav.debts' } }),
   createRoute({ getParentRoute: () => root, path: '/savings', component: SavingsRoute, staticData: { title: 'nav.savings' } }),
   section('/recurring', 'recurring'),
   section('/reports', 'reports'),

@@ -1,0 +1,22 @@
+{
+  "names": { "en": "Swedbank: loans", "lv": "Swedbank: kredīti", "ru": "Swedbank: кредиты" },
+  "bank": "Swedbank",
+  "rules": [
+    {
+      "key": "principal",
+      "debt": "principal",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["aizdevuma pamatsumma"] },
+        { "kind": "direction", "direction": "out" }
+      ]
+    },
+    {
+      "key": "interest",
+      "debt": "interest",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["uzkrātie procenti"] },
+        { "kind": "direction", "direction": "out" }
+      ]
+    }
+  ]
+}

@@ -42,8 +42,7 @@ const (
 	classifiedFormat = "2006-01-02T15:04:05.000Z"
 )
 
-// Kinds of payments the list can be filtered by. Payments of debts (M6) are not there yet, so
-// that kind finds nothing.
+// Kinds of payments the list can be filtered by.
 var TransactionKinds = []string{"out", "in", "transfer", "debt"}
 
 // Filters say which payments the list shows.
@@ -53,6 +52,7 @@ type Filters struct {
 	Category int64 // with the ones inside it
 	None     bool  // only payments without a category
 	Rule     int64 // only payments this rule sorted
+	Debt     int64 // only payments of this debt
 	Kind     string
 	Search   string
 	Offset   int
@@ -64,9 +64,11 @@ type Transaction struct {
 	Raw [][2]string // the line of the statement: names of columns and what they hold
 }
 
-// Part is a part of what was spent in a month. Category 0: without a category.
+// Part is a part of what was spent in a month. Category 0: without a category, unless it is the
+// part of the payments of debts.
 type Part struct {
 	Category int64
+	Debts    bool
 	Amount   int64 // positive
 	Inside   []Part
 }
@@ -312,13 +314,14 @@ func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Fi
 		switch {
 		case f.Account != 0 && r.AccountID != f.Account,
 			f.Account == 0 && (r.Mirror || (leg && r.Amount > 0 && r.OtherID != 0)),
-			f.None && (r.CategoryID.Valid || r.TransferID.Valid),
+			f.None && (r.CategoryID.Valid || r.TransferID.Valid || r.DebtID.Valid),
 			f.Rule != 0 && r.ClassifiedByRuleID.Int64 != f.Rule,
-			f.Category != 0 && (r.TransferID.Valid || category != f.Category && parentOf[category] != f.Category),
+			f.Debt != 0 && r.DebtID.Int64 != f.Debt,
+			f.Category != 0 && (r.TransferID.Valid || r.DebtID.Valid || category != f.Category && parentOf[category] != f.Category),
 			f.Kind == "out" && (r.Amount >= 0 || r.TransferID.Valid),
 			f.Kind == "in" && (r.Amount <= 0 || r.TransferID.Valid),
 			f.Kind == "transfer" && !r.TransferID.Valid,
-			f.Kind == "debt":
+			f.Kind == "debt" && !r.DebtID.Valid:
 			return true
 		}
 		if words == "" {
@@ -362,7 +365,8 @@ func readRaw(raw string) [][2]string {
 // the categories inside), and how many payments have no category. A payment counts as its
 // category's kind, or by its sign when it has none. Money back in a spending category makes it
 // smaller. Money between own accounts is neither: only the fee of a transfer is spent, in "Bank
-// fees".
+// fees". Payments of debts are spent too, all in one part, interest and what was paid back (spec
+// §5.2).
 func Summarize(rows []db.ListTransactionsBetweenRow, categories []db.Category) Summary {
 	byCategory := map[int64]db.Category{}
 	var fees int64
@@ -374,8 +378,14 @@ func Summarize(rows []db.ListTransactionsBetweenRow, categories []db.Category) S
 	}
 	var sum Summary
 	var spending []db.ListTransactionsBetweenRow
+	var debts int64
 	for _, r := range rows {
 		if r.Mirror {
+			continue
+		}
+		if r.DebtID.Valid && !r.TransferID.Valid {
+			debts -= r.Amount - r.Fee
+			sum.Spent -= r.Amount - r.Fee
 			continue
 		}
 		if r.TransferID.Valid {
@@ -418,6 +428,10 @@ func Summarize(rows []db.ListTransactionsBetweenRow, categories []db.Category) S
 			}
 		}
 		sum.Parts[i].Inside = parts(inside, func(r db.ListTransactionsBetweenRow) int64 { return r.CategoryID.Int64 })
+	}
+	if debts > 0 {
+		sum.Parts = append(sum.Parts, Part{Debts: true, Amount: debts})
+		slices.SortStableFunc(sum.Parts, func(a, b Part) int { return cmp.Compare(b.Amount, a.Amount) })
 	}
 	return sum
 }

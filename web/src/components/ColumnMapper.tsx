@@ -2,7 +2,7 @@ import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SelectField } from '@/components/SelectField'
-import { columnsOf, DATE_FORMATS, SEPARATORS, type TableSettings, valuesOf, withRole } from '@/lib/imports'
+import { columnsOf, DATE_FORMATS, SCHEDULE_SEPARATORS, SEPARATORS, type TableSettings, valuesOf, withRole } from '@/lib/imports'
 import { usePhone } from '@/lib/usePhone'
 
 const ROWS = 6
@@ -23,6 +23,8 @@ type Props<R extends string, S extends TableSettings<R>> = MapperProps<R, S> & {
   roles: { value: R; label: string }[]
   /** Roles that more than one column can have. */
   several: readonly R[]
+  /** Offer "Spaces" as a way to split the columns: only for schedules. */
+  spaces?: boolean
   /** What else there is to say about such files. */
   children?: ReactNode
 }
@@ -42,7 +44,7 @@ export function ColumnMapper<R extends string, S extends TableSettings<R>>(props
       <div className="grid grid-cols-2 items-end gap-x-4 gap-y-6 xl:grid-cols-4">
         <SelectField
           label={t('mapper.separator')}
-          options={SEPARATORS.map((value) => ({ value, label: t(`mapper.separators.${NAMES[value]}`) }))}
+          options={(props.spaces ? SCHEDULE_SEPARATORS : SEPARATORS).map((value) => ({ value, label: t(`mapper.separators.${NAMES[value]}`) }))}
           value={settings.separator}
           onValueChange={(separator) => set({ separator })}
         />
@@ -74,7 +76,7 @@ export function ColumnMapper<R extends string, S extends TableSettings<R>>(props
   )
 }
 
-const NAMES = { ';': 'semicolon', ',': 'comma', '\t': 'tab' } as const
+const NAMES = { ';': 'semicolon', ',': 'comma', '\t': 'tab', ' ': 'spaces' } as const
 
 /** The last day of 2026 as a date of this kind: only there the day and the month cannot be mixed up. */
 const example = (dates: string) => dates.replace('DD', '31').replace('MM', '12').replace('YYYY', '2026')

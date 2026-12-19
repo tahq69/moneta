@@ -104,10 +104,23 @@ export type Plan = {
 export type Once = { month: string; amount: number }
 
 /** What is owed at the end of a month, by debt, and what was paid in it. */
-export type DebtMonth = { month: string; left: Record<number, number>; paid: number; interest: number }
+export type DebtMonth = {
+  month: string
+  left: Record<number, number>
+  paid: number
+  interest: number
+  /** A plan: what went on top of the usual payments, by debt. */
+  extra?: Record<number, number>
+}
 
 /** How the debts go down. Without `free` they never do. */
-export type Course = { free?: string; interest: number; months: DebtMonth[] }
+export type Course = {
+  free?: string
+  interest: number
+  /** The interest by debt. */
+  interestBy?: Record<number, number>
+  months: DebtMonth[]
+}
 
 export type Payoff = {
   plan: Course
@@ -150,6 +163,95 @@ export type DebtsOverview = {
 }
 
 export const sumOf = (left: Record<number, number>) => Object.values(left).reduce((sum, cents) => sum + cents, 0)
+
+/** What money on top goes where: the debt that gets the most of it, and how much there is. */
+type OnTop = { to?: number; amount: number }
+
+/**
+ * What the interest of a debt, or of all of them, is with the plan. `saved`: how much less than with only the usual
+ * payments; missing when those would never pay it off.
+ */
+export type Cost = { interest: number; saved?: number }
+
+/** Where the money of a debt that is paid off goes from the next month. */
+export type Then =
+  /** More on top for `to`: what was on top before, and what the finished debt freed. */
+  | { kind: 'more'; to: number; amount: number; before: number; freed: number }
+  /** Nothing was on top: `to` gets what the finished debt freed. */
+  | { kind: 'freed'; to: number; amount: number }
+  /** The same money on top goes to `to` now. */
+  | { kind: 'moves'; to: number; amount: number }
+  /** Nothing changes: what the finished debt freed stays with the family. */
+  | { kind: 'kept' }
+
+/** A plan in steps people can follow: what to pay, when a debt ends and where its money goes, when all is done. */
+export type PlanStep =
+  | { kind: 'start'; month: string; onTop: OnTop }
+  /** Without `then` another debt ends in the same month and says it. */
+  | { kind: 'done'; month: string; debt: number; cost?: Cost; then?: Then }
+  /** `last`: with several debts, the one that ends last. */
+  | { kind: 'free'; month: string; last?: { debt: number; cost?: Cost }; total: Cost }
+
+const onTopOf = (month?: DebtMonth): OnTop => {
+  const entries = Object.entries(month?.extra ?? {}).map(([id, cents]) => [Number(id), cents] as const)
+  const most = entries.toSorted((a, b) => b[1] - a[1])[0]
+  return { to: most?.[0], amount: entries.reduce((sum, [, cents]) => sum + cents, 0) }
+}
+
+const thenOf = (before: OnTop, next: OnTop): Then => {
+  if (next.to === undefined || (next.to === before.to && next.amount === before.amount)) return { kind: 'kept' }
+  const freed = next.amount - before.amount
+  if (before.amount === 0) return { kind: 'freed', to: next.to, amount: next.amount }
+  if (freed > 0) return { kind: 'more', to: next.to, amount: next.amount, before: before.amount, freed }
+  return { kind: 'moves', to: next.to, amount: next.amount }
+}
+
+/**
+ * The steps of a plan, compared with only the usual payments (`baseline`). `varies`: a lender's schedule makes the
+ * payment change on its own.
+ */
+export function planSteps(course: Course, baseline: Course, debts: Pick<Debt, 'id' | 'left'>[]) {
+  const { free, months } = course
+  const steps: PlanStep[] = []
+  if (!months.length) return { steps, varies: false }
+  const first = months[0]
+  let told = onTopOf(first)
+  steps.push({ kind: 'start', month: first.month, onTop: told })
+
+  const endsWithout = (id: number) => !!baseline.free || baseline.months.some(({ left }) => !left[id])
+  const costOf = (id: number): Cost | undefined => {
+    const interest = course.interestBy?.[id]
+    if (interest === undefined) return undefined
+    const without = baseline.interestBy?.[id]
+    return endsWithout(id) && without !== undefined ? { interest, saved: Math.max(0, without - interest) } : { interest }
+  }
+
+  const before = (i: number) => (i === 0 ? Object.fromEntries(debts.map((d) => [d.id, d.left])) : months[i - 1].left)
+  const ends = (i: number) => debts.filter((d) => (before(i)[d.id] ?? 0) > 0 && !months[i].left[d.id])
+  let varies = false
+  let last: { debt: number; cost?: Cost } | undefined
+  months.forEach((m, i) => {
+    if (i > 0 && m.paid !== months[i - 1].paid && !ends(i).length && !ends(i - 1).length) varies = true
+    const gone = ends(i)
+    if (!gone.length) return
+    if (m.month === free) {
+      // Everything is paid back: the last one is said with the end, the others before it.
+      if (debts.length > 1) last = { debt: gone.at(-1)!.id, cost: costOf(gone.at(-1)!.id) }
+      for (const d of gone.slice(0, -1)) steps.push({ kind: 'done', month: m.month, debt: d.id, cost: costOf(d.id) })
+      return
+    }
+    const then = thenOf(told, onTopOf(months[i + 1]))
+    gone.forEach((d, j) => {
+      steps.push({ kind: 'done', month: m.month, debt: d.id, cost: costOf(d.id), ...(j === gone.length - 1 && { then }) })
+    })
+    if (then.kind !== 'kept') told = { to: then.to, amount: then.amount }
+  })
+  if (free) {
+    const total: Cost = baseline.free ? { interest: course.interest, saved: Math.max(0, baseline.interest - course.interest) } : { interest: course.interest }
+    steps.push({ kind: 'free', month: free, ...(last && { last }), total })
+  }
+  return { steps, varies }
+}
 
 /** "2026-11" to "2027-02" are 3. */
 export function monthsBetween(from: string, to: string) {

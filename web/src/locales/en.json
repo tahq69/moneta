@@ -368,7 +368,8 @@
     "separators": {
       "semicolon": "; Semicolon",
       "comma": ", Comma",
-      "tab": "Tab"
+      "tab": "Tab",
+      "spaces": "Spaces"
     },
     "firstLine": "First payment is on",
     "dates": "Dates look like",
@@ -1081,6 +1082,29 @@
       "one": "Only that one gets more. What a finished debt frees stays with you."
     },
     "interestAmount": "{{amount}} interest",
+    "how": {
+      "title": "What happens",
+      "now": "From now on",
+      "start": "Each month, pay the usual payments and {{amount}} more for “{{name}}”.",
+      "startUsual": "Each month, pay only the usual payments.",
+      "done": "“{{name}}” is paid off.",
+      "more": "From the next month “{{name}}” gets {{amount}} more: your {{before}} and the {{freed}} that “{{done}}” no longer needs.",
+      "freed": "From the next month “{{name}}” gets the {{amount}} that “{{done}}” no longer needs.",
+      "moves": "From the next month “{{name}}” gets the {{amount}} more.",
+      "kept": "Its {{amount}} a month stay with you.",
+      "last": "“{{name}}” was the last one: everything is paid back.",
+      "free": "Everything is paid back.",
+      "costOf": "You pay {{interest}} in interest on it and save {{saved}}.",
+      "costOfNoSaving": "You pay {{interest}} in interest on it.",
+      "costOfNever": "You pay {{interest}} in interest on it. Without the plan it would never be paid off.",
+      "single": "You pay {{interest}} in interest and save {{saved}}.",
+      "singleNoSaving": "You pay {{interest}} in interest.",
+      "singleNever": "You pay {{interest}} in interest. Without the plan it would never be paid off.",
+      "total": "In total you pay {{interest}} in interest and save {{saved}}.",
+      "totalNoSaving": "In total you pay {{interest}} in interest.",
+      "totalNever": "In total you pay {{interest}} in interest. Without the plan the debts would never be paid off.",
+      "varies": "A loan with a schedule from the lender asks a little more or less in some months."
+    },
     "which": "Debt",
     "savePlan": "Save the plan",
     "resetPlan": "Back to your plan",

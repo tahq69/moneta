@@ -29,3 +29,7 @@ sql:
             go_type: bool
           - column: transfers.counted
             go_type: bool
+          - column: debts.deleted
+            go_type: bool
+          - column: rules.debt_by_reference
+            go_type: bool

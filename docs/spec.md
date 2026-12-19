@@ -834,10 +834,21 @@ Rules:
     table.
   - `extra` and the chosen debt can be previewed without saving; saving stores strategy, extra and
     the extra's debt on the household.
-- **With a bank schedule**: the simulation uses each month's scheduled principal + interest,
-  scaled by actual / scheduled balance, so "minimum" reproduces the bank's schedule exactly and
-  extra payments cut the interest. Fees in the schedule count in the forecast and in the recurring
-  instalment, not in the simulation or the minimum payment.
+- **With a bank schedule**: the debt pays each month's scheduled principal + interest as it
+  stands (scaled up only when more is owed than the schedule says), and its interest is the
+  scheduled interest scaled by actual / scheduled balance. Without extra this reproduces the bank's
+  schedule exactly; extra payments shorten the loan (the instalments stay, more of each one pays
+  back the debt) instead of making the instalments smaller. Fees in the schedule count in the
+  forecast and in the recurring instalment, not in the simulation or the minimum payment.
+- Roll-over passes on only the usual payment of debts the plan has finished; an open debt whose
+  schedule asks less than its payment that month does not free the difference.
+- **What happens** (`PlanSteps`, under the plan): the plan in steps with amounts. "From now on":
+  the usual payments and how much more for which debt. Each debt paid off: where its money goes
+  from the next month (more on top for the next debt, or it stays with the family) and, quieter,
+  its interest and what the plan saves on it. The end: everything is paid back, with the interest
+  in total and what the plan saves. Savings are against the baseline; when the baseline never pays
+  a debt off, no saving is shown. Each month of a plan says what went on top, by debt, and each
+  course has its interest by debt (`interestBy`).
 - Importing a schedule replaces it and sets the debt's balance (first row, as of the day before),
   payment day, rate (the first year's interest / balance) and payment (the next instalment).
 - **Progress vs plan** (**New**, from v1's planned work):
@@ -1582,6 +1593,15 @@ topup, deposit, transfer, pārskaitījums, iemaksa, papildin, own account.
   column is principal.
 - Principal may be derived as total − interest − fees; the balance from the remaining principal.
 - Rows that pay nothing are dropped.
+- A column that always equals another plus the interest is the total, the other one the principal.
+- **Spaces** (schedules only, never statements): schedules copied from a PDF separate the columns and
+  the thousands with spaces (`15.11.2025 12 640.00 182.50 47.50 0.00 0.00 230.00`). With tabs, or
+  gaps of two or more spaces on most dated lines, those gaps split the columns. Otherwise a line is
+  read from left to right: an amount is 1–3 digits, any number of "space + 3 digits", then `.` or
+  `,` and two digits; anything else is cut at spaces. A whole number directly before an amount whose
+  whole part has exactly 3 digits joins it (`30 230.00`); the column preview shows it. Guessed when
+  the text has no tab, no `;`, commas only as decimals, and amounts on at least two dated lines. A
+  header line whose words do not match the cells is left out of the guess; the numbers decide.
 
 ---
 
