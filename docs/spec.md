@@ -18,6 +18,26 @@ It also takes in v1's `docs/planned-work.md` (features picked after comparing th
 Budget, Firefly III, Sure, Monarch, Copilot and Lunch Money). Those six features are no longer a
 backlog here: each one is placed in a section and a milestone (see the table in §11).
 
+## Contents
+
+Read only the sections a task touches; the spec is long. Subsections are listed with
+`Grep` for `^### ` in this file, and the milestone that builds a section is in §11.
+
+- [1. What the app is](#1-what-the-app-is): purpose, the name, what v2 changes
+- [2. Principles](#2-principles-apply-everywhere): rules that apply everywhere (money, households, privacy)
+- [3. Users, people and the household](#3-users-people-and-the-household)
+- [4. Accounts](#4-accounts): fields, display names, account groups
+- [5. Transactions and the classification wizard](#5-transactions-and-the-classification-wizard)
+- [6. Screens](#6-screens): one subsection per screen and settings page
+- [7. Domain behaviour](#7-domain-behaviour): transfers, savings, debts, rules, recurring payments, tags, tax, cash
+- [8. Import with column mapping](#8-import-with-column-mapping-owners-point-6)
+- [9. Platform](#9-platform): stack, installer, updates, backups, phone access
+- [10. Reference: domain knowledge from v1](#10-reference-domain-knowledge-from-v1): seeded profiles, categories, rules, schedule guessing
+- [11. Milestones](#11-milestones): M0–M13, what each builds and its tests
+- [12. Open questions](#12-open-questions): answered ones are in [decisions.md](decisions.md)
+- [13. Not planned](#13-not-planned-decisions-so-far)
+- [14. Backlog ideas](#14-backlog-ideas)
+
 ---
 
 ## 1. What the app is

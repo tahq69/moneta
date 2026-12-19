@@ -141,14 +141,14 @@ tasks:
   test:
     desc: Go and web unit tests, and every Storybook story in light and dark (in Edge)
     cmds:
-      - go test ./...
-      - pnpm --dir web test
+      - node scripts/quiet.mjs go-test go test ./...
+      - node scripts/quiet.mjs web-test pnpm --dir web test
 
   e2e:
     desc: End-to-end tests against the built program, in Edge at desktop and phone size
     deps: [build:console]
     cmds:
-      - pnpm --dir web e2e
+      - node scripts/quiet.mjs e2e pnpm --dir web e2e
 
   lint:
     desc: go vet, golangci-lint, web lint and type check

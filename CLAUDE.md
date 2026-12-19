@@ -10,9 +10,10 @@ the money goes, plan savings.
 - **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M13. Read the sections
   a task touches before writing code (each milestone in §11 lists them). It is a living
   document: when the build changes the plan, update the spec in the same change.
-- **[docs/progress.md](docs/progress.md)**: where the build is now (milestone checklist), the
-  decisions taken (incl. answers to the spec's §12 open questions) and known deviations. Read it at
-  the start of every session; update it when a task is done or a decision is made.
+- **[docs/progress.md](docs/progress.md)**: where the build is now (milestone checklist), open questions and
+  known deviations. Read it at the start of every session; update it when a task is done.
+- **[docs/decisions.md](docs/decisions.md)**: the decisions taken (incl. answers to the spec's §12 open questions)
+  and notes for later milestones. Read it when a decision is in question; add to it when one is made.
 - This file: how to work in the repo. Keep it current when conventions change.
 
 ## Commands (go-task; run from the repo root)
@@ -78,7 +79,7 @@ web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the st
 testdata/            invented statements (fake old-version databases to come)
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
-docs/                spec.md, progress.md, open-banking.md (research behind M13)
+docs/                spec.md, progress.md, decisions.md, open-banking.md (research behind M13)
 ```
 
 Follow spec §9.1 for new packages. Packages marked "to come" are created by the milestone that
@@ -225,15 +226,16 @@ needs them; don't make empty ones.
 
 ## How to work on a task
 
-1. Read `docs/progress.md`, then the spec sections for the task.
-2. If the spec is ambiguous or touches an open question (§12) not yet answered in progress.md,
+1. Read `docs/progress.md`, then the spec sections for the task (the spec's Contents lists them; search
+   with `Grep` before reading whole files, to keep token use down).
+2. If the spec is ambiguous or touches an open question (§12) not yet answered in decisions.md,
    ask the owner rather than guessing; if a sensible default exists, take it and record it in
-   progress.md as a decision ("assumed, confirm later").
+   decisions.md as a decision ("assumed, confirm later").
 3. Domain logic: write the tests first (spec §11 lists tests to carry over per milestone).
 4. Implement in small vertical slices: migration → sqlc query → service → handler → `task gen`
    → UI → strings in all three locales.
 5. Run `task check`. Check screens at desktop and ~390px width, in light and dark.
-6. Update `docs/progress.md` (tick items, add decisions), and the spec or this file if the plan or a
+6. Update `docs/progress.md` (tick items) and `docs/decisions.md` (add decisions), and the spec or this file if the plan or a
    convention changed.
 7. Commit only when asked. Branch first if on `main` once the repo has a remote. Conventional
    commit messages (`feat(import): …`, `fix(rules): …`, `chore: …`).
