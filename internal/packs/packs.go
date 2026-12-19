@@ -1,21 +1,77 @@
 // Package packs holds what comes with Moneta as data: the categories a household starts with,
-// the ready-made statement formats, and the rule packs later (spec §7.1, §8.1, §10.4). An update
-// of the app may bring newer versions.
+// the ready-made statement formats and the ready-made rules (spec §7.1, §8.1, §10.4, §10.5). An
+// update of the app may bring newer versions.
 package packs
 
 import (
+	"cmp"
 	"embed"
 	"encoding/json"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 
 	"moneta/internal/importer"
+	"moneta/internal/rules"
 )
 
-//go:embed formats/*.json categories.json
+//go:embed formats/*.json rules/*.json categories.json
 var files embed.FS
+
+// RulePack is a pack of ready-made rules. ID is the name of its file. A rule is never renamed:
+// its key is how a household remembers that it had it, or deleted it. New rules of a pack are
+// offered to the households that have it.
+type RulePack struct {
+	ID    string            `json:"-"`
+	Names map[string]string `json:"names"`
+	// Only useful with this bank; empty: for everybody in the country.
+	Bank  string     `json:"bank"`
+	Rules []PackRule `json:"rules"`
+}
+
+// PackRule is a ready-made rule. Category is the key of a ready-made category.
+type PackRule struct {
+	Key        string            `json:"key"`
+	Category   string            `json:"category"`
+	Conditions []rules.Condition `json:"conditions"`
+}
+
+// SeedKey is how a household remembers a ready-made rule: "latvia/groceries".
+func (p RulePack) SeedKey(r PackRule) string { return p.ID + "/" + r.Key }
+
+// Name is the name of the pack in a language, or in English.
+func (p RulePack) Name(language string) string { return cmp.Or(p.Names[language], p.Names["en"]) }
+
+// RulePacks returns the ready-made rules: those of banks first.
+var RulePacks = sync.OnceValue(func() []RulePack {
+	entries, err := files.ReadDir("rules")
+	if err != nil {
+		panic(err) // embedded at build time, covered by tests
+	}
+	var out []RulePack
+	for _, entry := range entries {
+		data, err := files.ReadFile(path.Join("rules", entry.Name()))
+		if err != nil {
+			panic(err)
+		}
+		var p RulePack
+		if err := json.Unmarshal(data, &p); err != nil {
+			panic(fmt.Errorf("rules/%s: %w", entry.Name(), err))
+		}
+		p.ID = strings.TrimSuffix(entry.Name(), ".json")
+		out = append(out, p)
+	}
+	general := func(p RulePack) int {
+		if p.Bank == "" {
+			return 1
+		}
+		return 0
+	}
+	slices.SortStableFunc(out, func(a, b RulePack) int { return cmp.Compare(general(a), general(b)) })
+	return out
+})
 
 // Category is a category a household starts with. Key names it for the rule packs; a child
 // has the colour of its parent, so only a top one has Color.

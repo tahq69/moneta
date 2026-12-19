@@ -162,6 +162,32 @@
         ],
         "type": "object"
       },
+      "Add-rule-packsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Add-rule-packsRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/Pick"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "picks"
+        ],
+        "type": "object"
+      },
       "ArchiveAccountInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -443,6 +469,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "rules": {
+            "description": "How many rules give it",
+            "format": "int64",
+            "type": "integer"
+          },
           "tax": {
             "description": "Spending only: what its payments are for the tax refund",
             "enum": [
@@ -459,6 +490,7 @@
         "required": [
           "id",
           "payments",
+          "rules",
           "names",
           "kind",
           "icon",
@@ -551,6 +583,132 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ],
+        "type": "object"
+      },
+      "CheckRulesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/CheckRulesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleChanges"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "type": "object"
+      },
+      "Condition": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "Cents without a sign",
+            "format": "int64",
+            "type": "integer"
+          },
+          "direction": {
+            "enum": [
+              "in",
+              "out"
+            ],
+            "type": "string"
+          },
+          "fit": {
+            "description": "text: contains, is or starts; amount: is, about (10% more or less) or between",
+            "enum": [
+              "contains",
+              "is",
+              "starts",
+              "about",
+              "between"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "direction",
+              "account",
+              "amount"
+            ],
+            "type": "string"
+          },
+          "place": {
+            "description": "text: where the words are looked for; any is the name and the description",
+            "enum": [
+              "any",
+              "who",
+              "description",
+              "reference"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "description": "Cents: the end of between",
+            "format": "int64",
+            "type": "integer"
+          },
+          "words": {
+            "description": "text: one of them is enough",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "DoneBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/DoneBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "changed": {
+            "description": "How many payments got another category",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rule": {
+            "description": "The rule that was saved",
+            "format": "int64",
+            "type": "integer"
+          },
+          "undo": {
+            "description": "Undoes it, while nothing else was changed",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "undo"
         ],
         "type": "object"
       },
@@ -893,6 +1051,35 @@
         ],
         "type": "object"
       },
+      "Match": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "description": "change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits",
+            "enum": [
+              "change",
+              "same",
+              "manual",
+              "other",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "rule": {
+            "description": "The rule that decides now, for other",
+            "format": "int64",
+            "type": "integer"
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/Transaction"
+          }
+        },
+        "required": [
+          "transaction",
+          "group"
+        ],
+        "type": "object"
+      },
       "MonthSummary": {
         "additionalProperties": false,
         "properties": {
@@ -926,6 +1113,30 @@
         ],
         "type": "object"
       },
+      "Move-ruleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Move-ruleRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "position": {
+            "description": "From 0",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position"
+        ],
+        "type": "object"
+      },
       "Names": {
         "additionalProperties": false,
         "properties": {
@@ -942,6 +1153,94 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Pack": {
+        "additionalProperties": false,
+        "properties": {
+          "bank": {
+            "description": "Only useful with this bank",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "news": {
+            "description": "It was added before, and Moneta has learned new rules since",
+            "type": "boolean"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/PackRule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rules"
+        ],
+        "type": "object"
+      },
+      "PackRule": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "Missing: the household deleted that category",
+            "format": "int64",
+            "type": "integer"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "type": "array"
+          },
+          "key": {
+            "description": "pack/rule; never changes",
+            "type": "string"
+          },
+          "state": {
+            "description": "had: the household has it; gone: it had it and deleted it",
+            "enum": [
+              "had",
+              "gone"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "conditions"
+        ],
+        "type": "object"
+      },
+      "PacksOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PacksOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/Pack"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "packs"
+        ],
         "type": "object"
       },
       "Part": {
@@ -1043,6 +1342,99 @@
           "login",
           "username",
           "password"
+        ],
+        "type": "object"
+      },
+      "Pick": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "Missing: the category of the pack",
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "PreviewInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PreviewInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "category": {
+            "description": "What the payments that fit get; needed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "conditions": {
+            "description": "All of them must fit",
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "name": {
+            "description": "Only a name that was typed",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "payment": {
+            "description": "The payment the rule is made from: it is always looked at",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rule": {
+            "description": "The rule that is changed; missing for a new one",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conditions"
+        ],
+        "type": "object"
+      },
+      "PreviewOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PreviewOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "checked": {
+            "description": "How many of the newest payments were looked at",
+            "format": "int64",
+            "type": "integer"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/Match"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "checked",
+          "matches"
         ],
         "type": "object"
       },
@@ -1185,6 +1577,200 @@
         ],
         "type": "object"
       },
+      "ReleaseOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ReleaseOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "category": {
+            "description": "What it has now; missing: no rule fits it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "changed": {
+            "description": "How many payments got another category",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rule": {
+            "description": "The rule that was saved",
+            "format": "int64",
+            "type": "integer"
+          },
+          "undo": {
+            "description": "Undoes it, while nothing else was changed",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "undo"
+        ],
+        "type": "object"
+      },
+      "Rule": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "What the payments that fit get; needed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "conditions": {
+            "description": "All of them must fit",
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "last": {
+            "description": "The day of the newest of them",
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "description": "Only a name that was typed",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "pack": {
+            "description": "The name of the ready-made rules it came with",
+            "type": "string"
+          },
+          "payments": {
+            "description": "How many payments it sorted",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "on",
+          "payments",
+          "conditions"
+        ],
+        "type": "object"
+      },
+      "RuleChanges": {
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "transactions": {
+            "description": "The payments that get its category, as they are now",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule",
+          "transactions"
+        ],
+        "type": "object"
+      },
+      "RulesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RulesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "rules": {
+            "description": "In their order: the first one that fits decides",
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "type": "object"
+      },
+      "SaveRuleInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/SaveRuleInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "before": {
+            "description": "Rules this one goes before",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "category": {
+            "description": "What the payments that fit get; needed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "conditions": {
+            "description": "All of them must fit",
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "except": {
+            "description": "Payments that stay as they are this time",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 100000,
+            "type": "array"
+          },
+          "manual": {
+            "description": "Also change payments whose category was chosen by hand",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Only a name that was typed",
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "required": [
+          "conditions"
+        ],
+        "type": "object"
+      },
       "SessionOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1222,6 +1808,27 @@
         "required": [
           "setupRequired",
           "version"
+        ],
+        "type": "object"
+      },
+      "Set-rule-onRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Set-rule-onRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
         ],
         "type": "object"
       },
@@ -1344,6 +1951,14 @@
             "maxItems": 20,
             "minItems": 1,
             "type": "array"
+          },
+          "rules": {
+            "description": "Ready-made rules to start with, by their keys (pack/rule)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
           }
         },
         "required": [
@@ -1351,6 +1966,38 @@
           "householdName",
           "people",
           "accounts"
+        ],
+        "type": "object"
+      },
+      "SetupPacksOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/SetupPacksOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "categories": {
+            "description": "The ready-made categories, with ids only good for this answer",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "type": "array"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/Pack"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "packs",
+          "categories"
         ],
         "type": "object"
       },
@@ -1432,6 +2079,15 @@
       "Transaction": {
         "additionalProperties": false,
         "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Transaction.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
           "account": {
             "format": "int64",
             "type": "integer"
@@ -1492,6 +2148,11 @@
           },
           "reference": {
             "type": "string"
+          },
+          "rule": {
+            "description": "The rule that chose it",
+            "format": "int64",
+            "type": "integer"
           },
           "time": {
             "description": "When it was paid, in the bank's local time, if the statement says",
@@ -2910,6 +3571,434 @@
         ]
       }
     },
+    "/api/rule-packs": {
+      "get": {
+        "operationId": "list-rule-packs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacksOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The ready-made rules, and which ones the household has",
+        "tags": [
+          "rules"
+        ]
+      },
+      "post": {
+        "operationId": "add-rule-packs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Add-rule-packsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add ready-made rules at the end of the list; no payment changes",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "operationId": "list-rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The rules in their order, with how much each one does",
+        "tags": [
+          "rules"
+        ]
+      },
+      "post": {
+        "operationId": "create-rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a rule and give its category to the payments it fits",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/apply": {
+      "post": {
+        "operationId": "apply-rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Run all rules again over the payments not chosen by hand",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/check": {
+      "get": {
+        "operationId": "check-rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckRulesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What running all rules again would change, by rule; nothing is saved",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/preview": {
+      "post": {
+        "operationId": "preview-rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What a rule would do with the newest payments; nothing is saved",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/{id}": {
+      "delete": {
+        "operationId": "delete-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The payments it sorted lose their category and go to the other rules",
+            "explode": false,
+            "in": "query",
+            "name": "clear",
+            "schema": {
+              "description": "The payments it sorted lose their category and go to the other rules",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a rule; its payments keep their categories as chosen by hand, or lose them",
+        "tags": [
+          "rules"
+        ]
+      },
+      "put": {
+        "operationId": "update-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a rule and what it gave",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/{id}/on": {
+      "put": {
+        "operationId": "set-rule-on",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Set-rule-onRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Switch a rule on or off; no payment changes",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/{id}/position": {
+      "put": {
+        "operationId": "move-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Move-ruleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put a rule at another place of the list; no payment changes",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
     "/api/session": {
       "delete": {
         "operationId": "log-out",
@@ -3079,6 +4168,38 @@
         ]
       }
     },
+    "/api/setup/rule-packs": {
+      "get": {
+        "description": "The categories do not exist yet, so their ids are only good for this answer.",
+        "operationId": "list-setup-rule-packs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupPacksOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "First run: the ready-made rules, with the ready-made categories they give",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
     "/api/transactions": {
       "get": {
         "operationId": "list-transactions",
@@ -3112,6 +4233,17 @@
               "description": "A category with the ones inside it, or none",
               "pattern": "^(none|[1-9][0-9]*)$",
               "type": "string"
+            }
+          },
+          {
+            "description": "Only payments this rule sorted",
+            "explode": false,
+            "in": "query",
+            "name": "rule",
+            "schema": {
+              "description": "Only payments this rule sorted",
+              "format": "int64",
+              "type": "integer"
             }
           },
           {
@@ -3177,6 +4309,46 @@
       }
     },
     "/api/transactions/{id}": {
+      "get": {
+        "operationId": "get-transaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "One payment, with the line of its statement",
+        "tags": [
+          "transactions"
+        ]
+      },
       "put": {
         "operationId": "update-transaction",
         "parameters": [
@@ -3218,6 +4390,83 @@
         "summary": "Change the category and the note of a payment",
         "tags": [
           "transactions"
+        ]
+      }
+    },
+    "/api/transactions/{id}/release": {
+      "post": {
+        "operationId": "release-transaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let the rules decide again about a payment whose category was chosen by hand",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/undo/{id}": {
+      "post": {
+        "operationId": "undo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Undo the newest change of rules",
+        "tags": [
+          "rules"
         ]
       }
     },

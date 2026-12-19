@@ -47,7 +47,7 @@ const everyoneIn = ({ me, people }: Answers): Person[] => [
 
 /** What the server needs for the first run. Owners of accounts are places in `people` there. */
 export function setupBody(answers: Answers, language: Language): components['schemas']['SetupInputBody'] {
-  const { me, people, accounts, householdName } = answers
+  const { me, people, accounts, householdName, rules } = answers
   const ids = everyoneIn(answers).map((p) => p.id)
   return {
     language,
@@ -70,6 +70,8 @@ export function setupBody(answers: Answers, language: Language): components['sch
       tax,
       since,
     })),
+    // Each gives the ready-made category of its pack: in the first run all of them are there.
+    rules: Object.keys(rules ?? {}),
   }
 }
 

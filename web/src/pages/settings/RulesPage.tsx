@@ -1,8 +1,12 @@
+import { useNavigate } from '@tanstack/react-router'
 import { PlusIcon, SearchXIcon, SparklesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { usePacks, useRuleActions, useRuleNames, useRules } from '@/api/rules'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -77,7 +81,52 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Rules). M4 connects it to the API and to its place in router.tsx.
+/** Settings → Rules on the server. Suggestions come with M8, debts with M6 and tags with M11. */
+export function Rules() {
+  const navigate = useNavigate()
+  const rules = useRules()
+  const packs = usePacks()
+  const categories = useCategoryList()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const nameOf = useRuleNames()
+  const actions = useRuleActions()
+  const queries = [rules, packs, categories, accounts, people]
+  const failed = queries.find((q) => q.error)?.error
+  return (
+    <RulesPage
+      data={
+        rules.data && packs.data && categories.data && accounts.data && people.data
+          ? {
+              rules: rules.data,
+              packs: packs.data,
+              suggestions: [],
+              categories: categories.data.categories,
+              debts: [],
+              tags: [],
+              accounts: accounts.data,
+              people: people.data,
+            }
+          : undefined
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onToggle={actions.toggle}
+      onMove={actions.move}
+      onDelete={actions.remove}
+      onAddPacks={actions.addPacks}
+      onCheckAll={() => actions.checkAll(rules.data ?? [], (id) => nameOf(id) ?? '')}
+      onApplyAll={actions.applyAll}
+      onNew={() => void navigate({ to: '/rules/new' })}
+      onMake={({ payment, category }) => void navigate({ to: '/rules/new', search: { payment, category } })}
+      onDismiss={() => Promise.reject(new Error('Suggestions come with M8'))}
+      onChange={({ id }) => void navigate({ to: '/rules/$id', params: { id: String(id) } })}
+      onOpenPayments={({ id }) => void navigate({ to: '/transactions', search: { month: 'all', rule: id } })}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Rules); Rules connects it to the API.
 export function RulesPage({ data, error, onRetry, ...actions }: Props) {
   const { t } = useTranslation()
   return (
@@ -85,7 +134,7 @@ export function RulesPage({ data, error, onRetry, ...actions }: Props) {
       {error ? (
         <LoadFailed message={error} onRetry={onRetry} />
       ) : data ? (
-        <Rules {...data} {...actions} />
+        <RuleList {...data} {...actions} />
       ) : (
         <div role="status" aria-label={t('app.loading')} className="flex max-w-2xl flex-col gap-4">
           {['w-40', 'w-56', 'w-48', 'w-36', 'w-52'].map((width) => (
@@ -102,7 +151,7 @@ export function RulesPage({ data, error, onRetry, ...actions }: Props) {
 
 const FILTERS = ['all', 'transfers', 'debts', 'tags', 'unused', 'ready'] as const
 
-function Rules({ rules: saved, packs, suggestions, categories, debts, tags, accounts, people, ...actions }: Data & Actions) {
+function RuleList({ rules: saved, packs, suggestions, categories, debts, tags, accounts, people, ...actions }: Data & Actions) {
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const views = useCategories(categories)

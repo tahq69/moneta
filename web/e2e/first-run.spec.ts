@@ -34,9 +34,12 @@ test('first run, login and data that survives a restart', async ({ page, moneta,
   await page.getByRole('button', { name: 'Swedbank' }).click()
   await next()
 
-  // Nothing is saved before the last step; there are no rules before M4.
-  await expect(page.getByText('6. solis no 6')).toBeVisible()
+  await expect(page.getByText('6. solis no 7')).toBeVisible()
   await page.getByRole('button', { name: 'Anna Swedbank Norēķinu konts' }).click()
+  await next()
+
+  // Nothing is saved before the last step: the ready-made rules of the bank and of the country, all ticked.
+  await expect(page.getByText('7. solis no 7')).toBeVisible()
   await page.getByRole('button', { name: 'Pabeigt' }).click()
   await expect(page.getByRole('heading', { name: 'Jūsu budžets ir gatavs' })).toBeVisible()
   await page.getByRole('button', { name: /Vispirms apskatīties/ }).click()
@@ -55,6 +58,8 @@ test('first run, login and data that survives a restart', async ({ page, moneta,
   }
   await page.goto(`${moneta.url}/settings/members`)
   await expect(page.getByText('Mia')).toBeVisible()
+  await page.goto(`${moneta.url}/settings/rules`)
+  await expect(page.getByRole('button', { name: /^maxima, rimi \+10 → Pārtika/ })).toBeVisible()
 
   // Log out, then a wrong and a right password.
   await preferences.click()

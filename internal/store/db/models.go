@@ -85,6 +85,27 @@ type ImportFormat struct {
 	LastUsed      sql.NullString
 }
 
+type PackRulesSeen struct {
+	HouseholdID int64
+	SeedKey     string
+	Added       bool
+}
+
+type Rule struct {
+	ID          int64
+	HouseholdID int64
+	Position    int64
+	Enabled     bool
+	Name        string
+	Conditions  string
+	Action      string
+	CategoryID  sql.NullInt64
+	Pack        sql.NullString
+	SeedKey     sql.NullString
+	CreatedAt   string
+	UpdatedAt   string
+}
+
 type Session struct {
 	TokenHash []byte
 	Data      []byte
@@ -92,26 +113,34 @@ type Session struct {
 }
 
 type Transaction struct {
-	ID           int64
-	HouseholdID  int64
-	AccountID    int64
-	BatchID      sql.NullInt64
-	BookedOn     string
-	OccurredAt   sql.NullString
-	Amount       int64
-	Fee          int64
-	Currency     string
-	Counterparty string
-	Description  string
-	Reference    string
-	ExternalID   sql.NullString
-	Raw          sql.NullString
-	CreatedAt    string
-	CategoryID   sql.NullInt64
-	Source       sql.NullString
-	Locked       bool
-	ClassifiedAt sql.NullString
-	Note         string
+	ID                 int64
+	HouseholdID        int64
+	AccountID          int64
+	BatchID            sql.NullInt64
+	BookedOn           string
+	OccurredAt         sql.NullString
+	Amount             int64
+	Fee                int64
+	Currency           string
+	Counterparty       string
+	Description        string
+	Reference          string
+	ExternalID         sql.NullString
+	Raw                sql.NullString
+	CreatedAt          string
+	CategoryID         sql.NullInt64
+	Source             sql.NullString
+	Locked             bool
+	ClassifiedAt       sql.NullString
+	Note               string
+	ClassifiedByRuleID sql.NullInt64
+}
+
+type Undo struct {
+	ID          int64
+	HouseholdID int64
+	Data        string
+	CreatedAt   string
 }
 
 type User struct {

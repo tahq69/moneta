@@ -50,6 +50,7 @@ type Filters struct {
 	Account  int64
 	Category int64 // with the ones inside it
 	None     bool  // only payments without a category
+	Rule     int64 // only payments this rule sorted
 	Kind     string
 	Search   string
 	Offset   int
@@ -107,7 +108,7 @@ func (s *Transactions) List(ctx context.Context, user db.User, f Filters) (Page,
 			from, to = page.Month+"-01", page.Month+"-31"
 		}
 		rows, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{
-			HouseholdID: user.HouseholdID, FromDay: from, ToDay: to,
+			HouseholdID: user.HouseholdID, FromDay: from, ToDay: to, MaxRows: -1,
 		})
 		if err != nil {
 			return fmt.Errorf("listing payments: %w", err)
@@ -131,6 +132,31 @@ func (s *Transactions) List(ctx context.Context, user db.User, f Filters) (Page,
 	return page, err
 }
 
+// Get returns one payment, with the line of its statement.
+func (s *Transactions) Get(ctx context.Context, user db.User, id int64) (Transaction, error) {
+	var out Transaction
+	err := s.store.Tx(ctx, func(q *db.Queries) error {
+		t, err := q.GetTransaction(ctx, db.GetTransactionParams{ID: id, HouseholdID: user.HouseholdID})
+		if err != nil {
+			return notFound(err)
+		}
+		day, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{
+			HouseholdID: user.HouseholdID, FromDay: t.BookedOn, ToDay: t.BookedOn, MaxRows: -1,
+		})
+		if err != nil {
+			return fmt.Errorf("listing payments: %w", err)
+		}
+		for _, r := range day {
+			if r.ID == id {
+				out = Transaction{ListTransactionsBetweenRow: r, Raw: readRaw(r.Raw.String)}
+				return nil
+			}
+		}
+		return ErrNotFound
+	})
+	return out, err
+}
+
 func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Filters) []db.ListTransactionsBetweenRow {
 	parentOf := map[int64]int64{}
 	for _, c := range categories {
@@ -142,6 +168,7 @@ func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Fi
 		switch {
 		case f.Account != 0 && r.AccountID != f.Account,
 			f.None && r.CategoryID.Valid,
+			f.Rule != 0 && r.ClassifiedByRuleID.Int64 != f.Rule,
 			f.Category != 0 && category != f.Category && parentOf[category] != f.Category,
 			f.Kind == "out" && r.Amount >= 0,
 			f.Kind == "in" && r.Amount <= 0,
@@ -282,12 +309,14 @@ func (s *Transactions) Update(ctx context.Context, user db.User, id, category in
 	})
 }
 
-// choice is a category chosen by hand, or none.
+// choice is a category chosen by hand, or none. Rule is the rule that chose it before, when it
+// stays.
 type choice struct {
 	CategoryID   sql.NullInt64
 	Source       sql.NullString
 	Locked       bool
 	ClassifiedAt sql.NullString
+	Rule         sql.NullInt64
 }
 
 func (s *Transactions) classify(ctx context.Context, q *db.Queries, householdID, category int64) (choice, error) {
@@ -352,7 +381,7 @@ func (s *Transactions) SaveCash(ctx context.Context, user db.User, id int64, in 
 				return ErrNotFound // rows from a bank are never changed like this
 			}
 		}
-		c := choice{CategoryID: old.CategoryID, Source: old.Source, Locked: old.Locked, ClassifiedAt: old.ClassifiedAt}
+		c := choice{CategoryID: old.CategoryID, Source: old.Source, Locked: old.Locked, ClassifiedAt: old.ClassifiedAt, Rule: old.ClassifiedByRuleID}
 		if id == 0 || old.CategoryID.Int64 != in.Category {
 			if c, err = s.classify(ctx, q, user.HouseholdID, in.Category); err != nil {
 				return err
@@ -363,13 +392,19 @@ func (s *Transactions) SaveCash(ctx context.Context, user db.User, id int64, in 
 				HouseholdID: user.HouseholdID, AccountID: in.Account, BookedOn: in.Date, Amount: in.Amount,
 				Counterparty: in.Who, CategoryID: c.CategoryID, Source: c.Source, Locked: c.Locked, ClassifiedAt: c.ClassifiedAt,
 			})
-		} else {
-			_, err = q.UpdateOwnTransaction(ctx, db.UpdateOwnTransactionParams{
-				AccountID: in.Account, BookedOn: in.Date, Amount: in.Amount, Counterparty: in.Who,
-				CategoryID: c.CategoryID, Source: c.Source, Locked: c.Locked, ClassifiedAt: c.ClassifiedAt,
-				ID: id, HouseholdID: user.HouseholdID,
-			})
+			if err != nil {
+				return fmt.Errorf("saving the payment: %w", err)
+			}
+			// Without a category the rules are asked, as on import (spec §5.5).
+			created := id
+			return classifyNew(ctx, q, user.HouseholdID, s.now().UTC().Format(classifiedFormat),
+				func(r db.ListTransactionsBetweenRow) bool { return r.ID == created })
 		}
+		_, err = q.UpdateOwnTransaction(ctx, db.UpdateOwnTransactionParams{
+			AccountID: in.Account, BookedOn: in.Date, Amount: in.Amount, Counterparty: in.Who,
+			CategoryID: c.CategoryID, Source: c.Source, Locked: c.Locked, ClassifiedAt: c.ClassifiedAt,
+			ClassifiedByRuleID: c.Rule, ID: id, HouseholdID: user.HouseholdID,
+		})
 		if err != nil {
 			return fmt.Errorf("saving the payment: %w", err)
 		}

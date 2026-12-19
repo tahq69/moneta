@@ -1,7 +1,14 @@
+import { useCanGoBack, useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+
+import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useRuleActions, useRuleNames, useRules } from '@/api/rules'
+import { fromApi, useTransaction, useTransactionActions } from '@/api/transactions'
+import { NotFoundPage } from '@/pages/NotFoundPage'
 
 import { AccountField } from '@/components/AccountField'
 import { CategoryField } from '@/components/CategoryField'
@@ -73,9 +80,12 @@ type Data = {
   recent: number[]
   debts: Debt[]
   allSeries: Series[]
-  allTags: Tag[]
+  /** Missing until tags exist (M11): rules then give none. */
+  allTags?: Tag[]
   accounts: Account[]
   people: Person[]
+  /** What rules can do so far; all of it when missing. Transfers come with M5, debts M6, recurring M7, tags M11. */
+  results?: ResultKind[]
 }
 type Actions = {
   /** What the rule would do; nothing is saved. */
@@ -83,7 +93,8 @@ type Actions = {
   onSave: (draft: RuleDraft, extras: Extras) => Promise<Done>
   /** Only the payment gets it, without a rule. */
   onOnly: (payment: Transaction, result: Result) => Promise<Done>
-  onNewTag: (fields: TagFields) => Promise<Tag>
+  /** Only with tags. */
+  onNewTag?: (fields: TagFields) => Promise<Tag>
   /** Where people came from; also after saving. */
   onBack: () => void
 }
@@ -94,14 +105,62 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Rule). M4 connects it to the API and gives it a place in router.tsx.
+/** Only categories so far; the other results come with their milestones. */
+const READY: ResultKind[] = ['category']
+
+/**
+ * The page of a rule on the server: /rules/new (from a payment: ?payment=1&category=2) or /rules/$id. Saving goes back
+ * to where people came from.
+ */
+export function RuleRoute() {
+  const { id } = useParams({ strict: false })
+  const search: { payment?: unknown; category?: unknown } = useSearch({ strict: false })
+  const paymentID = Number(search.payment) || undefined
+  const navigate = useNavigate()
+  const { history } = useRouter()
+  const canGoBack = useCanGoBack()
+  const rules = useRules()
+  const categories = useCategoryList()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const ruleOf = useRuleNames()
+  const one = useTransaction(paymentID)
+  const actions = useRuleActions()
+  const { choose } = useTransactionActions(useAccountActions().save)
+  const queries = [rules, categories, accounts, people, ...(paymentID ? [one] : [])]
+  const failed = queries.find((q) => q.error)?.error
+  const rule = id === undefined ? undefined : rules.data?.find((r) => r.id === Number(id))
+  const payment = one.data && fromApi(one.data, ruleOf)
+  const category = Number(search.category) || undefined
+  if (rules.data && id !== undefined && !rule) return <NotFoundPage />
+  return (
+    <RulePage
+      data={
+        rules.data && categories.data && accounts.data && people.data && (!paymentID || payment)
+          ? { payment, rule, category, ...categories.data, debts: [], allSeries: [], accounts: accounts.data, people: people.data, results: READY }
+          : undefined
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onPreview={(draft) => actions.preview(draft, (rid) => ruleOf(rid) ?? '', rule, payment)}
+      onSave={(draft, extras) => actions.save(draft, extras, rule)}
+      onOnly={async (x, { category: to }) => {
+        await choose(x, to)
+        return { changed: 1, undo: () => choose({ ...x, category: to }, x.category) }
+      }}
+      onBack={() => (canGoBack ? history.back() : void navigate({ to: payment ? '/transactions' : '/settings/rules' }))}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Rule); RuleRoute connects it to the API.
 export function RulePage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />
   return <RuleWizard {...data} {...actions} />
 }
 
-function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTags, accounts, people, ...props }: Data & Actions) {
+function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTags = [], accounts, people, results: possible = RESULTS, ...props }: Data & Actions) {
   const { onPreview, onSave, onOnly, onNewTag, onBack, ...start } = props
   const { t, i18n } = useTranslation()
   const phone = usePhone()
@@ -234,7 +293,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTa
 
   // What a payment is and what it is one of are two things: a rule that is there decides about one of them.
   // Payments of debts are among the recurring ones by themselves.
-  const choices = RESULTS.filter((value) =>
+  const choices = possible.filter((value) =>
     rule ? (value === 'series') === (kindOf(rule) === 'series') : start.series ? value === 'series' : value !== 'series' || !payment?.debt,
   )
   const title = t(rule ? 'rules.changeTitle' : 'rules.new')
@@ -347,7 +406,7 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTa
           />
         )}
         {/* A recurring payment is followed by itself, so it needs no tag. */}
-        {what !== 'series' && (
+        {what !== 'series' && onNewTag && (
           <TagsField
             label={t(what === 'tags' ? 'settings.tags' : 'rules.alsoTags')}
             hint={t(what === 'tags' ? 'rules.tagsHint' : 'rules.alsoTagsHint')}

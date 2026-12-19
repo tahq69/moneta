@@ -232,7 +232,7 @@ func TestInternalErrorsHideDetails(t *testing.T) {
 // Every operation needs a login unless it is on this list. New operations are covered
 // without touching the test.
 func TestOperationsNeedLogin(t *testing.T) {
-	wantPublic := map[string]bool{"get-health": true, "get-session": true, "set-up": true, "restore-first-run": true, "log-in": true, "log-out": true}
+	wantPublic := map[string]bool{"get-health": true, "get-session": true, "set-up": true, "restore-first-run": true, "list-setup-rule-packs": true, "log-in": true, "log-out": true}
 	app := newTestApp(t)
 	app.setUp()
 	stranger := app.client()

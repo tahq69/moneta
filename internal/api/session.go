@@ -40,6 +40,7 @@ type SetupInput struct {
 		HouseholdName string          `json:"householdName" maxLength:"100"`
 		People        []PersonFields  `json:"people" nullable:"false" minItems:"1" maxItems:"20" doc:"Everyone in the household; the first is the person setting it up, who always gets a login"`
 		Accounts      []AccountFields `json:"accounts" nullable:"false" maxItems:"100" doc:"owner is the index of the person in people here, not an id"`
+		Rules         []string        `json:"rules,omitempty" nullable:"false" maxItems:"500" doc:"Ready-made rules to start with, by their keys (pack/rule)"`
 	}
 }
 
@@ -90,7 +91,7 @@ func registerSession(a huma.API, d Deps) {
 		Summary:     "First run: create the household with its people and accounts, and log in",
 		Tags:        tags,
 	}), func(ctx context.Context, in *SetupInput) (*UserOutput, error) {
-		setup := service.SetupInput{Language: in.Body.Language, HouseholdName: in.Body.HouseholdName}
+		setup := service.SetupInput{Language: in.Body.Language, HouseholdName: in.Body.HouseholdName, Rules: in.Body.Rules}
 		for _, p := range in.Body.People {
 			setup.People = append(setup.People, p.input())
 		}

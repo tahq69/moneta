@@ -34,10 +34,11 @@ type Names struct{ En, Lv, Ru string }
 
 func (n Names) list() []string { return []string{n.En, n.Lv, n.Ru} }
 
-// Category is a category with how many payments it has.
+// Category is a category with how many payments and rules it has.
 type Category struct {
 	db.Category
 	Payments int64
+	Rules    int64
 }
 
 // Names returns the names of the category.
@@ -58,8 +59,12 @@ func (s *Categories) List(ctx context.Context, user db.User) (categories []Categ
 		if err != nil {
 			return err
 		}
+		ruleCounts, err := ruleCounts(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
 		for _, row := range rows {
-			categories = append(categories, Category{Category: row, Payments: counts[row.ID]})
+			categories = append(categories, Category{Category: row, Payments: counts[row.ID], Rules: ruleCounts[row.ID]})
 		}
 		used, err := q.RecentCategories(ctx, user.HouseholdID)
 		if err != nil {
@@ -81,6 +86,18 @@ func paymentCounts(ctx context.Context, q *db.Queries, householdID int64) (map[i
 	counts := map[int64]int64{}
 	for _, r := range rows {
 		counts[r.CategoryID.Int64] = r.Payments
+	}
+	return counts, nil
+}
+
+func ruleCounts(ctx context.Context, q *db.Queries, householdID int64) (map[int64]int64, error) {
+	rows, err := q.CountRulesByCategory(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("counting rules: %w", err)
+	}
+	counts := map[int64]int64{}
+	for _, r := range rows {
+		counts[r.CategoryID.Int64] = r.Rules
 	}
 	return counts, nil
 }
@@ -229,7 +246,11 @@ func (s *Categories) save(ctx context.Context, user db.User, id int64, in Catego
 		if err != nil {
 			return err
 		}
-		out = Category{Category: row, Payments: counts[row.ID]}
+		rules, err := ruleCounts(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
+		out = Category{Category: row, Payments: counts[row.ID], Rules: rules[row.ID]}
 		return nil
 	})
 	return out, err
@@ -253,7 +274,8 @@ func nameTaken(all []db.Category, id int64, parent sql.NullInt64, in CategoryInp
 }
 
 // Delete removes a category. One with others inside cannot be deleted until they are moved or
-// deleted; the payments of one that is used go to the category `to`, which is needed then.
+// deleted; the payments and rules of one that is used go to the category `to`, which is needed
+// then.
 func (s *Categories) Delete(ctx context.Context, user db.User, id, to int64) error {
 	return s.store.Tx(ctx, func(q *db.Queries) error {
 		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: id, HouseholdID: user.HouseholdID}); err != nil {
@@ -272,6 +294,10 @@ func (s *Categories) Delete(ctx context.Context, user db.User, id, to int64) err
 		if err != nil {
 			return err
 		}
+		rules, err := ruleCounts(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
 		switch {
 		case to == id:
 			return ErrInvalidInput
@@ -279,14 +305,16 @@ func (s *Categories) Delete(ctx context.Context, user db.User, id, to int64) err
 			if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: to, HouseholdID: user.HouseholdID}); err != nil {
 				return notFound(err)
 			}
-			err := q.MoveCategoryPayments(ctx, db.MoveCategoryPaymentsParams{
-				ToID: sql.NullInt64{Int64: to, Valid: true}, FromID: sql.NullInt64{Int64: id, Valid: true},
-				HouseholdID: user.HouseholdID,
-			})
+			from, into := sql.NullInt64{Int64: id, Valid: true}, sql.NullInt64{Int64: to, Valid: true}
+			err := q.MoveCategoryPayments(ctx, db.MoveCategoryPaymentsParams{ToID: into, FromID: from, HouseholdID: user.HouseholdID})
 			if err != nil {
 				return fmt.Errorf("moving payments: %w", err)
 			}
-		case counts[id] > 0:
+			err = q.MoveCategoryRules(ctx, db.MoveCategoryRulesParams{ToID: into, FromID: from, HouseholdID: user.HouseholdID})
+			if err != nil {
+				return fmt.Errorf("moving rules: %w", err)
+			}
+		case counts[id] > 0 || rules[id] > 0:
 			return ErrCategoryInUse
 		}
 		if _, err := q.DeleteCategory(ctx, db.DeleteCategoryParams{ID: id, HouseholdID: user.HouseholdID}); err != nil {

@@ -1,0 +1,14 @@
+{
+  "names": { "en": "Revolut: cash", "lv": "Revolut: skaidra nauda", "ru": "Revolut: наличные" },
+  "bank": "Revolut",
+  "rules": [
+    {
+      "key": "cash",
+      "category": "cash-withdrawals",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["cash withdrawal", "atm withdrawal"] },
+        { "kind": "direction", "direction": "out" }
+      ]
+    }
+  ]
+}

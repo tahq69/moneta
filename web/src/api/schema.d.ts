@@ -354,6 +354,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rule-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ready-made rules, and which ones the household has */
+        get: operations["list-rule-packs"];
+        put?: never;
+        /** Add ready-made rules at the end of the list; no payment changes */
+        post: operations["add-rule-packs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rules in their order, with how much each one does */
+        get: operations["list-rules"];
+        put?: never;
+        /** Make a rule and give its category to the payments it fits */
+        post: operations["create-rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run all rules again over the payments not chosen by hand */
+        post: operations["apply-rules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What running all rules again would change, by rule; nothing is saved */
+        get: operations["check-rules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a rule would do with the newest payments; nothing is saved */
+        post: operations["preview-rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a rule and what it gave */
+        put: operations["update-rule"];
+        post?: never;
+        /** Delete a rule; its payments keep their categories as chosen by hand, or lose them */
+        delete: operations["delete-rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/{id}/on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch a rule on or off; no payment changes */
+        put: operations["set-rule-on"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/{id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a rule at another place of the list; no payment changes */
+        put: operations["move-rule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -407,6 +546,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup/rule-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * First run: the ready-made rules, with the ready-made categories they give
+         * @description The categories do not exist yet, so their ids are only good for this answer.
+         */
+        get: operations["list-setup-rule-packs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -431,10 +590,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** One payment, with the line of its statement */
+        get: operations["get-transaction"];
         /** Change the category and the note of a payment */
         put: operations["update-transaction"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let the rules decide again about a payment whose category was chosen by hand */
+        post: operations["release-transaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/undo/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo the newest change of rules */
+        post: operations["undo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -578,6 +772,15 @@ export interface components {
             /** @enum {string} */
             type: "checking" | "card" | "savings" | "investment" | "cash" | "loan";
         };
+        "Add-rule-packsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Add-rule-packsRequest.json
+             */
+            readonly $schema?: string;
+            picks: components["schemas"]["Pick"][];
+        };
         ArchiveAccountInputBody: {
             /**
              * Format: uri
@@ -713,6 +916,11 @@ export interface components {
              */
             payments: number;
             /**
+             * Format: int64
+             * @description How many rules give it
+             */
+            rules: number;
+            /**
              * @description Spending only: what its payments are for the tax refund
              * @enum {string}
              */
@@ -757,6 +965,68 @@ export interface components {
             readonly $schema?: string;
             currentPassword: string;
             newPassword: string;
+        };
+        CheckRulesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CheckRulesOutputBody.json
+             */
+            readonly $schema?: string;
+            rules: components["schemas"]["RuleChanges"][];
+        };
+        Condition: {
+            /** Format: int64 */
+            account?: number;
+            /**
+             * Format: int64
+             * @description Cents without a sign
+             */
+            amount?: number;
+            /** @enum {string} */
+            direction?: "in" | "out";
+            /**
+             * @description text: contains, is or starts; amount: is, about (10% more or less) or between
+             * @enum {string}
+             */
+            fit?: "contains" | "is" | "starts" | "about" | "between";
+            /** @enum {string} */
+            kind: "text" | "direction" | "account" | "amount";
+            /**
+             * @description text: where the words are looked for; any is the name and the description
+             * @enum {string}
+             */
+            place?: "any" | "who" | "description" | "reference";
+            /**
+             * Format: int64
+             * @description Cents: the end of between
+             */
+            to?: number;
+            /** @description text: one of them is enough */
+            words?: string[];
+        };
+        DoneBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/DoneBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many payments got another category
+             */
+            changed: number;
+            /**
+             * Format: int64
+             * @description The rule that was saved
+             */
+            rule?: number;
+            /**
+             * Format: int64
+             * @description Undoes it, while nothing else was changed
+             */
+            undo: number;
         };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
@@ -904,6 +1174,19 @@ export interface components {
             password: string;
             username: string;
         };
+        Match: {
+            /**
+             * @description change: gets the category; same: has it; manual: chosen by hand; other: a rule before it decides; lost: the rule sorted it and no longer fits
+             * @enum {string}
+             */
+            group: "change" | "same" | "manual" | "other" | "lost";
+            /**
+             * Format: int64
+             * @description The rule that decides now, for other
+             */
+            rule?: number;
+            transaction: components["schemas"]["Transaction"];
+        };
         MonthSummary: {
             /** Format: int64 */
             income: number;
@@ -920,10 +1203,56 @@ export interface components {
              */
             unsorted: number;
         };
+        "Move-ruleRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Move-ruleRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description From 0
+             */
+            position: number;
+        };
         Names: {
             en?: string;
             lv?: string;
             ru?: string;
+        };
+        Pack: {
+            /** @description Only useful with this bank */
+            bank?: string;
+            id: string;
+            name: string;
+            /** @description It was added before, and Moneta has learned new rules since */
+            news?: boolean;
+            rules: components["schemas"]["PackRule"][];
+        };
+        PackRule: {
+            /**
+             * Format: int64
+             * @description Missing: the household deleted that category
+             */
+            category?: number;
+            conditions: components["schemas"]["Condition"][];
+            /** @description pack/rule; never changes */
+            key: string;
+            /**
+             * @description had: the household has it; gone: it had it and deleted it
+             * @enum {string}
+             */
+            state?: "had" | "gone";
+        };
+        PacksOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PacksOutputBody.json
+             */
+            readonly $schema?: string;
+            packs: components["schemas"]["Pack"][];
         };
         Part: {
             /**
@@ -969,6 +1298,55 @@ export interface components {
             password: string;
             /** @description Needed when login is true */
             username: string;
+        };
+        Pick: {
+            /**
+             * Format: int64
+             * @description Missing: the category of the pack
+             */
+            category?: number;
+            key: string;
+        };
+        PreviewInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PreviewInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description What the payments that fit get; needed
+             */
+            category?: number;
+            /** @description All of them must fit */
+            conditions: components["schemas"]["Condition"][];
+            /** @description Only a name that was typed */
+            name?: string;
+            /**
+             * Format: int64
+             * @description The payment the rule is made from: it is always looked at
+             */
+            payment?: number;
+            /**
+             * Format: int64
+             * @description The rule that is changed; missing for a new one
+             */
+            rule?: number;
+        };
+        PreviewOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PreviewOutputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many of the newest payments were looked at
+             */
+            checked: number;
+            matches: components["schemas"]["Match"][];
         };
         RawCell: {
             name: string;
@@ -1031,6 +1409,99 @@ export interface components {
             /** Format: date */
             to?: string;
         };
+        ReleaseOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ReleaseOutputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description What it has now; missing: no rule fits it
+             */
+            category?: number;
+            /**
+             * Format: int64
+             * @description How many payments got another category
+             */
+            changed: number;
+            /**
+             * Format: int64
+             * @description The rule that was saved
+             */
+            rule?: number;
+            /**
+             * Format: int64
+             * @description Undoes it, while nothing else was changed
+             */
+            undo: number;
+        };
+        Rule: {
+            /**
+             * Format: int64
+             * @description What the payments that fit get; needed
+             */
+            category?: number;
+            /** @description All of them must fit */
+            conditions: components["schemas"]["Condition"][];
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: date
+             * @description The day of the newest of them
+             */
+            last?: string;
+            /** @description Only a name that was typed */
+            name?: string;
+            on: boolean;
+            /** @description The name of the ready-made rules it came with */
+            pack?: string;
+            /**
+             * Format: int64
+             * @description How many payments it sorted
+             */
+            payments: number;
+        };
+        RuleChanges: {
+            /** Format: int64 */
+            rule: number;
+            /** @description The payments that get its category, as they are now */
+            transactions: components["schemas"]["Transaction"][];
+        };
+        RulesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RulesOutputBody.json
+             */
+            readonly $schema?: string;
+            /** @description In their order: the first one that fits decides */
+            rules: components["schemas"]["Rule"][];
+        };
+        SaveRuleInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SaveRuleInput.json
+             */
+            readonly $schema?: string;
+            /** @description Rules this one goes before */
+            before?: number[];
+            /**
+             * Format: int64
+             * @description What the payments that fit get; needed
+             */
+            category?: number;
+            /** @description All of them must fit */
+            conditions: components["schemas"]["Condition"][];
+            /** @description Payments that stay as they are this time */
+            except?: number[];
+            /** @description Also change payments whose category was chosen by hand */
+            manual?: boolean;
+            /** @description Only a name that was typed */
+            name?: string;
+        };
         SessionOutputBody: {
             /**
              * Format: uri
@@ -1049,6 +1520,15 @@ export interface components {
             user?: components["schemas"]["User"];
             /** @description The running app version */
             version: string;
+        };
+        "Set-rule-onRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-rule-onRequest.json
+             */
+            readonly $schema?: string;
+            on: boolean;
         };
         Settings: {
             closing?: components["schemas"]["LineRule"];
@@ -1079,6 +1559,19 @@ export interface components {
             language: "en" | "lv" | "ru";
             /** @description Everyone in the household; the first is the person setting it up, who always gets a login */
             people: components["schemas"]["PersonFields"][];
+            /** @description Ready-made rules to start with, by their keys (pack/rule) */
+            rules?: string[];
+        };
+        SetupPacksOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SetupPacksOutputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The ready-made categories, with ids only good for this answer */
+            categories: components["schemas"]["Category"][];
+            packs: components["schemas"]["Pack"][];
         };
         StatementLine: {
             /**
@@ -1120,6 +1613,12 @@ export interface components {
             why: "key" | "last";
         };
         Transaction: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Transaction.json
+             */
+            readonly $schema?: string;
             /** Format: int64 */
             account: number;
             /**
@@ -1155,6 +1654,11 @@ export interface components {
             /** @description The line of the statement */
             raw?: components["schemas"]["RawCell"][];
             reference?: string;
+            /**
+             * Format: int64
+             * @description The rule that chose it
+             */
+            rule?: number;
             /** @description When it was paid, in the bank's local time, if the statement says */
             time?: string;
             who?: string;
@@ -2202,6 +2706,354 @@ export interface operations {
             };
         };
     };
+    "list-rule-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacksOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-rule-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Add-rule-packsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "apply-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "check-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckRulesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "preview-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRuleInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-rule": {
+        parameters: {
+            query?: {
+                /** @description The payments it sorted lose their category and go to the other rules */
+                clear?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-rule-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-rule-onRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "move-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Move-ruleRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-session": {
         parameters: {
             query?: never;
@@ -2355,6 +3207,35 @@ export interface operations {
             };
         };
     };
+    "list-setup-rule-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupPacksOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-transactions": {
         parameters: {
             query?: {
@@ -2363,6 +3244,8 @@ export interface operations {
                 account?: number;
                 /** @description A category with the ones inside it, or none */
                 category?: string;
+                /** @description Only payments this rule sorted */
+                rule?: number;
                 kind?: "out" | "in" | "transfer" | "debt";
                 search?: string;
                 offset?: number;
@@ -2393,6 +3276,37 @@ export interface operations {
             };
         };
     };
+    "get-transaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "update-transaction": {
         parameters: {
             query?: never;
@@ -2407,6 +3321,66 @@ export interface operations {
                 "application/json": components["schemas"]["TransactionFields"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "release-transaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    undo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

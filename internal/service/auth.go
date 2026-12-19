@@ -84,6 +84,9 @@ type SetupInput struct {
 	People []PersonInput
 	// Owner is the index of the owner in People here, not an id; nil means shared.
 	Accounts []AccountInput
+	// The ready-made rules to start with, by their seed keys ("latvia/groceries"). Each gives
+	// the ready-made category of its pack.
+	Rules []string
 }
 
 // Setup creates the household, its people and accounts in one transaction: all of the
@@ -148,6 +151,19 @@ func (a *Auth) Setup(ctx context.Context, in SetupInput) (db.User, error) {
 			if _, err := saveAccount(ctx, q, household.ID, 0, account); err != nil {
 				return err
 			}
+		}
+		if len(in.Rules) == 0 {
+			return nil
+		}
+		picks := make(map[string]int64, len(in.Rules))
+		for _, key := range in.Rules {
+			picks[key] = 0
+		}
+		if err := addPacks(ctx, q, household.ID, picks); err != nil {
+			if errors.Is(err, ErrNotFound) {
+				return ErrInvalidInput // a key Moneta does not know
+			}
+			return err
 		}
 		return nil
 	})

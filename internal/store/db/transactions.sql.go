@@ -65,7 +65,7 @@ func (q *Queries) DeleteOwnTransaction(ctx context.Context, arg DeleteOwnTransac
 }
 
 const getTransaction = `-- name: GetTransaction :one
-SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note FROM transactions WHERE id = ? AND household_id = ?
+SELECT id, household_id, account_id, batch_id, booked_on, occurred_at, amount, fee, currency, counterparty, description, reference, external_id, raw, created_at, category_id, source, locked, classified_at, note, classified_by_rule_id FROM transactions WHERE id = ? AND household_id = ?
 `
 
 type GetTransactionParams struct {
@@ -97,6 +97,7 @@ func (q *Queries) GetTransaction(ctx context.Context, arg GetTransactionParams) 
 		&i.Locked,
 		&i.ClassifiedAt,
 		&i.Note,
+		&i.ClassifiedByRuleID,
 	)
 	return i, err
 }
@@ -133,40 +134,52 @@ func (q *Queries) ListTransactionMonths(ctx context.Context, householdID int64) 
 const listTransactionsBetween = `-- name: ListTransactionsBetween :many
 SELECT t.id, t.account_id, t.batch_id, t.booked_on, t.occurred_at, t.amount, t.fee,
        t.counterparty, t.description, t.reference, t.raw, t.category_id, t.source, t.note,
+       t.locked, t.classified_by_rule_id, t.classified_at,
        CAST(coalesce(b.file_name, '') AS TEXT) AS file_name
 FROM transactions t
 LEFT JOIN import_batches b ON b.id = t.batch_id
 WHERE t.household_id = ?1 AND t.booked_on >= ?2 AND t.booked_on <= ?3
 ORDER BY t.booked_on DESC, t.id DESC
+LIMIT ?4
 `
 
 type ListTransactionsBetweenParams struct {
 	HouseholdID int64
 	FromDay     string
 	ToDay       string
+	MaxRows     int64
 }
 
 type ListTransactionsBetweenRow struct {
-	ID           int64
-	AccountID    int64
-	BatchID      sql.NullInt64
-	BookedOn     string
-	OccurredAt   sql.NullString
-	Amount       int64
-	Fee          int64
-	Counterparty string
-	Description  string
-	Reference    string
-	Raw          sql.NullString
-	CategoryID   sql.NullInt64
-	Source       sql.NullString
-	Note         string
-	FileName     string
+	ID                 int64
+	AccountID          int64
+	BatchID            sql.NullInt64
+	BookedOn           string
+	OccurredAt         sql.NullString
+	Amount             int64
+	Fee                int64
+	Counterparty       string
+	Description        string
+	Reference          string
+	Raw                sql.NullString
+	CategoryID         sql.NullInt64
+	Source             sql.NullString
+	Note               string
+	Locked             bool
+	ClassifiedByRuleID sql.NullInt64
+	ClassifiedAt       sql.NullString
+	FileName           string
 }
 
-// The payments booked from one day to another, both included, the newest first.
+// The payments booked from one day to another, both included, the newest first. At most
+// max_rows of them; -1 is all.
 func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransactionsBetweenParams) ([]ListTransactionsBetweenRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTransactionsBetween, arg.HouseholdID, arg.FromDay, arg.ToDay)
+	rows, err := q.db.QueryContext(ctx, listTransactionsBetween,
+		arg.HouseholdID,
+		arg.FromDay,
+		arg.ToDay,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -189,6 +202,9 @@ func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransacti
 			&i.CategoryID,
 			&i.Source,
 			&i.Note,
+			&i.Locked,
+			&i.ClassifiedByRuleID,
+			&i.ClassifiedAt,
 			&i.FileName,
 		); err != nil {
 			return nil, err
@@ -205,25 +221,28 @@ func (q *Queries) ListTransactionsBetween(ctx context.Context, arg ListTransacti
 }
 
 const setTransactionCategory = `-- name: SetTransactionCategory :exec
-UPDATE transactions SET category_id = ?, source = ?, locked = ?, classified_at = ?
+UPDATE transactions SET category_id = ?, source = ?, locked = ?, classified_at = ?, classified_by_rule_id = ?
 WHERE id = ? AND household_id = ?
 `
 
 type SetTransactionCategoryParams struct {
-	CategoryID   sql.NullInt64
-	Source       sql.NullString
-	Locked       bool
-	ClassifiedAt sql.NullString
-	ID           int64
-	HouseholdID  int64
+	CategoryID         sql.NullInt64
+	Source             sql.NullString
+	Locked             bool
+	ClassifiedAt       sql.NullString
+	ClassifiedByRuleID sql.NullInt64
+	ID                 int64
+	HouseholdID        int64
 }
 
+// Who chose the category: people (manual, locked), a rule (with its id), or nobody.
 func (q *Queries) SetTransactionCategory(ctx context.Context, arg SetTransactionCategoryParams) error {
 	_, err := q.db.ExecContext(ctx, setTransactionCategory,
 		arg.CategoryID,
 		arg.Source,
 		arg.Locked,
 		arg.ClassifiedAt,
+		arg.ClassifiedByRuleID,
 		arg.ID,
 		arg.HouseholdID,
 	)
@@ -247,21 +266,22 @@ func (q *Queries) SetTransactionNote(ctx context.Context, arg SetTransactionNote
 
 const updateOwnTransaction = `-- name: UpdateOwnTransaction :execrows
 UPDATE transactions SET account_id = ?, booked_on = ?, amount = ?, counterparty = ?,
-                        category_id = ?, source = ?, locked = ?, classified_at = ?
+                        category_id = ?, source = ?, locked = ?, classified_at = ?, classified_by_rule_id = ?
 WHERE id = ? AND household_id = ? AND batch_id IS NULL
 `
 
 type UpdateOwnTransactionParams struct {
-	AccountID    int64
-	BookedOn     string
-	Amount       int64
-	Counterparty string
-	CategoryID   sql.NullInt64
-	Source       sql.NullString
-	Locked       bool
-	ClassifiedAt sql.NullString
-	ID           int64
-	HouseholdID  int64
+	AccountID          int64
+	BookedOn           string
+	Amount             int64
+	Counterparty       string
+	CategoryID         sql.NullInt64
+	Source             sql.NullString
+	Locked             bool
+	ClassifiedAt       sql.NullString
+	ClassifiedByRuleID sql.NullInt64
+	ID                 int64
+	HouseholdID        int64
 }
 
 func (q *Queries) UpdateOwnTransaction(ctx context.Context, arg UpdateOwnTransactionParams) (int64, error) {
@@ -274,6 +294,7 @@ func (q *Queries) UpdateOwnTransaction(ctx context.Context, arg UpdateOwnTransac
 		arg.Source,
 		arg.Locked,
 		arg.ClassifiedAt,
+		arg.ClassifiedByRuleID,
 		arg.ID,
 		arg.HouseholdID,
 	)

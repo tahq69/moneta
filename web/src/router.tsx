@@ -8,10 +8,12 @@ import { Accounts } from '@/pages/AccountsPage'
 import { Import } from '@/pages/ImportPage'
 import { Transactions } from '@/pages/TransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { RuleRoute } from '@/pages/RulePage'
 import { Categories } from '@/pages/settings/CategoriesPage'
 import { ImportFormats } from '@/pages/settings/ImportFormatsPage'
 import { Members } from '@/pages/settings/MembersPage'
 import { ProfilePage } from '@/pages/settings/ProfilePage'
+import { Rules } from '@/pages/settings/RulesPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 
 declare module '@tanstack/react-router' {
@@ -63,6 +65,9 @@ const routeTree = root.addChildren([
   section('/reports', 'reports'),
   createRoute({ getParentRoute: () => root, path: '/accounts', component: Accounts, staticData: { title: 'nav.accounts' } }),
   createRoute({ getParentRoute: () => root, path: '/import', component: Import, staticData: { title: 'nav.import' } }),
+  // A rule: new (from a payment: ?payment=1&category=2) or changed.
+  createRoute({ getParentRoute: () => root, path: '/rules/new', component: RuleRoute, staticData: { title: 'settings.rules' } }),
+  createRoute({ getParentRoute: () => root, path: '/rules/$id', component: RuleRoute, staticData: { title: 'settings.rules' } }),
   settings.addChildren([
     createRoute({
       getParentRoute: () => settings,
@@ -73,7 +78,7 @@ const routeTree = root.addChildren([
     }),
     createRoute({ getParentRoute: () => settings, path: '/general', component: () => <AboutMoneta /> }), // GeneralPage with M9
     createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
-    settingsSection('/rules', 'rules'),
+    createRoute({ getParentRoute: () => settings, path: '/rules', component: Rules }),
     settingsSection('/tags', 'tags'),
     createRoute({ getParentRoute: () => settings, path: '/import-profiles', component: ImportFormats }),
     createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),

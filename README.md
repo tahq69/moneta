@@ -4,7 +4,7 @@ A household budget app for Windows. Import your bank statements, see where the m
 off debts faster and plan savings. Everything stays on your own PC. The app is in English,
 Latvian and Russian.
 
-> Status: early development (milestone M0). Not ready for use yet.
+> Status: early development (milestones M0–M4: accounts, import, categories and rules). Not ready for use yet.
 
 ## For developers
 

@@ -49,6 +49,8 @@ var (
 	ErrAmountRequired       = &Error{KindInvalid, "error.amount_required"}
 	ErrDateInFuture         = &Error{KindInvalid, "error.date_in_future"}
 	ErrDateBeforeStart      = &Error{KindInvalid, "error.date_before_start"}
+	ErrRuleIncomplete       = &Error{KindInvalid, "error.rule_incomplete"}
+	ErrUndoGone             = &Error{KindNotFound, "error.undo_gone"}
 	ErrNotABackup           = &Error{KindInvalid, "error.not_a_backup"}
 	ErrBackupTooNew         = &Error{KindInvalid, "error.backup_too_new"}
 	ErrUpdateCheckFailed    = &Error{KindUnavailable, "error.update_check_failed"}

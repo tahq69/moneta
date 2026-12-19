@@ -3,6 +3,7 @@ import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useSetupPacks } from '@/api/rules'
 import { useEnterApp, useRestoreFirstRun, useSession, useSetUp } from '@/api/session'
 import { FormError } from '@/components/FormError'
 import { Button } from '@/components/ui/button'
@@ -57,14 +58,17 @@ export default function App({ router = appRouter }: { router?: typeof appRouter 
   return <RouterProvider router={router} />
 }
 
-/** The first-run wizard on the server. The rules join it with M4 (`packs`, `categories`). */
+/** The first-run wizard on the server. Without the ready-made rules (they could not be loaded) it has no step for them. */
 function FirstRun({ router }: { router: typeof appRouter }) {
   const { i18n } = useTranslation()
   const setUp = useSetUp()
   const restore = useRestoreFirstRun()
   const enter = useEnterApp()
+  const ready = useSetupPacks()
   return (
     <SetupWizard
+      packs={ready.data?.packs}
+      categories={ready.data?.categories}
       onFinish={(answers) => setUp.mutateAsync(setupBody(answers, i18n.language as Language))}
       onRestore={(file) => restore.mutateAsync(file)}
       onOpen={(to) => void router.navigate({ to }).then(enter)}

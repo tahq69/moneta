@@ -29,6 +29,13 @@ cash are written down, changed and deleted on the server, only in cash accounts,
 refused in cash accounts. e2e: a month is sorted on a phone; checked in the real app at both widths and in both themes. Counting cash
 and withdrawals come with M5.
 
+**M4 Rules engine and the wizard**: rules give categories on the server. The engine is a pure package
+(`internal/rules`); the preview and saving use one plan (`internal/service/rules.go`). A rule is made from a payment
+or in Settings → Rules, with its effect shown first; it can be changed, ordered, switched off, deleted (keep or clear)
+and every change can be undone. "Apply all rules", "Let the rules decide", rules on import and on cash payments, the
+ready-made rules (Swedbank, Revolut, Latvian shops) in the first-run wizard and in Settings. The other results of a rule (transfers, debts, recurring payments, tags) come
+with their milestones; suggestions with M8.
+
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
@@ -136,13 +143,17 @@ and later install v0.0.2 over it without losing anything.
 - [x] Screens in Storybook on invented data: Pages/Rule (from a payment, new, change; on phones in two steps),
   Pages/Rules (order, search, one rule, ready-made rules, apply all), the step "Starter rules" of the first-run wizard,
   and the ways in from Pages/Transactions and from the last page of an import
-- [ ] Migration, queries and service: rules with conditions and order; the engine as a pure function, tests first
-- [ ] Rule packs as data files (`internal/packs/`), `seed_key`, new rules of a pack offered after an update
-- [ ] API: check a draft over the last 1000 payments, save and apply with undo, apply all, order, delete with a
-  choice. The shapes the screens expect are in `web/src/lib/rules.ts`; `web/.storybook/useFakeRules.ts` shows what
-  each action has to do
-- [ ] Rules run on import
-- [ ] Connect the screens, e2e
+- [x] Migration 00005 (rules, ready-made rules seen, `classified_by_rule_id`, undos), queries and service; the engine
+  is a pure package (`internal/rules`), tests first
+- [x] Rule packs as data files (`internal/packs/rules/*.json`: Swedbank, Revolut, Latvian shops), `seed_key`, new
+  rules of a pack offered in Settings → Rules. Only rules that give a category: those of transfers and debts (§10.5)
+  join the packs with M5 and M6. "Needs your attention" shows them with M8
+- [x] API: check a draft over the last 1000 payments, save and apply with undo, apply all, order, on/off, delete with
+  a choice, let the rules decide again, one payment (`get-transaction`), payments of a rule (`?rule=`)
+- [x] Rules run on import, and on a payment in cash written down without a category
+- [x] Connect the screens (Settings → Rules, `/rules/new`, `/rules/$id`, the actions of Transactions, the step
+  "Starter rules" of the first-run wizard), e2e (`web/e2e/rules.spec.ts`, `first-run.spec.ts`)
+- [x] Look at the real app at desktop and phone width, light and dark
 
 ### M5 Transfers and savings (spec §11)
 
@@ -397,6 +408,17 @@ the owner's confirmation.
 | 2026-12-18 | "Last used categories" are the four chosen by hand last | Spec §6.4; rules choose many at once and would push them out |
 | 2026-12-18 | Two categories in the same place may not share a name in the same language; letter case does not count | Two "Groceries" could not be told apart in the picker |
 | 2026-12-18 | A payment in cash may be no later than today and no earlier than the day its wallet starts; a statement cannot be imported into a cash account | Spec §5.5 |
+| 2026-12-19 | Every change of rules can be undone (save, delete, apply all, let the rules decide), but only the newest one of a household. Undo leaves payments alone whose category changed since (assumed, confirm later) | The message offers "Undo" right after; older changes may have been built on |
+| 2026-12-19 | Switching a rule off and moving it change no payments; "Apply all rules" does, after showing what changes (assumed, confirm later) | Nothing changes unseen; the same as adding ready-made rules |
+| 2026-12-19 | "Apply all rules" gives each payment not chosen by hand the category of the first rule that fits; payments no rule fits keep what they have (assumed, confirm later) | A rule switched off must not empty months that were sorted |
+| 2026-12-19 | A payment whose category is the same as the new rule's counts as "already like this", and from then on is the rule's when no rule before it fits | Spec §5.4 "nothing to do"; the count of the rule is still right |
+| 2026-12-19 | A payment in cash asks the rules only when it is written down without a category, not when it is changed (assumed, confirm later) | Taking a category away by hand must not bring one back at once |
+| 2026-12-19 | Rules made since a change that is undone are deleted; their payments keep their categories as chosen by hand | Nothing changes unseen |
+| 2026-12-19 | New rules of a pack are found by their keys (`pack_rules_seen`), not by a version number. Rules that were shown and not ticked are no news | Adding a rule to a file is all that is needed |
+| 2026-12-19 | A ready-made word may end with a space ("bite ", "dus "): it is a word of its own then. Words people type are trimmed | Spec §10.5; "tet" would find "tete" |
+| 2026-12-19 | The names of packs follow the language of the page; the rules of the first run always give the ready-made category of their pack | The categories do not exist before the first run ends |
+| 2026-12-19 | The preview of a rule works before its category is chosen ("2 payments fit"); saving needs one | People see what their words find while they choose them |
+| 2026-12-19 | `transactions.classified_by_rule_id` has no foreign key; the service clears it before a rule goes | So the migration can be undone without making the table again |
 
 ## Open questions still waiting for the owner
 
@@ -410,16 +432,15 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the
   day. The real one uses "Started Date" (see Decisions).
-- M4: `TransactionsPage` offers "Make a rule", "Open the rule" and "Let the rules decide" only when it gets
-  `onMakeRule`, `onOpenRule` and `onRelease`; the same for transfers (M5), debts (M6), recurring payments (M7), tags
-  (M11) and the tax refund (M12). The Transactions route passes only what exists.
-- M4: rules may classify payments only where `locked` is 0; a category chosen by hand sets `source = manual` and
-  `locked = 1`. "Let the rules decide" clears the lock.
+- `TransactionsPage` offers an action only when it gets its handler: transfers (M5), debts (M6), recurring payments
+  (M7), tags (M11) and the tax refund (M12). The Transactions route passes only what exists.
 - M5: counting the cash (`onCountCash`) is optional; without it neither the cash sheet nor Accounts offer "Count the
   cash". The kinds "transfer" and "debt" of the filters find nothing until M5 and M6.
 - M5/M6: the month summary has no "Debts" part and counts transfers as money in or out until those milestones.
-- M4: the step "Starter rules" of the first-run wizard shows itself when `FirstRun` in `web/src/App.tsx` passes
-  `packs` and `categories`; `setupBody` then needs the picks.
+- M5, M6, M7, M11: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers only `READY` results and no tags; the service
+  knows only `action = 'category'` (the table allows the others). Add each result there, in the engine's `decide` and in
+  the packs. Debts and tags of the rules list come from `Rules` in `RulesPage.tsx`.
+- M8: suggestions of rules (`suggestions: []`, `onDismiss`) and new ready-made rules in "Needs your attention".
 - M5: "Moneta knows it by" (`knownAs`, forget) has no API yet; `AccountsPage` leaves the list out without `onForget`.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are

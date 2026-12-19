@@ -1679,6 +1679,11 @@ new bank's CSV can be mapped in the UI.
 - Rule ↔ transaction links in both directions.
 - Rules run on import.
 
+As built: there are no condition groups (several words in one condition are "any of them", §5.4), and the account
+limit is a condition like the others. The packs carry only rules that give a category; those of transfers and debts
+(§10.5) join with M5 and M6. New rules of a pack are offered in Settings → Rules until "Needs attention" exists (M8).
+Every change of rules can be undone, the newest one of a household.
+
 **Done when** every classification change can be traced to a rule or a manual choice, and a new
 rule's effect is visible before it is saved.
 

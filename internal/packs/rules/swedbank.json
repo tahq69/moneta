@@ -1,0 +1,38 @@
+{
+  "names": { "en": "Swedbank: fees and cash", "lv": "Swedbank: komisijas un skaidra nauda", "ru": "Swedbank: комиссии и наличные" },
+  "bank": "Swedbank",
+  "rules": [
+    {
+      "key": "fees",
+      "category": "bank-fees",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["komisija", "pamata komplekta", "mēneša maksa", "kartes maksa", "administratīvie izdevumi"] },
+        { "kind": "direction", "direction": "out" }
+      ]
+    },
+    {
+      "key": "cash",
+      "category": "cash-withdrawals",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["naudas izsn"] },
+        { "kind": "direction", "direction": "out" }
+      ]
+    },
+    {
+      "key": "deposit-tax",
+      "category": "taxes",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["nodoklis no noguldījuma"] },
+        { "kind": "direction", "direction": "out" }
+      ]
+    },
+    {
+      "key": "deposit-interest",
+      "category": "savings-interest",
+      "conditions": [
+        { "kind": "text", "place": "any", "fit": "contains", "words": ["depozīta procentu"] },
+        { "kind": "direction", "direction": "in" }
+      ]
+    }
+  ]
+}

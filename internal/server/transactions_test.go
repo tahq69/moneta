@@ -35,6 +35,7 @@ type transactionBody struct {
 	Amount      int64
 	Category    int64
 	By          string
+	Rule        int64
 	Own         bool
 	Note        string
 	File        string

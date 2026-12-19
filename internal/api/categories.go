@@ -37,11 +37,12 @@ type Category struct {
 	CategoryFields
 	ID       int64 `json:"id"`
 	Payments int64 `json:"payments" doc:"How many payments have it"`
+	Rules    int64 `json:"rules" doc:"How many rules give it"`
 }
 
 func toCategory(c service.Category) Category {
 	return Category{
-		ID: c.ID, Payments: c.Payments,
+		ID: c.ID, Payments: c.Payments, Rules: c.Rules,
 		CategoryFields: CategoryFields{
 			Names: Names{En: c.NameEn, Lv: c.NameLv, Ru: c.NameRu},
 			Kind:  c.Kind, Parent: c.ParentID.Int64, Icon: c.Icon, Color: c.Color, Tax: c.Tax.String,

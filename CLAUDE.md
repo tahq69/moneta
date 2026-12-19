@@ -51,8 +51,9 @@ internal/api/        Huma handlers, thin: validate → call service → respond.
 internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA;
                      host and cross-site guards. The API tests live here (helpers_test.go)
 internal/service/    business logic: auth.go (first run, logins), people.go, accounts.go, imports.go, categories.go,
-                     transactions.go (month summary, cash) (rules,
-                     matching, payoff, forecast … to come)
+                     transactions.go (month summary, cash), rules.go (preview and save in one plan, undo, packs)
+                     (matching, payoff, forecast … to come)
+internal/rules/      the rules engine: conditions, Fits, Decide; pure functions, no database
 internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded
@@ -66,7 +67,8 @@ internal/logging/    slog to file or console
 internal/whatsnew/   release notes as data: notes/<version>.json in three languages
 internal/update/     update check (GitHub Releases), checked download of the installer
 internal/importer/   statement parser, pure functions, no database; golden files in testdata/
-internal/packs/      ready-made statement formats and categories as JSON data, embedded (rule packs to come)
+internal/packs/      ready-made statement formats, categories and rules (rules/*.json) as JSON data, embedded. A
+                     ready-made rule's key never changes: households remember it
 web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
 web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the stories
 testdata/            invented statements (fake old-version databases to come)
@@ -120,6 +122,9 @@ needs them; don't make empty ones.
   to every query.
 - Tables are `STRICT`; times are UTC text `2026-03-05T10:00:00Z`; booleans are 0/1 with a CHECK and
   a sqlc override to `bool`.
+- What rules decide for many payments at once goes through `finish` (`internal/service/rules.go`): it writes the rows
+  with `classified_by_rule_id` and keeps the undo (only the newest one of a household; rows changed since are left
+  alone). A category chosen by hand is `manual`, locked, and has no rule id.
 - Importers and domain calculations (rules engine, payoff, recurring detection, forecast) are
   pure functions with table-driven tests. Importers get golden-file tests over fake statements
   (`testdata/statements`); `go test ./internal/importer -update` rewrites the golden files: read the diff.

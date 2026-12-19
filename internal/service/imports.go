@@ -475,6 +475,12 @@ func (s *Imports) write(ctx context.Context, q *db.Queries, householdID int64, s
 			return db.ImportBatch{}, fmt.Errorf("adding a payment: %w", err)
 		}
 	}
+	// The rules sort the new payments (spec §8.4, step 4).
+	if err := classifyNew(ctx, q, householdID, s.now().UTC().Format(classifiedFormat), func(r db.ListTransactionsBetweenRow) bool {
+		return r.BatchID.Int64 == batch.ID
+	}); err != nil {
+		return db.ImportBatch{}, err
+	}
 	if key := statementKey(r.Result.Key); key != "" {
 		if err := q.LearnStatementKey(ctx, db.LearnStatementKeyParams{
 			HouseholdID: householdID, AccountID: accountID, Key: key, Shown: r.Result.Key,

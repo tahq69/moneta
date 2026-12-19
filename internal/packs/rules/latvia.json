@@ -1,0 +1,24 @@
+{
+  "names": { "en": "Latvian shops and services", "lv": "Latvijas veikali un pakalpojumi", "ru": "Магазины и услуги Латвии" },
+  "rules": [
+    { "key": "groceries", "category": "groceries", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["maxima", "rimi", "lidl", "elvi", "top!", "mego", "aibe", "spar", "coop", "citro", "nelda", "iecenu delikat"] }] },
+    { "key": "fuel", "category": "fuel", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["circle k", "neste", "virši", "viada", "kurši", "dus ", "gotika", "astarte"] }] },
+    { "key": "parking", "category": "parking", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["mobilly", "europark", "rīgas satiksme stāv", "parking"] }] },
+    { "key": "public-transport", "category": "public-transport", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["bolt", "rīgas satiksme", "pasažieru vilciens", "forus", "citybee"] }] },
+    { "key": "car-maintenance", "category": "car-maintenance", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["auto preču", "autopreču", "riepu", "csdd tehn", "autoserviss"] }] },
+    { "key": "phone", "category": "phone", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["bite latvija", "bite ", "lmt", "tele2", "tet "] }] },
+    { "key": "subscriptions", "category": "subscriptions", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["apple.com/bill", "spotify", "netflix", "youtube", "google", "claude", "openai", "microsoft", "disney"] }] },
+    { "key": "utilities", "category": "utilities", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["enefit", "latvenergo", "elektrum", "rīgas ūdens", "gaso", "eco baltia", "clean r", "namu pārvald", "dzīvokļu"] }] },
+    { "key": "repairs", "category": "repairs", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["depo", "optimera", "ksenukai", "būvmateriāl", "k-rauta", "ligo-"] }] },
+    { "key": "insurance", "category": "insurance", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["insurance", "apdrošin", "mans.if.lv", "balta", "ergo insurance", "gjensidige", "compensa", "bta "] }] },
+    { "key": "insurance-if", "category": "insurance", "conditions": [{ "kind": "text", "place": "any", "fit": "is", "words": ["card payment: if"] }] },
+    { "key": "pharmacy", "category": "pharmacy", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["apotheka", "aptieka", "benu", "euroaptieka"] }] },
+    { "key": "cafes", "category": "cafes", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["coffee", "kafe", "cafe", "kafejn", "kebab", "street food", "taco", "pizza", "mcdonald", "hesburger", "lido", "wolt", "restor", "bistro"] }] },
+    { "key": "entertainment", "category": "entertainment", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["steam", "valve", "wargaming", "apollo kino", "forum cinemas", "playvibe", "playstation", "nintendo", "kino"] }] },
+    { "key": "clothing", "category": "clothing", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["h&m", "zara", "lindex", "reserved", "sportland", "decathlon", "pepco"] }] },
+    { "key": "gifts", "category": "gifts", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["flowers", "flowerful", "florely", "ziedi", "puķ"] }] },
+    { "key": "taxes", "category": "taxes", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["valsts kase", "valsts budžets", "(vid)", "csdd"] }] },
+    { "key": "salary", "category": "salary", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["darba alga", "alga par", "salary"] }, { "kind": "direction", "direction": "in" }] },
+    { "key": "benefits", "category": "benefits", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["vsaa", "pabalsts"] }, { "kind": "direction", "direction": "in" }] }
+  ]
+}

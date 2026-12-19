@@ -23,6 +23,7 @@ type Transaction struct {
 	Fee         int64     `json:"fee,omitempty" doc:"Cents the bank took on top"`
 	Category    int64     `json:"category,omitempty"`
 	By          string    `json:"by,omitempty" enum:"manual,rule,auto_match,import" doc:"Who chose the category"`
+	Rule        int64     `json:"rule,omitempty" doc:"The rule that chose it"`
 	Own         bool      `json:"own,omitempty" doc:"People wrote it down themselves: it was paid in cash"`
 	Note        string    `json:"note,omitempty"`
 	File        string    `json:"file,omitempty" doc:"The statement it came with"`
@@ -39,7 +40,7 @@ func toTransaction(t service.Transaction) Transaction {
 	out := Transaction{
 		ID: t.ID, Account: t.AccountID, Date: t.BookedOn, Time: t.OccurredAt.String,
 		Who: t.Counterparty, Description: t.Description, Reference: t.Reference,
-		Amount: t.Amount, Fee: t.Fee, Category: t.CategoryID.Int64, By: t.Source.String,
+		Amount: t.Amount, Fee: t.Fee, Category: t.CategoryID.Int64, By: t.Source.String, Rule: t.ClassifiedByRuleID.Int64,
 		Own: !t.BatchID.Valid, Note: t.Note, File: t.FileName,
 	}
 	for _, cell := range t.Raw {
@@ -77,6 +78,7 @@ type TransactionsInput struct {
 	Month    string `query:"month" pattern:"^(all|[0-9]{4}-(0[1-9]|1[0-2]))$" doc:"Missing: the newest month that has payments"`
 	Account  int64  `query:"account"`
 	Category string `query:"category" pattern:"^(none|[1-9][0-9]*)$" doc:"A category with the ones inside it, or none"`
+	Rule     int64  `query:"rule" doc:"Only payments this rule sorted"`
 	Kind     string `query:"kind" enum:"out,in,transfer,debt"`
 	Search   string `query:"search" maxLength:"100"`
 	Offset   int    `query:"offset" minimum:"0"`
@@ -132,7 +134,7 @@ func registerTransactions(a huma.API, d Deps) {
 		Summary:     "Payments that fit the filters, and the summary of their month",
 		Tags:        tags,
 	}, func(ctx context.Context, in *TransactionsInput) (*TransactionsOutput, error) {
-		f := service.Filters{Month: in.Month, Account: in.Account, Kind: in.Kind, Search: in.Search, Offset: in.Offset}
+		f := service.Filters{Month: in.Month, Account: in.Account, Rule: in.Rule, Kind: in.Kind, Search: in.Search, Offset: in.Offset}
 		if in.Category == "none" {
 			f.None = true
 		} else if in.Category != "" {
@@ -152,6 +154,20 @@ func registerTransactions(a huma.API, d Deps) {
 		s := page.Summary
 		out.Body.Summary = MonthSummary{Income: s.Income, Spent: s.Spent, Unsorted: s.Unsorted, Parts: toParts(s.Parts)}
 		return out, nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "get-transaction",
+		Method:      http.MethodGet,
+		Path:        "/api/transactions/{id}",
+		Summary:     "One payment, with the line of its statement",
+		Tags:        tags,
+	}, func(ctx context.Context, in *TransactionPath) (*struct{ Body Transaction }, error) {
+		t, err := d.Transactions.Get(ctx, mustUser(ctx), in.ID)
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body Transaction }{Body: toTransaction(t)}, nil
 	})
 
 	huma.Register(a, huma.Operation{

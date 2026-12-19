@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
 import { useCategoryList } from '@/api/categories'
+import { useRuleActions, useRuleNames } from '@/api/rules'
 import { useTransactionActions, useTransactions } from '@/api/transactions'
 import { CategoryPicker } from '@/components/CategoryPicker'
 import { Columns } from '@/components/Columns'
@@ -158,12 +159,14 @@ type Props = Actions & {
 export function Transactions() {
   const filters = readFilters(useSearch({ strict: false }))
   const navigate = useNavigate()
-  const list = useTransactions(filters)
+  const ruleOf = useRuleNames()
+  const list = useTransactions(filters, ruleOf)
   const categories = useCategoryList()
   const accounts = useAccounts()
   const people = usePeople()
   const { save } = useAccountActions()
   const actions = useTransactionActions(save)
+  const rules = useRuleActions()
   const queries = [list, categories, accounts, people]
   const failed = queries.find((q) => q.error)?.error
   return (
@@ -173,7 +176,7 @@ export function Transactions() {
         list.list &&
         categories.data &&
         accounts.data &&
-        people.data && { ...list.list, ...categories.data, accounts: accounts.data, people: people.data }
+        people.data && { ...list.list, ...categories.data, rule: ruleOf(filters.rule), accounts: accounts.data, people: people.data }
       }
       error={failed?.message}
       onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
@@ -183,6 +186,9 @@ export function Transactions() {
       onSave={actions.save}
       onOpenImport={() => void navigate({ to: '/import' })}
       cash={actions.cash}
+      onMakeRule={({ id, category }) => void navigate({ to: '/rules/new', search: { payment: id, category } })}
+      onOpenRule={(id) => void navigate({ to: '/rules/$id', params: { id: String(id) } })}
+      onRelease={rules.release}
     />
   )
 }

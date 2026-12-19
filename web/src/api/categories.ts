@@ -12,11 +12,9 @@ export const CATEGORIES = ['categories'] as const
 /** Every list of payments: they show the categories, and their sums change with them. */
 export const TRANSACTIONS = ['transactions'] as const
 
-/** Rules come with M4; until then no category is used by one. */
-const fromApi = ({ $schema: _, icon, ...category }: Schemas['Category']): Category => ({
+export const fromApi = ({ $schema: _, icon, ...category }: Schemas['Category']): Category => ({
   ...category,
   icon: icon as CategoryIconName,
-  rules: 0,
 })
 
 /** The categories of the household and the ids of those chosen last, the newest first. */
