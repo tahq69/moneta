@@ -1,8 +1,12 @@
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BanknoteIcon, ChevronRightIcon, CircleCheckIcon, CopyCheckIcon, FileDownIcon, PlusIcon, ReceiptTextIcon, SearchXIcon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useTransactionActions, useTransactions } from '@/api/transactions'
 import { CategoryPicker } from '@/components/CategoryPicker'
 import { Columns } from '@/components/Columns'
 import { DebtPaymentSheet } from '@/components/DebtPaymentSheet'
@@ -54,6 +58,7 @@ import {
   PAGE_SIZE,
   paymentName,
   type PairCheck,
+  readFilters,
   type Transaction,
   type TransactionFields,
   type TransferTarget,
@@ -81,28 +86,35 @@ type Data = {
   categories: Category[]
   /** Ids of the last used categories, the newest first. */
   recent: number[]
-  /** Payments of the month that may be transfers: Moneta is not sure. */
-  checks: PairCheck[]
-  /** Cash that was taken out this month, when it is not clear whose wallet it went to. */
-  withdrawals: Transaction[]
+  /** Payments of the month that may be transfers: Moneta is not sure. Missing until M5. */
+  checks?: PairCheck[]
+  /** Cash that was taken out this month, when it is not clear whose wallet it went to. Missing until M5. */
+  withdrawals?: Transaction[]
   /** The name of the rule in the filters. */
   rule?: string
-  tags: Tag[]
-  debts: Debt[]
-  series: Series[]
+  /** Missing until their milestones (M11, M6, M7). */
+  tags?: Tag[]
+  debts?: Debt[]
+  series?: Series[]
   accounts: Account[]
   people: Person[]
 }
-type Actions = {
+/** Needed from M3 on. */
+type Basics = {
   onFilters: (filters: Filters) => void
   onMore: () => Promise<unknown>
   /** Without a category it has none again. */
   onChoose: (transaction: Transaction, category?: number) => Promise<unknown>
   onSave: (transaction: Transaction, fields: TransactionFields) => Promise<unknown>
   onOpenImport: () => void
+  /** What people write down themselves. */
+  cash: Omit<CashTools, 'categories' | 'recent'>
+}
+/** What later milestones bring; what is missing is not offered. Rules M4, transfers and cash M5, debts M6, recurring M7, tags M11, tax M12. */
+type Later = {
   /** Opens the page that makes a rule from this payment. Only when people ask for it: choosing a category never does. */
   onMakeRule: (transaction: Transaction) => void
-  onOpenRule: TransactionActions['onOpenRule']
+  onOpenRule: NonNullable<TransactionActions['onOpenRule']>
   /** Rules may sort the payment again. Answers with what it has now. */
   onRelease: (transaction: Transaction) => Promise<Result & Undoable>
   /** Payments in other accounts that can be the other side of this one. */
@@ -113,8 +125,6 @@ type Actions = {
   onAnswer: (check: PairCheck, other?: Transaction) => Promise<Undoable>
   /** The wallet the cash went to. Without one nobody follows it. */
   onWithdrawal: (withdrawal: Transaction, wallet?: number) => Promise<Undoable>
-  /** What people write down themselves. */
-  cash: Omit<CashTools, 'categories' | 'recent'>
   onDebt: (transaction: Transaction, debt: DebtLink) => Promise<Undoable>
   /** It is a payment like any other again. */
   onNotDebt: (transaction: Transaction) => Promise<Undoable>
@@ -134,6 +144,7 @@ type Actions = {
   /** Says what these payments count as for the tax refund. */
   onTax: (payments: number[], choice: TaxChoice) => Promise<Undoable>
 }
+type Actions = Basics & Partial<Later>
 type Props = Actions & {
   /** They are the search part of the address (see readFilters). */
   filters: Filters
@@ -143,26 +154,58 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Transactions). M3 connects it to the API and to its place in router.tsx.
+/** The payments on the server. The filters are the search part of the address. */
+export function Transactions() {
+  const filters = readFilters(useSearch({ strict: false }))
+  const navigate = useNavigate()
+  const list = useTransactions(filters)
+  const categories = useCategoryList()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const { save } = useAccountActions()
+  const actions = useTransactionActions(save)
+  const queries = [list, categories, accounts, people]
+  const failed = queries.find((q) => q.error)?.error
+  return (
+    <TransactionsPage
+      filters={filters}
+      data={
+        list.list &&
+        categories.data &&
+        accounts.data &&
+        people.data && { ...list.list, ...categories.data, accounts: accounts.data, people: people.data }
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onFilters={(next) => void navigate({ to: '/transactions', search: next })}
+      onMore={() => list.fetchNextPage()}
+      onChoose={actions.choose}
+      onSave={actions.save}
+      onOpenImport={() => void navigate({ to: '/import' })}
+      cash={actions.cash}
+    />
+  )
+}
+
 export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />
   if (data.months.length === 0) return <NoPayments {...data} cash={props.cash} onOpenImport={props.onOpenImport} />
-  return <Transactions {...data} {...props} />
+  return <TransactionList {...data} {...props} />
 }
 
-function Transactions({ filters, ...props }: Data & Actions & { filters: Filters }) {
+function TransactionList({ filters, ...props }: Data & Actions & { filters: Filters }) {
   const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
-  const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks, withdrawals, onWithdrawal, cash: tools, ...others } = rest
+  const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks = [], withdrawals = [], onWithdrawal, cash: tools, ...others } = rest
   const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, onTag, onNewTag, onOpenTag, onTax, ...data } = others
   const { t, i18n } = useTranslation()
   const phone = usePhone()
-  const { transactions, count, sum, month, summary, categories, recent, debts, series, tags, accounts, people } = data
+  const { transactions, count, sum, month, summary, categories, recent, debts = [], series = [], tags = [], accounts, people } = data
   const views = useCategories(categories)
   const cash = useCash({ ...tools, categories, recent }, accounts, people)
   /** Wages are never a part of the tax refund. Money back from a doctor is: it makes the sum smaller. */
   const taxOf = ({ category }: Transaction) =>
-    categories.find((c) => c.id === category)?.kind === 'income'
+    !onTax || categories.find((c) => c.id === category)?.kind === 'income'
       ? undefined
       : (transaction: Transaction) => {
           closeSheet()
@@ -259,46 +302,48 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
   }
 
   const closeSheet = () => setSheet((s) => ({ ...s, open: false }))
+  /** What only exists from its milestone on. */
+  const when = <A, B>(given: A | undefined, make: (given: A) => B) => (given ? make(given) : undefined)
   const actions: TransactionActions = {
-    onTransfer: (transaction) => {
+    onTransfer: when(onTransfer, () => (transaction: Transaction) => {
       closeSheet()
       setTransfer(({ time }) => ({ open: true, transaction, time: time + 1 }))
-    },
-    onNotTransfer: async (transaction) => {
+    }),
+    onNotTransfer: when(onNotTransfer, (run) => async (transaction: Transaction) => {
       closeSheet()
       try {
-        const { undo } = await onNotTransfer(transaction)
+        const { undo } = await run(transaction)
         tell(t('transfers.removed', { name: nameOf(transaction) }), undo)
       } catch (problem) {
         toast.error((problem as Error).message)
       }
-    },
-    onDebt: (transaction) => {
+    }),
+    onDebt: when(onDebt, () => (transaction: Transaction) => {
       closeSheet()
       setPaying(({ time }) => ({ open: true, transaction, time: time + 1 }))
-    },
-    onNotDebt: async (transaction) => {
+    }),
+    onNotDebt: when(onNotDebt, (run) => async (transaction: Transaction) => {
       closeSheet()
       try {
-        const { undo } = await onNotDebt(transaction)
+        const { undo } = await run(transaction)
         tell(t('debts.paymentRemoved', { name: nameOf(transaction) }), undo)
       } catch (problem) {
         toast.error((problem as Error).message)
       }
-    },
-    onSeries: (transaction) => {
+    }),
+    onSeries: when(onSeries, () => (transaction: Transaction) => {
       closeSheet()
       setRepeating(({ time }) => ({ open: true, transaction, time: time + 1 }))
-    },
-    onNotSeries: async (transaction) => {
+    }),
+    onNotSeries: when(onNotSeries, (run) => async (transaction: Transaction) => {
       closeSheet()
       try {
-        const { undo } = await onNotSeries(transaction)
+        const { undo } = await run(transaction)
         tell(t('recurring.removed', { name: nameOf(transaction) }), undo)
       } catch (problem) {
         toast.error((problem as Error).message)
       }
-    },
+    }),
     onEdit: (transaction) => {
       closeSheet()
       cash.change(transaction)
@@ -309,22 +354,22 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
     },
     onMakeRule,
     onOpenRule,
-    onRelease: async (transaction) => {
+    onRelease: when(onRelease, (run) => async (transaction: Transaction) => {
       const name = nameOf(transaction)
       closeSheet()
       try {
-        const { undo, ...result } = await onRelease(transaction)
+        const { undo, ...result } = await run(transaction)
         const given = resultName(result, (id) => views.get(id)?.path, wording)
         tell(given ? t('transactions.chosen', { name, category: given }) : t('transactions.releasedNone', { name }), undo)
       } catch (problem) {
         toast.error((problem as Error).message)
       }
-    },
+    }),
   }
 
   async function changeTag(id: number, on: boolean, name = tagOf(id)?.name) {
     try {
-      const { undo } = await onTag(tagging.payments, id, on)
+      const { undo } = await onTag!(tagging.payments, id, on) // the list of tags opens only with onTag
       tell(t(on ? 'tags.added' : 'tags.removed', { name, count: tagging.payments.length }), undo)
     } catch (problem) {
       toast.error((problem as Error).message)
@@ -332,7 +377,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
   }
   async function createTag(name: string) {
     try {
-      const { id } = await onNewTag({ name, color: nextColor(tags) })
+      const { id } = await onNewTag!({ name, color: nextColor(tags) })
       await changeTag(id, true, name)
     } catch (problem) {
       toast.error((problem as Error).message)
@@ -445,7 +490,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
                 : `${t('transactions.found', { count })} · ${money(sum)}`}
             </p>
             <div className="flex flex-wrap max-md:-ml-4.5 md:-mr-4 md:shrink-0">
-              {tag && (
+              {tag && onOpenTag && (
                 <Button variant="ghost" onClick={() => onOpenTag(tag.id)}>
                   {t('tags.openReport')}
                 </Button>
@@ -470,7 +515,9 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
               {several ? (
                 <WholeDay day={day.filter((x) => !x.mirror).map((x) => x.id)} chosen={picked} onPick={pick} />
               ) : (
-                i === 0 && (
+                // Choosing several is for tags only (spec §5.2).
+                i === 0 &&
+                onTag && (
                   <Button variant="ghost" className="-mr-4 max-md:-my-1" onClick={() => setSeveral([])}>
                     <CopyCheckIcon aria-hidden />
                     {t('transactions.severalStart')}
@@ -504,7 +551,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
                           transaction={transaction}
                           name={nameOf(transaction)}
                           onOpen={open}
-                          onTags={(button) => setTagging({ open: true, payments: [id], button })}
+                          onTags={onTag && ((button) => setTagging({ open: true, payments: [id], button }))}
                           {...actions}
                           onTax={taxOf(transaction)}
                         />
@@ -595,9 +642,9 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           transaction={transfer.transaction}
           accounts={accounts}
           people={people}
-          onFind={onFindSides}
+          onFind={onFindSides!}
           onSave={async (to, other) => {
-            const { undo } = await onTransfer(transfer.transaction!, to, other)
+            const { undo } = await onTransfer!(transfer.transaction!, to, other)
             setTransfer((old) => ({ ...old, open: false }))
             const account = to === 'outside' ? t('transfers.outside') : accountOf(to)
             tell(t('transfers.saved', { name: nameOf(transfer.transaction!), account }), undo)
@@ -612,9 +659,9 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           transaction={paying.transaction}
           account={accountOf(paying.transaction.account)}
           debts={debts}
-          onOpenDebts={() => onOpenDebt()}
+          onOpenDebts={() => onOpenDebt?.()}
           onSave={async (debt) => {
-            const { undo } = await onDebt(paying.transaction!, debt)
+            const { undo } = await onDebt!(paying.transaction!, debt)
             setPaying((old) => ({ ...old, open: false }))
             tell(t('transactions.chosen', { name: nameOf(paying.transaction!), category: wording.debtOf(debt.id) }), undo)
           }}
@@ -628,9 +675,9 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           transaction={repeating.transaction}
           account={accountOf(repeating.transaction.account)}
           series={series}
-          onGuess={() => onGuessSeries(repeating.transaction!)}
+          onGuess={() => onGuessSeries!(repeating.transaction!)}
           onSave={async (to, alike) => {
-            const { changed, undo } = await onSeries(repeating.transaction!, to, alike)
+            const { changed, undo } = await onSeries!(repeating.transaction!, to, alike)
             setRepeating((old) => ({ ...old, open: false }))
             const name = typeof to === 'number' ? seriesOf(to)?.name : to.name
             tell(t('recurring.joined', { name, count: changed }), undo)
@@ -646,7 +693,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
           choice={taxing.transaction.tax}
           people={people}
           onSave={async (choice) => {
-            const { undo } = await onTax([taxing.transaction!.id], choice)
+            const { undo } = await onTax!([taxing.transaction!.id], choice)
             setTaxing((old) => ({ ...old, open: false }))
             const name = people.find((p) => p.id === choice.person)?.name
             tell(choice.kind === 'none' ? t('tax.savedNone') : t('tax.saved', { kind: t(`tax.kinds.${choice.kind}`), name }), undo)
@@ -662,7 +709,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
         categoryOf={(id) => (id === undefined ? undefined : views.get(id))}
         onAnswer={async (withdrawal, wallet) => {
           try {
-            const { undo } = await onWithdrawal(withdrawal, wallet)
+            const { undo } = await onWithdrawal!(withdrawal, wallet)
             const name = nameOf(withdrawal)
             tell(wallet ? t('transfers.saved', { name, account: accountOf(wallet) }) : t('cash.notFollowedNow', { name }), undo)
           } catch (problem) {
@@ -678,7 +725,7 @@ function Transactions({ filters, ...props }: Data & Actions & { filters: Filters
         accountOf={accountOf}
         onAnswer={async (check, other) => {
           try {
-            const { undo } = await onAnswer(check, other)
+            const { undo } = await onAnswer!(check, other)
             const name = nameOf(check.payment)
             tell(
               other ? t('transfers.saved', { name, account: accountOf(other.account) }) : t('transfers.answeredNo', { name }),

@@ -15,11 +15,14 @@ import (
 
 // Deps are the services the handlers need. It grows as milestones add services.
 type Deps struct {
-	Version  string
-	Auth     *service.Auth
-	Accounts *service.Accounts
-	Sessions *session.Manager
-	Updates  *update.Updater
+	Version      string
+	Auth         *service.Auth
+	Accounts     *service.Accounts
+	Imports      *service.Imports
+	Categories   *service.Categories
+	Transactions *service.Transactions
+	Sessions     *session.Manager
+	Updates      *update.Updater
 }
 
 // Register adds every API operation to the Huma API. Operations need a login unless
@@ -31,6 +34,9 @@ func Register(a huma.API, d Deps) {
 	registerProfile(a, d)
 	registerPeople(a, d)
 	registerAccounts(a, d)
+	registerImports(a, d)
+	registerCategories(a, d)
+	registerTransactions(a, d)
 	registerUpdate(a, d)
 }
 

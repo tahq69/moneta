@@ -1,0 +1,578 @@
+package service
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"moneta/internal/importer"
+	"moneta/internal/packs"
+	"moneta/internal/store"
+	"moneta/internal/store/db"
+
+	"golang.org/x/text/unicode/norm"
+)
+
+// MaxStatementBytes is the largest statement that is read. Years of payments fit easily.
+const MaxStatementBytes = 5 << 20
+
+// shownRows is how many rows of a statement the page gets as cells, for the table of columns.
+const shownRows = 40
+
+// Imports reads statements and imports them (spec §8).
+type Imports struct {
+	store *store.Store
+	now   func() time.Time
+}
+
+func NewImports(s *store.Store) *Imports { return &Imports{store: s, now: time.Now} }
+
+// Format is a statement format with what the page needs to know about it.
+type Format struct {
+	db.ImportFormat
+	Headers  []string
+	Settings importer.Settings
+	// A ready-made one: Moneta has a newer version than the one the household changed.
+	Newer bool
+}
+
+func (f Format) Ready() bool { return f.SeedKey.Valid }
+
+func toFormat(row db.ImportFormat) (Format, error) {
+	f := Format{ImportFormat: row}
+	if err := json.Unmarshal([]byte(row.Headers), &f.Headers); err != nil {
+		return Format{}, fmt.Errorf("reading the headers of format %d: %w", row.ID, err)
+	}
+	if err := json.Unmarshal([]byte(row.Settings), &f.Settings); err != nil {
+		return Format{}, fmt.Errorf("reading the settings of format %d: %w", row.ID, err)
+	}
+	if row.SeedKey.Valid {
+		if pack, ok := packs.FormatByKey(row.SeedKey.String); ok {
+			f.Newer = row.Changed && pack.Version > row.SeedVersion
+		}
+	}
+	return f, nil
+}
+
+// Formats lists the household's formats, after adding the ready-made ones it does not have
+// yet and updating those it did not change.
+func (s *Imports) Formats(ctx context.Context, user db.User) ([]Format, error) {
+	var out []Format
+	err := s.store.Tx(ctx, func(q *db.Queries) error {
+		var err error
+		out, err = syncFormats(ctx, q, user.HouseholdID)
+		return err
+	})
+	return out, err
+}
+
+func syncFormats(ctx context.Context, q *db.Queries, householdID int64) ([]Format, error) {
+	rows, err := q.ListImportFormats(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing formats: %w", err)
+	}
+	changed := false
+	for _, pack := range packs.Formats() {
+		i := slices.IndexFunc(rows, func(r db.ImportFormat) bool { return r.SeedKey.String == pack.Key })
+		headers, settings, err := encodeFormat(pack.Headers, pack.Settings)
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case i < 0:
+			_, err = q.CreateImportFormat(ctx, db.CreateImportFormatParams{
+				HouseholdID: householdID, Name: pack.Name, Bank: pack.Bank,
+				SeedKey: sql.NullString{String: pack.Key, Valid: true}, SeedVersion: pack.Version,
+				Headers: headers, Settings: settings,
+			})
+		case !rows[i].Changed && rows[i].SeedVersion < pack.Version:
+			_, err = q.SetImportFormatSeed(ctx, db.SetImportFormatSeedParams{
+				Headers: headers, Settings: settings, SeedVersion: pack.Version, ID: rows[i].ID, HouseholdID: householdID,
+			})
+		default:
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("adding the ready-made format %s: %w", pack.Key, err)
+		}
+		changed = true
+	}
+	if changed {
+		if rows, err = q.ListImportFormats(ctx, householdID); err != nil {
+			return nil, fmt.Errorf("listing formats: %w", err)
+		}
+	}
+	out := make([]Format, 0, len(rows))
+	for _, row := range rows {
+		f, err := toFormat(row)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, f)
+	}
+	return out, nil
+}
+
+func encodeFormat(headers []string, settings importer.Settings) (h, s string, err error) {
+	if headers == nil {
+		headers = []string{}
+	}
+	hb, err := json.Marshal(headers)
+	if err != nil {
+		return "", "", fmt.Errorf("writing headers: %w", err)
+	}
+	sb, err := json.Marshal(settings)
+	if err != nil {
+		return "", "", fmt.Errorf("writing settings: %w", err)
+	}
+	return string(hb), string(sb), nil
+}
+
+// FormatInput is a format as the page saves it after the columns were checked.
+type FormatInput struct {
+	Name     string
+	Headers  []string
+	Settings importer.Settings
+}
+
+func (in FormatInput) clean() (FormatInput, error) {
+	in.Name = norm.NFC.String(strings.TrimSpace(in.Name))
+	if in.Name == "" {
+		return in, ErrNameRequired
+	}
+	if in.Settings.Check() != nil || !in.Settings.Complete() {
+		return in, ErrFormatIncomplete
+	}
+	return in, nil
+}
+
+// SaveFormat makes a new format (id 0) or changes the columns of one. A ready-made one that is
+// changed keeps its key: Moneta then only offers its newer versions.
+func (s *Imports) SaveFormat(ctx context.Context, user db.User, id int64, in FormatInput) (Format, error) {
+	in, err := in.clean()
+	if err != nil {
+		return Format{}, err
+	}
+	headers, settings, err := encodeFormat(in.Headers, in.Settings)
+	if err != nil {
+		return Format{}, err
+	}
+	var row db.ImportFormat
+	if id == 0 {
+		row, err = s.store.CreateImportFormat(ctx, db.CreateImportFormatParams{
+			HouseholdID: user.HouseholdID, Name: in.Name, Headers: headers, Settings: settings,
+		})
+	} else {
+		row, err = s.store.SetImportFormatColumns(ctx, db.SetImportFormatColumnsParams{
+			Name: in.Name, Headers: headers, Settings: settings, ID: id, HouseholdID: user.HouseholdID,
+		})
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return Format{}, ErrNotFound
+	}
+	if err != nil {
+		return Format{}, fmt.Errorf("saving format: %w", err)
+	}
+	return toFormat(row)
+}
+
+func (s *Imports) RenameFormat(ctx context.Context, user db.User, id int64, name string) (Format, error) {
+	name = norm.NFC.String(strings.TrimSpace(name))
+	if name == "" {
+		return Format{}, ErrNameRequired
+	}
+	row, err := s.store.RenameImportFormat(ctx, db.RenameImportFormatParams{Name: name, ID: id, HouseholdID: user.HouseholdID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return Format{}, ErrNotFound
+	}
+	if err != nil {
+		return Format{}, fmt.Errorf("renaming format: %w", err)
+	}
+	return toFormat(row)
+}
+
+// ResetFormat puts a ready-made format back as the newest version of Moneta has it. The name
+// the household gave it stays.
+func (s *Imports) ResetFormat(ctx context.Context, user db.User, id int64) (Format, error) {
+	row, err := s.store.GetImportFormat(ctx, db.GetImportFormatParams{ID: id, HouseholdID: user.HouseholdID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return Format{}, ErrNotFound
+	}
+	if err != nil {
+		return Format{}, fmt.Errorf("getting format: %w", err)
+	}
+	pack, ok := packs.FormatByKey(row.SeedKey.String)
+	if !row.SeedKey.Valid || !ok {
+		return Format{}, ErrNotFound
+	}
+	headers, settings, err := encodeFormat(pack.Headers, pack.Settings)
+	if err != nil {
+		return Format{}, err
+	}
+	row, err = s.store.SetImportFormatSeed(ctx, db.SetImportFormatSeedParams{
+		Headers: headers, Settings: settings, SeedVersion: pack.Version, ID: id, HouseholdID: user.HouseholdID,
+	})
+	if err != nil {
+		return Format{}, fmt.Errorf("resetting format: %w", err)
+	}
+	return toFormat(row)
+}
+
+// DeleteFormat deletes a format the household made. Ready-made ones cannot be deleted: they
+// would come back with the next list.
+func (s *Imports) DeleteFormat(ctx context.Context, user db.User, id int64) error {
+	n, err := s.store.DeleteOwnImportFormat(ctx, db.DeleteOwnImportFormatParams{ID: id, HouseholdID: user.HouseholdID})
+	if err != nil {
+		return fmt.Errorf("deleting format: %w", err)
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// Source is a statement: the bytes of a file, or pasted text.
+type Source struct {
+	FileName string
+	Content  []byte
+}
+
+// How says how to read a statement: with a format, with settings that are not saved yet, or,
+// with neither, with the format that fits. Account is the account to compare it with.
+type How struct {
+	Format   int64
+	Settings *importer.Settings
+	Account  int64
+}
+
+// Reading is what a statement means. Nothing is saved.
+type Reading struct {
+	Format   *Format
+	Fits     []Format
+	Settings importer.Settings
+	Rows     [][]string
+	Result   importer.Result
+	// The account it seems to belong to (0: no idea), and why: "key" or "last".
+	Account int64
+	Why     string
+	// The account it is compared with has no payments yet: it takes the opening balance.
+	First bool
+}
+
+// Read reads a statement as the page asks. The import runs the same code.
+func (s *Imports) Read(ctx context.Context, user db.User, src Source, how How) (Reading, error) {
+	var r Reading
+	err := s.store.Tx(ctx, func(q *db.Queries) error {
+		var err error
+		r, err = read(ctx, q, user.HouseholdID, src, how)
+		return err
+	})
+	return r, err
+}
+
+func read(ctx context.Context, q *db.Queries, householdID int64, src Source, how How) (Reading, error) {
+	text, err := importer.Decode(src.Content)
+	if err != nil || strings.TrimSpace(text) == "" {
+		return Reading{}, ErrNotAStatement
+	}
+	formats, err := syncFormats(ctx, q, householdID)
+	if err != nil {
+		return Reading{}, err
+	}
+	var r Reading
+	rowsBy := map[string][][]string{}
+	split := func(sep string) [][]string {
+		if rows, ok := rowsBy[sep]; ok {
+			return rows
+		}
+		rowsBy[sep] = importer.Split(text, sep)
+		return rowsBy[sep]
+	}
+	for _, f := range formats {
+		if importer.Fits(f.Settings, f.Headers, split(f.Settings.Separator)) {
+			r.Fits = append(r.Fits, f)
+		}
+	}
+	switch {
+	case how.Settings != nil:
+		if how.Settings.Check() != nil {
+			return Reading{}, ErrInvalidInput
+		}
+		r.Settings = *how.Settings
+	case how.Format != 0:
+		i := slices.IndexFunc(formats, func(f Format) bool { return f.ID == how.Format })
+		if i < 0 {
+			return Reading{}, ErrNotFound
+		}
+		r.Format = &formats[i]
+	case len(r.Fits) == 1:
+		r.Format = &r.Fits[0]
+	default:
+		r.Settings = importer.Guess(text)
+	}
+	if r.Format != nil {
+		r.Settings = r.Format.Settings
+	}
+	rows := split(r.Settings.Separator)
+	r.Result = importer.Read(rows, r.Settings)
+	if r.Result.Width == 0 {
+		return Reading{}, ErrNotAStatement
+	}
+	r.Settings = r.Settings.Widened(r.Result.Width)
+	r.Rows = rows[:min(len(rows), shownRows)]
+
+	r.Account, r.Why, err = suggestAccount(ctx, q, householdID, r)
+	if err != nil {
+		return Reading{}, err
+	}
+	account := how.Account
+	if account == 0 {
+		account = r.Account
+	}
+	if account == 0 {
+		return r, nil
+	}
+	if _, err := q.GetAccount(ctx, db.GetAccountParams{ID: account, HouseholdID: householdID}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Reading{}, ErrNotFound
+		}
+		return Reading{}, fmt.Errorf("getting account: %w", err)
+	}
+	known, err := q.ListExternalIDs(ctx, db.ListExternalIDsParams{AccountID: account, HouseholdID: householdID})
+	if err != nil {
+		return Reading{}, fmt.Errorf("listing payments: %w", err)
+	}
+	have := make(map[string]bool, len(known))
+	for _, id := range known {
+		have[id.String] = true
+	}
+	for i, l := range r.Result.Lines {
+		if l.Status == importer.StatusNew && have[l.ID] {
+			r.Result.Lines[i].Status = importer.StatusKnown
+		}
+	}
+	n, err := q.CountAccountTransactions(ctx, db.CountAccountTransactionsParams{AccountID: account, HouseholdID: householdID})
+	if err != nil {
+		return Reading{}, fmt.Errorf("counting payments: %w", err)
+	}
+	r.First = n == 0
+	return r, nil
+}
+
+// suggestAccount finds the account of a statement: by the account number it names, else the
+// account of the last file read with its format (spec §4.3).
+func suggestAccount(ctx context.Context, q *db.Queries, householdID int64, r Reading) (int64, string, error) {
+	if key := statementKey(r.Result.Key); key != "" {
+		id, err := q.GetStatementKeyAccount(ctx, db.GetStatementKeyAccountParams{HouseholdID: householdID, Key: key})
+		if err == nil {
+			return id, "key", nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return 0, "", fmt.Errorf("finding account by key: %w", err)
+		}
+	}
+	if r.Format != nil && r.Format.LastAccountID.Valid {
+		return r.Format.LastAccountID.Int64, "last", nil
+	}
+	return 0, "", nil
+}
+
+// statementKey is an account number as it is matched: upper case, without spaces.
+func statementKey(text string) string {
+	return strings.ToUpper(strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, text))
+}
+
+// Import imports the new payments of a statement into an account, read with a saved format.
+func (s *Imports) Import(ctx context.Context, user db.User, src Source, formatID, accountID int64) (db.ImportBatch, error) {
+	var batch db.ImportBatch
+	err := s.store.Tx(ctx, func(q *db.Queries) error {
+		r, err := read(ctx, q, user.HouseholdID, src, How{Format: formatID, Account: accountID})
+		if err != nil {
+			return err
+		}
+		if r.Format == nil {
+			return ErrInvalidInput
+		}
+		if !r.Settings.Complete() {
+			return ErrFormatIncomplete
+		}
+		batch, err = s.write(ctx, q, user.HouseholdID, src, r, accountID)
+		return err
+	})
+	return batch, err
+}
+
+func (s *Imports) write(ctx context.Context, q *db.Queries, householdID int64, src Source, r Reading, accountID int64) (db.ImportBatch, error) {
+	account, err := q.GetAccount(ctx, db.GetAccountParams{ID: accountID, HouseholdID: householdID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return db.ImportBatch{}, ErrNotFound
+	}
+	if err != nil {
+		return db.ImportBatch{}, fmt.Errorf("getting account: %w", err)
+	}
+	if account.Type == "cash" {
+		// Cash is written down by hand (spec section 5.5); a statement would bring it twice.
+		return db.ImportBatch{}, ErrStatementIntoCash
+	}
+	counts := map[string]int64{}
+	for _, l := range r.Result.Lines {
+		counts[l.Status]++
+	}
+	if counts[importer.StatusNew] == 0 {
+		return db.ImportBatch{}, ErrNothingToImport
+	}
+	var openingBefore sql.NullInt64
+	if r.First && r.Result.Opening != nil {
+		openingBefore = sql.NullInt64{Int64: account.OpeningBalance, Valid: true}
+		if err := q.SetAccountOpeningBalance(ctx, db.SetAccountOpeningBalanceParams{
+			OpeningBalance: *r.Result.Opening, ID: accountID, HouseholdID: householdID,
+		}); err != nil {
+			return db.ImportBatch{}, fmt.Errorf("setting the opening balance: %w", err)
+		}
+		account.OpeningBalance = *r.Result.Opening
+	}
+	batch, err := q.CreateImportBatch(ctx, db.CreateImportBatchParams{
+		HouseholdID: householdID, AccountID: accountID, FileName: src.FileName, FormatName: r.Format.Name,
+		DateFrom: r.Result.From, DateTo: r.Result.To,
+		Added: counts[importer.StatusNew], Known: counts[importer.StatusKnown],
+		Skipped:       counts[importer.StatusSkipped] + counts[importer.StatusProblem],
+		OpeningBefore: openingBefore,
+	})
+	if err != nil {
+		return db.ImportBatch{}, fmt.Errorf("creating batch: %w", err)
+	}
+	currency := r.Result.Currency
+	if currency == "" {
+		currency = "EUR"
+	}
+	for _, l := range r.Result.Lines {
+		if l.Status != importer.StatusNew {
+			continue
+		}
+		raw, err := json.Marshal(rawLine(r.Format.Headers, l.Cells))
+		if err != nil {
+			return db.ImportBatch{}, fmt.Errorf("writing the line: %w", err)
+		}
+		if err := q.CreateTransaction(ctx, db.CreateTransactionParams{
+			HouseholdID: householdID, AccountID: accountID, BatchID: sql.NullInt64{Int64: batch.ID, Valid: true},
+			BookedOn: l.Date, OccurredAt: sql.NullString{String: l.When, Valid: l.When != ""},
+			Amount: l.Amount, Fee: l.Fee, Currency: currency,
+			Counterparty: l.Who, Description: l.Description, Reference: l.Reference,
+			ExternalID: sql.NullString{String: l.ID, Valid: true}, Raw: sql.NullString{String: string(raw), Valid: true},
+		}); err != nil {
+			return db.ImportBatch{}, fmt.Errorf("adding a payment: %w", err)
+		}
+	}
+	if key := statementKey(r.Result.Key); key != "" {
+		if err := q.LearnStatementKey(ctx, db.LearnStatementKeyParams{
+			HouseholdID: householdID, AccountID: accountID, Key: key, Shown: r.Result.Key,
+		}); err != nil {
+			return db.ImportBatch{}, fmt.Errorf("learning the statement key: %w", err)
+		}
+	}
+	if err := q.SetImportFormatUsed(ctx, db.SetImportFormatUsedParams{
+		LastAccountID: sql.NullInt64{Int64: accountID, Valid: true},
+		LastUsed:      sql.NullString{String: s.now().UTC().Format(time.DateOnly), Valid: true},
+		ID:            r.Format.ID, HouseholdID: householdID,
+	}); err != nil {
+		return db.ImportBatch{}, fmt.Errorf("remembering the format: %w", err)
+	}
+	if r.Result.Closing == nil {
+		return batch, nil
+	}
+	total, err := q.AccountTotalUntil(ctx, db.AccountTotalUntilParams{AccountID: accountID, HouseholdID: householdID, BookedOn: r.Result.To})
+	if err != nil {
+		return db.ImportBatch{}, fmt.Errorf("adding up the account: %w", err)
+	}
+	batch, err = q.SetImportBatchBalances(ctx, db.SetImportBatchBalancesParams{
+		StatementBalance: sql.NullInt64{Int64: *r.Result.Closing, Valid: true},
+		MonetaBalance:    sql.NullInt64{Int64: account.OpeningBalance + total, Valid: true},
+		ID:               batch.ID,
+	})
+	if err != nil {
+		return db.ImportBatch{}, fmt.Errorf("saving the balances: %w", err)
+	}
+	return batch, nil
+}
+
+// Batches lists the imports, the newest first.
+func (s *Imports) Batches(ctx context.Context, user db.User) ([]db.ImportBatch, error) {
+	rows, err := s.store.ListImportBatches(ctx, user.HouseholdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing imports: %w", err)
+	}
+	return rows, nil
+}
+
+// Undo deletes an import with its payments, and puts back the opening balance it set.
+func (s *Imports) Undo(ctx context.Context, user db.User, id int64) error {
+	return s.store.Tx(ctx, func(q *db.Queries) error {
+		batch, err := q.GetImportBatch(ctx, db.GetImportBatchParams{ID: id, HouseholdID: user.HouseholdID})
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("getting import: %w", err)
+		}
+		if err := q.DeleteBatchTransactions(ctx, db.DeleteBatchTransactionsParams{
+			BatchID: sql.NullInt64{Int64: id, Valid: true}, HouseholdID: user.HouseholdID,
+		}); err != nil {
+			return fmt.Errorf("deleting the payments of an import: %w", err)
+		}
+		if batch.OpeningBefore.Valid {
+			if err := q.SetAccountOpeningBalance(ctx, db.SetAccountOpeningBalanceParams{
+				OpeningBalance: batch.OpeningBefore.Int64, ID: batch.AccountID, HouseholdID: user.HouseholdID,
+			}); err != nil {
+				return fmt.Errorf("putting back the opening balance: %w", err)
+			}
+		}
+		if err := q.DeleteImportBatch(ctx, db.DeleteImportBatchParams{ID: id, HouseholdID: user.HouseholdID}); err != nil {
+			return fmt.Errorf("deleting import: %w", err)
+		}
+		return nil
+	})
+}
+
+// ForgetKey forgets an account number Moneta learned for an account.
+func (s *Imports) ForgetKey(ctx context.Context, user db.User, accountID, keyID int64) error {
+	n, err := s.store.ForgetStatementKey(ctx, db.ForgetStatementKeyParams{ID: keyID, AccountID: accountID, HouseholdID: user.HouseholdID})
+	if err != nil {
+		return fmt.Errorf("forgetting a statement key: %w", err)
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// rawLine is a line of a statement as the names of its columns and what they hold, for the
+// detail of a payment. Empty cells are left out; a column without a name is called by its number.
+func rawLine(headers, cells []string) [][2]string {
+	line := make([][2]string, 0, len(cells))
+	for i, cell := range cells {
+		if strings.TrimSpace(cell) == "" {
+			continue
+		}
+		name := ""
+		if i < len(headers) {
+			name = strings.TrimSpace(headers[i])
+		}
+		if name == "" {
+			name = strconv.Itoa(i + 1)
+		}
+		line = append(line, [2]string{name, cell})
+	}
+	return line
+}

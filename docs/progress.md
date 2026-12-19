@@ -13,6 +13,22 @@ Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 **M1 People and accounts**: the first-run wizard, Settings → Members and the page of accounts work on the server,
 with restore from a backup in the first run. Left: a look at the real app at both widths and in both themes.
 
+**M2 Import engine and profiles**: statements are read on the server (`internal/importer`, pure, golden tests over
+invented Swedbank, Revolut and debit/credit files in `testdata/statements`). The ready-made Swedbank and Revolut formats
+are data (`internal/packs/formats`); a new bank is mapped on the import page and saved as a format of its own. Imports
+find the account by its statement key, skip what is already there, set the opening balance on the first import,
+compare the balance with the bank and can be undone. Import and Settings → Statement formats work on the server. Left:
+the Swedbank Life XLS parser, which needs a real file first (§10.3), and with it reading `.xlsx`; the owner's real
+Swedbank and Revolut files; a look at both widths and themes.
+
+**M3 Transactions and categories**: the ready-made categories are data (`internal/packs/categories.json`, three
+languages, picture, colour, tax kind) and every household gets them the first time it opens categories. Settings →
+Categories and Transactions work on the server: filters in the address, search without marks over letters, pages of
+100, the month summary, choosing a category by hand (locked) with undo, notes, the raw line of the statement. Payments in
+cash are written down, changed and deleted on the server, only in cash accounts, also from Accounts; statements are
+refused in cash accounts. e2e: a month is sorted on a phone; checked in the real app at both widths and in both themes. Counting cash
+and withdrawals come with M5.
+
 **UI prototype in Storybook** (owner's decision, before M1): design the pages with fake data first,
 then build the functions behind them. Done: Storybook with everything that exists; the Aura look
 on the menu, the header and all existing pages; the screens of M1 (accounts, members, first-run wizard),
@@ -90,12 +106,14 @@ and later install v0.0.2 over it without losing anything.
 
 - [x] Screens in Storybook on invented data: Pages/Import (file or pasted text, unknown file, columns, check and
   account, result, history with undo), Pages/Statement formats, Blocks/ColumnMapper
-- [ ] Reading files on the server (CSV, XLSX, pasted text), formats as data (Swedbank, Revolut), detection
-- [ ] Swedbank Life XLS as a built-in format
-- [ ] Import: accounts by statement key, duplicates, opening balance, comparison with the bank, history, undo
-- [ ] Learn and forget the statement keys of an account (§4.3). Designed with M5: "Moneta knows it by" in
-  Blocks/AccountSheet, for keys and for names learned from transfers
-- [ ] Connect the screens, e2e
+- [x] Reading files on the server (CSV and pasted text in UTF-8, UTF-16 or Windows-1257), formats as data
+  (Swedbank, Revolut), detection, a guess of the columns for an unknown bank; golden tests over invented statements
+- [ ] Reading `.xlsx` (excelize), the fallback of the next item (§10.3)
+- [ ] Swedbank Life XLS as a built-in format: try a Go `.xls` reader on a real file first
+- [x] Import: accounts by statement key, duplicates, opening balance, comparison with the bank, history, undo
+- [x] Learn and forget the statement keys of an account (§4.3). The names learned from transfers come with M5
+- [x] Connect the screens, e2e (`web/e2e/import.spec.ts`)
+- [ ] Import the owner's real Swedbank and Revolut files (the "done when" of §11)
 
 ### M3 Transactions and categories (spec §11)
 
@@ -103,14 +121,15 @@ and later install v0.0.2 over it without losing anything.
   with its note and raw line, month summary), Pages/Categories, Blocks/CategoryPicker
 - [x] Payments in cash (spec §5.5): "Cash payment" in Pages/Transactions and in the sheet of a cash account,
   Blocks/CashPaymentSheet
-- [ ] Payments in cash in the service and API: make, change, delete with undo, only in cash accounts. The shapes are in
-  `web/src/lib/cash.ts`; `since` of a cash account comes with M1
-- [ ] Migration with the default categories (§10.4) in three languages, each with a picture and a colour
-  (proposal: `web/.storybook/fakeTransactions.ts`)
-- [ ] Queries, service and API: categories (delete with "move to"), transactions (filters, search, pages of 100),
+- [x] Payments in cash in the service and API: make, change, delete with undo, only in cash accounts, never later than
+  today or before the wallet starts. Statements cannot be imported into a cash account
+- [x] Migration 00004 with categories and the category, source, lock and note of a payment; the default categories
+  (§10.4) are data in `internal/packs/categories.json`, given to each household once
+- [x] Queries, service and API: categories (delete with "move to"), transactions (filters, search, pages of 100),
   category and note of a payment (locked), month summary, last used categories
-- [ ] Connect the screens (the filters are the search part of the address: `readFilters`), e2e on a phone. Keep the
-  old month on the page while the next one is loading, or the ring has nothing to turn from
+- [x] Connect the screens (the filters are the search part of the address: `readFilters`), e2e on a phone
+  (`web/e2e/transactions.spec.ts`). The old month stays on the page while the next one is loading
+- [x] Look at the real app at desktop and phone width, light and dark
 
 ### M4 Rules engine and the wizard (spec §11)
 
@@ -364,6 +383,20 @@ the owner's confirmation.
 | 2026-12-17 | Two accounts with the same owner, bank, type and label are refused; letter case does not count, in any alphabet (spec §4.2) | The screen already warns; the server makes sure |
 | 2026-12-17 | Restoring in the first run copies the backup into the open database and updates it to this version, without a restart. Only files with a household are taken; afterwards everybody logs in with the logins in the backup (assumed, confirm later) | One way for every place that restores; a file that is not a budget must not become an empty one |
 | 2026-12-17 | Until M4 the first-run wizard ends with the accounts, whose button says "Finish" (spec §11 M1) | The step for rules has nothing to show yet |
+| 2026-12-18 | Every household gets all ready-made formats, not only those of the banks chosen in the wizard (assumed, confirm later) | There are two; a format that is never used does no harm, and the wizard does not ask about banks |
+| 2026-12-18 | A ready-made format that the household did not change follows the newer version of Moneta by itself; a changed one is offered it ("There is a newer version") | Spec §8.1 |
+| 2026-12-18 | The id of a payment is a hash of all cells of its line, plus a counter for equal lines in one file, also for Swedbank (spec §10.1 said archive code + hash) | The archive code is one of the cells, and one rule for every format is simpler |
+| 2026-12-18 | A statement with payments in several currencies keeps those in the one most of them have; the others are left out with the reason (assumed, confirm later: spec §12 foreign currency) | Moneta counts in one currency until the question is answered |
+| 2026-12-18 | Without a balance line the opening and closing balance come from the column "balance after" (Revolut); the dates tell whether the newest line is first or last | One way for every bank |
+| 2026-12-18 | Moneta's balance in the comparison is the one on the last day of the statement, so later payments do not make a difference | A statement of October imported in December must still match |
+| 2026-12-18 | An account with payments cannot be deleted, only archived. Undoing its imports frees it again | Spec §6.1 |
+| 2026-12-18 | The file goes to the server as base64 in JSON, with how to read it in the same request; nothing is kept between reading and importing | One request each time, and the import reads exactly what was shown |
+| 2026-12-18 | The ready-made categories are data in `internal/packs`, given to a household the first time categories are asked for, and only once: those it deletes stay deleted | A migration cannot know the households of a restored backup; the rule packs (M4) find them by their key |
+| 2026-12-18 | A payment without a category counts by its sign in the month summary: money in is income, money out is spending (assumed, confirm later) | Wages that are not sorted yet are still money that came in |
+| 2026-12-18 | Money back in a spending category makes that category smaller instead of being income (assumed, confirm later) | A returned purchase did not cost anything |
+| 2026-12-18 | "Last used categories" are the four chosen by hand last | Spec §6.4; rules choose many at once and would push them out |
+| 2026-12-18 | Two categories in the same place may not share a name in the same language; letter case does not count | Two "Groceries" could not be told apart in the picker |
+| 2026-12-18 | A payment in cash may be no later than today and no earlier than the day its wallet starts; a statement cannot be imported into a cash account | Spec §5.5 |
 
 ## Open questions still waiting for the owner
 
@@ -377,12 +410,17 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the
   day. The real one uses "Started Date" (see Decisions).
-- M2/M3: the balance of an account is its opening balance until there are payments; `service.Accounts.List` adds them up
-  when the table of payments exists. `hasPayments` is false until then, so any account can be deleted.
+- M4: `TransactionsPage` offers "Make a rule", "Open the rule" and "Let the rules decide" only when it gets
+  `onMakeRule`, `onOpenRule` and `onRelease`; the same for transfers (M5), debts (M6), recurring payments (M7), tags
+  (M11) and the tax refund (M12). The Transactions route passes only what exists.
+- M4: rules may classify payments only where `locked` is 0; a category chosen by hand sets `source = manual` and
+  `locked = 1`. "Let the rules decide" clears the lock.
+- M5: counting the cash (`onCountCash`) is optional; without it neither the cash sheet nor Accounts offer "Count the
+  cash". The kinds "transfer" and "debt" of the filters find nothing until M5 and M6.
+- M5/M6: the month summary has no "Debts" part and counts transfers as money in or out until those milestones.
 - M4: the step "Starter rules" of the first-run wizard shows itself when `FirstRun` in `web/src/App.tsx` passes
   `packs` and `categories`; `setupBody` then needs the picks.
 - M5: "Moneta knows it by" (`knownAs`, forget) has no API yet; `AccountsPage` leaves the list out without `onForget`.
-- Payments in cash (§5.5): `AccountsPage` shows the buttons for cash only when it gets `cash`.
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on
   127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are
   kept forever until then.

@@ -1,0 +1,12 @@
+﻿"Klienta konts";"Ieraksta tips";"Datums";"Saņēmējs/Maksātājs";"Informācija saņēmējam";"Summa";"Valūta";"Debets/Kredīts";"Arhīva kods";"Maksājuma veids";"Refernces numurs";"Dokumenta numurs";
+"LV00TEST0000000001234";"10";"01.11.2026";"";"Sākuma atlikums";"1240,55";"EUR";"K";"";"AS";"";"";
+"LV00TEST0000000001234";"20";"02.11.2026";"Corner Shop";"PIRKUMS 1234** 02.11.2026 18.40 EUR (111111) CORNER SHOP";"18,40";"EUR";"D";"2026110200001";"CTX";"";"";
+"LV00TEST0000000001234";"20";"03.11.2026";"Northwind Ltd";"Salary, October";"1480,00";"EUR";"K";"2026110300002";"MK";"";"";
+"LV00TEST0000000001234";"20";"05.11.2026";"Bakery on the Square";"PIRKUMS 1234** 05.11.2026 4.60 EUR (222222) BAKERY";"4,60";"EUR";"D";"2026110500003";"CTX";"";"";
+"LV00TEST0000000001234";"20";"05.11.2026";"Bakery on the Square";"PIRKUMS 1234** 05.11.2026 4.60 EUR (222222) BAKERY";"4,60";"EUR";"D";"2026110500003";"CTX";"";"";
+"LV00TEST0000000001234";"20";"10.11.2026";"";"Aizdevuma pamatsumma: KR00-0001";"210,00";"EUR";"D";"2026111000123";"KOM";"KR00-0001";"";
+"LV00TEST0000000001234";"20";"10.11.2026";"";"Uzkrātie procenti: KR00-0001";"35,17";"EUR";"D";"2026111000123";"KOM";"KR00-0001";"";
+"LV00TEST0000000001234";"20";"12.11.2026";"Jānis Bērziņš";"Kabatas nauda";"20,00";"EUR";"D";"2026111200004";"MK";"";"";
+"LV00TEST0000000001234";"82";"30.11.2026";"";"Apgrozījums";"292,77";"EUR";"D";"";"K2";"";"";
+"LV00TEST0000000001234";"82";"30.11.2026";"";"Apgrozījums";"1480,00";"EUR";"K";"";"K2";"";"";
+"LV00TEST0000000001234";"86";"30.11.2026";"";"Beigu atlikums";"2427,78";"EUR";"K";"";"LS";"";"";

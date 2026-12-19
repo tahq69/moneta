@@ -1,0 +1,87 @@
+{
+  "From": "2026-11-02",
+  "To": "2026-11-12",
+  "Opening": 124055,
+  "Closing": 242778,
+  "Key": "LV00TEST0000000001234",
+  "Currency": "EUR",
+  "Lines": [
+    {
+      "Line": 3,
+      "Status": "new",
+      "Date": "2026-11-02",
+      "Who": "Corner Shop",
+      "Description": "PIRKUMS 1234** 02.11.2026 18.40 EUR (111111) CORNER SHOP",
+      "Amount": -1840,
+      "ID": "2d88bce2e7fee30c1537a36f879ee3bd"
+    },
+    {
+      "Line": 4,
+      "Status": "new",
+      "Date": "2026-11-03",
+      "Who": "Northwind Ltd",
+      "Description": "Salary, October",
+      "Amount": 148000,
+      "ID": "b78ea8a6623451259699d0b353ea22ea"
+    },
+    {
+      "Line": 5,
+      "Status": "new",
+      "Date": "2026-11-05",
+      "Who": "Bakery on the Square",
+      "Description": "PIRKUMS 1234** 05.11.2026 4.60 EUR (222222) BAKERY",
+      "Amount": -460,
+      "ID": "b3fdb5285231d553b4f9ba71b2e2f26a"
+    },
+    {
+      "Line": 6,
+      "Status": "new",
+      "Date": "2026-11-05",
+      "Who": "Bakery on the Square",
+      "Description": "PIRKUMS 1234** 05.11.2026 4.60 EUR (222222) BAKERY",
+      "Amount": -460,
+      "ID": "b3fdb5285231d553b4f9ba71b2e2f26a-1"
+    },
+    {
+      "Line": 7,
+      "Status": "new",
+      "Date": "2026-11-10",
+      "Description": "Aizdevuma pamatsumma: KR00-0001",
+      "Reference": "KR00-0001",
+      "Amount": -21000,
+      "ID": "b0d489c4e33643154b35cd66bb41a897"
+    },
+    {
+      "Line": 8,
+      "Status": "new",
+      "Date": "2026-11-10",
+      "Description": "Uzkrātie procenti: KR00-0001",
+      "Reference": "KR00-0001",
+      "Amount": -3517,
+      "ID": "1437578a246a53044bb31a92e78c1e4a"
+    },
+    {
+      "Line": 9,
+      "Status": "new",
+      "Date": "2026-11-12",
+      "Who": "Jānis Bērziņš",
+      "Description": "Kabatas nauda",
+      "Amount": -2000,
+      "ID": "8fe62fbe1bdba045f73847524f35c0a1"
+    },
+    {
+      "Line": 10,
+      "Status": "skipped",
+      "Description": "Apgrozījums",
+      "Problem": "import.says",
+      "Value": "82"
+    },
+    {
+      "Line": 11,
+      "Status": "skipped",
+      "Description": "Apgrozījums",
+      "Problem": "import.says",
+      "Value": "82"
+    }
+  ]
+}

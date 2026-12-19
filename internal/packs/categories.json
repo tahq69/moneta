@@ -1,0 +1,58 @@
+{
+  "spending": [
+    { "key": "groceries", "names": { "en": "Groceries", "lv": "Pārtika", "ru": "Продукты" }, "icon": "basket", "color": 3 },
+    {
+      "key": "housing", "names": { "en": "Housing", "lv": "Mājoklis", "ru": "Жильё" }, "icon": "house", "color": 1,
+      "inside": [
+        { "key": "utilities", "names": { "en": "Utilities", "lv": "Komunālie maksājumi", "ru": "Коммунальные услуги" }, "icon": "energy" },
+        { "key": "rent", "names": { "en": "Rent / mortgage", "lv": "Īre / hipotēka", "ru": "Аренда / ипотека" }, "icon": "key" },
+        { "key": "repairs", "names": { "en": "Repairs", "lv": "Remonts", "ru": "Ремонт" }, "icon": "hammer" }
+      ]
+    },
+    {
+      "key": "transport", "names": { "en": "Transport", "lv": "Transports", "ru": "Транспорт" }, "icon": "car", "color": 5,
+      "inside": [
+        { "key": "fuel", "names": { "en": "Fuel", "lv": "Degviela", "ru": "Топливо" }, "icon": "fuel" },
+        { "key": "parking", "names": { "en": "Parking", "lv": "Autostāvvietas", "ru": "Парковка" }, "icon": "parking" },
+        { "key": "car-maintenance", "names": { "en": "Car maintenance", "lv": "Auto apkope", "ru": "Обслуживание авто" }, "icon": "wrench" },
+        { "key": "public-transport", "names": { "en": "Public transport", "lv": "Sabiedriskais transports", "ru": "Общественный транспорт" }, "icon": "bus" }
+      ]
+    },
+    {
+      "key": "phone-and-subscriptions", "names": { "en": "Phone and subscriptions", "lv": "Sakari un abonementi", "ru": "Связь и подписки" }, "icon": "phone", "color": 2,
+      "inside": [
+        { "key": "phone", "names": { "en": "Phone", "lv": "Telefons", "ru": "Телефон" }, "icon": "phone" },
+        { "key": "internet", "names": { "en": "Internet", "lv": "Internets", "ru": "Интернет" }, "icon": "wifi" },
+        { "key": "subscriptions", "names": { "en": "Subscriptions", "lv": "Abonementi", "ru": "Подписки" }, "icon": "tv" }
+      ]
+    },
+    {
+      "key": "health", "names": { "en": "Health", "lv": "Veselība", "ru": "Здоровье" }, "icon": "heart", "color": 7,
+      "inside": [
+        { "key": "pharmacy", "names": { "en": "Pharmacy", "lv": "Aptieka", "ru": "Аптека" }, "icon": "pill" },
+        { "key": "doctors", "names": { "en": "Doctors", "lv": "Ārsti", "ru": "Врачи" }, "icon": "stethoscope", "tax": "health" }
+      ]
+    },
+    { "key": "insurance", "names": { "en": "Insurance", "lv": "Apdrošināšana", "ru": "Страхование" }, "icon": "shield", "color": 4 },
+    { "key": "children", "names": { "en": "Children", "lv": "Bērni", "ru": "Дети" }, "icon": "child", "color": 6, "tax": "ask" },
+    { "key": "cafes", "names": { "en": "Cafes and restaurants", "lv": "Kafejnīcas un restorāni", "ru": "Кафе и рестораны" }, "icon": "food", "color": 8 },
+    { "key": "entertainment", "names": { "en": "Entertainment", "lv": "Izklaide", "ru": "Развлечения" }, "icon": "film", "color": 4 },
+    { "key": "clothing", "names": { "en": "Clothing", "lv": "Apģērbs", "ru": "Одежда" }, "icon": "shirt", "color": 5 },
+    { "key": "beauty", "names": { "en": "Beauty and care", "lv": "Skaistumkopšana", "ru": "Красота и уход" }, "icon": "scissors", "color": 6 },
+    { "key": "home", "names": { "en": "Home and household", "lv": "Mājsaimniecība", "ru": "Дом и быт" }, "icon": "sofa", "color": 2 },
+    { "key": "gifts", "names": { "en": "Gifts", "lv": "Dāvanas", "ru": "Подарки" }, "icon": "gift", "color": 8 },
+    { "key": "cash-withdrawals", "names": { "en": "Cash withdrawals", "lv": "Skaidras naudas izņemšana", "ru": "Снятие наличных" }, "icon": "cash", "color": 7 },
+    { "key": "cash-not-recorded", "names": { "en": "Cash, not recorded", "lv": "Skaidra nauda, nav pierakstīta", "ru": "Наличные, не записано" }, "icon": "coins", "color": 7 },
+    { "key": "bank-fees", "names": { "en": "Bank fees", "lv": "Bankas komisijas", "ru": "Банковские комиссии" }, "icon": "bank", "color": 1 },
+    { "key": "debt-interest", "names": { "en": "Debt interest", "lv": "Parādu procenti", "ru": "Проценты по долгам" }, "icon": "percent", "color": 3 },
+    { "key": "taxes", "names": { "en": "Taxes and fees", "lv": "Nodokļi un nodevas", "ru": "Налоги и пошлины" }, "icon": "receipt", "color": 6 },
+    { "key": "other", "names": { "en": "Other", "lv": "Cits", "ru": "Прочее" }, "icon": "shapes", "color": 4 }
+  ],
+  "income": [
+    { "key": "salary", "names": { "en": "Salary", "lv": "Alga", "ru": "Зарплата" }, "icon": "work", "color": 3 },
+    { "key": "benefits", "names": { "en": "Benefits", "lv": "Pabalsti", "ru": "Пособия" }, "icon": "hands", "color": 5 },
+    { "key": "refunds", "names": { "en": "Refunds", "lv": "Atmaksas", "ru": "Возвраты" }, "icon": "return", "color": 1 },
+    { "key": "savings-interest", "names": { "en": "Savings interest", "lv": "Noguldījumu procenti", "ru": "Проценты по вкладам" }, "icon": "piggy", "color": 4 },
+    { "key": "other-income", "names": { "en": "Other income", "lv": "Citi ienākumi", "ru": "Прочие доходы" }, "icon": "coins", "color": 7 }
+  ]
+}

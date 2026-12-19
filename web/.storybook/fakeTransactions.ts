@@ -37,6 +37,7 @@ const SPENDING: Seed[] = [
   ['Cafes and restaurants', 'Kafejnīcas un restorāni', 'Кафе и рестораны', 'food', 8],
   ['Entertainment', 'Izklaide', 'Развлечения', 'film', 4],
   ['Clothing', 'Apģērbs', 'Одежда', 'shirt', 5],
+  ['Beauty and care', 'Skaistumkopšana', 'Красота и уход', 'scissors', 6],
   ['Home and household', 'Mājsaimniecība', 'Дом и быт', 'sofa', 2],
   ['Gifts', 'Dāvanas', 'Подарки', 'gift', 8],
   ['Cash withdrawals', 'Skaidras naudas izņemšana', 'Снятие наличных', 'cash', 7],

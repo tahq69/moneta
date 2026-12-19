@@ -41,7 +41,8 @@ export function useCash(tools: CashTools, accounts: Account[], people: Person[])
     /** Writes down a payment. */
     pay: (wallet?: number) => show({ sheet: walletsOf(accounts, people).length ? 'payment' : 'account', wallet }),
     change: (transaction: Transaction) => show({ sheet: 'payment', payment: transaction }),
-    count: (wallet?: number) => show({ sheet: 'count', wallet }),
+    /** Undefined while counting is not there yet. */
+    count: onCountCash && ((wallet?: number) => show({ sheet: 'count', wallet })),
     remove: async (transaction: Transaction) => {
       try {
         const { undo } = await onDeleteCash(transaction)
@@ -81,8 +82,9 @@ export function useCash(tools: CashTools, accounts: Account[], people: Person[])
             const name = fields.who || t(fields.amount > 0 ? 'cash.received' : 'cash.nameless')
             tell(t('cash.saved', { name, amount: money(Math.abs(fields.amount)) }), undo)
           }}
-          onCount={(wallet) => show({ sheet: 'count', wallet })}
+          onCount={onCountCash && ((wallet) => show({ sheet: 'count', wallet }))}
         />
+        {onCountCash && (
         <CashCountSheet
           key={countKey}
           {...count}
@@ -97,6 +99,7 @@ export function useCash(tools: CashTools, accounts: Account[], people: Person[])
             tell(t('cash.counted', { name: accountName(wallet, people, t), amount: money(counted.amount) }), undo)
           }}
         />
+        )}
       </>
     ),
   }

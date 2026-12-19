@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "Revolut",
+  "bank": "Revolut",
+  "headers": ["Type", "Product", "Started Date", "Completed Date", "Description", "Amount", "Fee", "Currency", "State", "Balance"],
+  "settings": {
+    "separator": ",",
+    "firstLine": 2,
+    "decimal": ".",
+    "dates": "YYYY-MM-DD",
+    "columns": ["ignore", "ignore", "date", "ignore", "who", "amount", "fee", "currency", "ignore", "balance"],
+    "outValue": "",
+    "payments": { "column": 8, "value": "COMPLETED" }
+  }
+}

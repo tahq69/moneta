@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useCategoryActions, useCategoryList } from '@/api/categories'
 import { CategorySheet } from '@/components/CategorySheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -32,7 +33,21 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Categories). M3 connects it to the API and to its place in router.tsx.
+/** The categories of the household on the server. */
+export function Categories() {
+  const list = useCategoryList()
+  const { save, remove } = useCategoryActions()
+  return (
+    <CategoriesPage
+      categories={list.data?.categories}
+      error={list.error?.message}
+      onRetry={() => void list.refetch()}
+      onSave={save}
+      onDelete={remove}
+    />
+  )
+}
+
 export function CategoriesPage({ categories, error, onRetry, ...actions }: Props) {
   const { t } = useTranslation()
   return (
@@ -40,7 +55,7 @@ export function CategoriesPage({ categories, error, onRetry, ...actions }: Props
       {error ? (
         <LoadFailed message={error} onRetry={onRetry} />
       ) : categories ? (
-        <Categories categories={categories} {...actions} />
+        <CategoryList categories={categories} {...actions} />
       ) : (
         <div role="status" aria-label={t('app.loading')} className="flex max-w-xl flex-col gap-4">
           {['w-40', 'w-32', 'w-48', 'w-36', 'w-44'].map((width) => (
@@ -55,7 +70,7 @@ export function CategoriesPage({ categories, error, onRetry, ...actions }: Props
   )
 }
 
-function Categories({ categories, onSave, onDelete }: Actions & { categories: Category[] }) {
+function CategoryList({ categories, onSave, onDelete }: Actions & { categories: Category[] }) {
   const { t, i18n } = useTranslation()
   const [kind, setKind] = useState<CategoryKind>('spending')
   const views = useCategories(categories)

@@ -22,18 +22,96 @@ type Account struct {
 	CreatedAt      string
 }
 
+type AccountStatementKey struct {
+	ID          int64
+	HouseholdID int64
+	AccountID   int64
+	Key         string
+	Shown       string
+}
+
+type Category struct {
+	ID          int64
+	HouseholdID int64
+	ParentID    sql.NullInt64
+	Kind        string
+	NameEn      string
+	NameLv      string
+	NameRu      string
+	Icon        string
+	Color       int64
+	Tax         sql.NullString
+	SeedKey     sql.NullString
+	CreatedAt   string
+}
+
 type Household struct {
-	ID        int64
-	Name      string
-	Currency  string
-	Language  string
-	CreatedAt string
+	ID               int64
+	Name             string
+	Currency         string
+	Language         string
+	CreatedAt        string
+	CategoriesSeeded bool
+}
+
+type ImportBatch struct {
+	ID               int64
+	HouseholdID      int64
+	AccountID        int64
+	FileName         string
+	FormatName       string
+	DateFrom         string
+	DateTo           string
+	Added            int64
+	Known            int64
+	Skipped          int64
+	StatementBalance sql.NullInt64
+	MonetaBalance    sql.NullInt64
+	OpeningBefore    sql.NullInt64
+	CreatedAt        string
+}
+
+type ImportFormat struct {
+	ID            int64
+	HouseholdID   int64
+	Name          string
+	Bank          string
+	SeedKey       sql.NullString
+	SeedVersion   int64
+	Changed       bool
+	Headers       string
+	Settings      string
+	LastAccountID sql.NullInt64
+	LastUsed      sql.NullString
 }
 
 type Session struct {
 	TokenHash []byte
 	Data      []byte
 	ExpiresAt int64
+}
+
+type Transaction struct {
+	ID           int64
+	HouseholdID  int64
+	AccountID    int64
+	BatchID      sql.NullInt64
+	BookedOn     string
+	OccurredAt   sql.NullString
+	Amount       int64
+	Fee          int64
+	Currency     string
+	Counterparty string
+	Description  string
+	Reference    string
+	ExternalID   sql.NullString
+	Raw          sql.NullString
+	CreatedAt    string
+	CategoryID   sql.NullInt64
+	Source       sql.NullString
+	Locked       bool
+	ClassifiedAt sql.NullString
+	Note         string
 }
 
 type User struct {

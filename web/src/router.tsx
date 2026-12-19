@@ -5,7 +5,11 @@ import { AppLayout } from '@/components/AppLayout'
 import { SECTIONS } from '@/lib/nav'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { Accounts } from '@/pages/AccountsPage'
+import { Import } from '@/pages/ImportPage'
+import { Transactions } from '@/pages/TransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { Categories } from '@/pages/settings/CategoriesPage'
+import { ImportFormats } from '@/pages/settings/ImportFormatsPage'
 import { Members } from '@/pages/settings/MembersPage'
 import { ProfilePage } from '@/pages/settings/ProfilePage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
@@ -47,13 +51,18 @@ const settingsSection = <Path extends string>(path: Path, name: string) =>
 
 const routeTree = root.addChildren([
   section('/', 'dashboard'),
-  section('/transactions', 'transactions'),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/transactions',
+    component: Transactions,
+    staticData: { title: 'nav.transactions' },
+  }),
   section('/debts', 'debts'),
   section('/savings', 'savings'),
   section('/recurring', 'recurring'),
   section('/reports', 'reports'),
   createRoute({ getParentRoute: () => root, path: '/accounts', component: Accounts, staticData: { title: 'nav.accounts' } }),
-  section('/import', 'import'),
+  createRoute({ getParentRoute: () => root, path: '/import', component: Import, staticData: { title: 'nav.import' } }),
   settings.addChildren([
     createRoute({
       getParentRoute: () => settings,
@@ -63,10 +72,10 @@ const routeTree = root.addChildren([
       },
     }),
     createRoute({ getParentRoute: () => settings, path: '/general', component: () => <AboutMoneta /> }), // GeneralPage with M9
-    settingsSection('/categories', 'categories'),
+    createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
     settingsSection('/rules', 'rules'),
     settingsSection('/tags', 'tags'),
-    settingsSection('/import-profiles', 'importProfiles'),
+    createRoute({ getParentRoute: () => settings, path: '/import-profiles', component: ImportFormats }),
     createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
     createRoute({ getParentRoute: () => settings, path: '/profile', component: ProfilePage }),
     settingsSection('/backups', 'backups'),

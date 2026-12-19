@@ -171,7 +171,7 @@ function AccountForm(props: Props) {
         </Mark>
         <span className="min-w-0 wrap-break-word">{name}</span>
       </p>
-      {account?.type === 'cash' && !account.archived && onPay && onCount && (
+      {account?.type === 'cash' && !account.archived && onPay && (
         <div>
           <p className="text-muted-foreground">{t('cash.expected')}</p>
           <p className="text-4xl font-light tracking-tight tabular-nums">{formatMoney(account.balance, i18n.language)}</p>
@@ -185,10 +185,12 @@ function AccountForm(props: Props) {
               <PlusIcon aria-hidden />
               {t('cash.one')}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => onCount(account)}>
-              <ScaleIcon aria-hidden />
-              {t('cash.count')}
-            </Button>
+            {onCount && (
+              <Button type="button" variant="secondary" onClick={() => onCount(account)}>
+                <ScaleIcon aria-hidden />
+                {t('cash.count')}
+              </Button>
+            )}
           </div>
         </div>
       )}

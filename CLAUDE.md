@@ -50,8 +50,9 @@ cmd/moneta/          main.go: flags (--dev, --addr, --data-dir), `moneta openapi
 internal/api/        Huma handlers, thin: validate → call service → respond. Register in api.Register
 internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA;
                      host and cross-site guards. The API tests live here (helpers_test.go)
-internal/service/    business logic: auth.go (first run, logins), people.go, accounts.go (rules, matching, payoff,
-                     forecast … to come)
+internal/service/    business logic: auth.go (first run, logins), people.go, accounts.go, imports.go, categories.go,
+                     transactions.go (month summary, cash) (rules,
+                     matching, payoff, forecast … to come)
 internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded
@@ -64,11 +65,11 @@ internal/desktop/    Windows only: single instance, tray, message box, opening t
 internal/logging/    slog to file or console
 internal/whatsnew/   release notes as data: notes/<version>.json in three languages
 internal/update/     update check (GitHub Releases), checked download of the installer
-internal/importer/   statement and schedule parsers, pure functions, no database      [to come]
-internal/packs/      rule packs and import profiles as JSON data, embedded             [to come]
+internal/importer/   statement parser, pure functions, no database; golden files in testdata/
+internal/packs/      ready-made statement formats and categories as JSON data, embedded (rule packs to come)
 web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
 web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the stories
-testdata/            fake statements and fake old-version databases                    [to come]
+testdata/            invented statements (fake old-version databases to come)
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
 docs/                spec.md, progress.md, open-banking.md (research behind M13)
@@ -120,7 +121,8 @@ needs them; don't make empty ones.
 - Tables are `STRICT`; times are UTC text `2026-03-05T10:00:00Z`; booleans are 0/1 with a CHECK and
   a sqlc override to `bool`.
 - Importers and domain calculations (rules engine, payoff, recurring detection, forecast) are
-  pure functions with table-driven tests. Importers get golden-file tests over fake statements.
+  pure functions with table-driven tests. Importers get golden-file tests over fake statements
+  (`testdata/statements`); `go test ./internal/importer -update` rewrites the golden files: read the diff.
 - API tests: `httptest` + a temporary SQLite file per test with the real migrations.
 - Requests in tests use `httptest.NewRequestWithContext(t.Context(), …)` (noctx linter).
 - Formatting: gofumpt + goimports via `task fmt`; the linter config is `.golangci.yml`.

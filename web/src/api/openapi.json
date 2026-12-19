@@ -34,10 +34,21 @@
             "format": "int64",
             "type": "integer"
           },
+          "knownAs": {
+            "description": "What Moneta learned to recognise it by",
+            "items": {
+              "$ref": "#/components/schemas/KnownName"
+            },
+            "type": "array"
+          },
           "label": {
             "description": "Tells two accounts with the same owner, bank and type apart",
             "maxLength": 30,
             "type": "string"
+          },
+          "noStatements": {
+            "description": "No statement was ever imported into it",
+            "type": "boolean"
           },
           "openingBalance": {
             "description": "Cents; negative when money is owed",
@@ -195,6 +206,327 @@
         ],
         "type": "object"
       },
+      "Batch": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Batch.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/BatchBalance"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "format": {
+            "description": "The name of the format then",
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "known": {
+            "description": "Lines that were in Moneta already",
+            "format": "int64",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Lines that were left out or could not be read",
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "format",
+          "account",
+          "from",
+          "to",
+          "added",
+          "known",
+          "skipped",
+          "at"
+        ],
+        "type": "object"
+      },
+      "BatchBalance": {
+        "additionalProperties": false,
+        "properties": {
+          "moneta": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "statement": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statement",
+          "moneta"
+        ],
+        "type": "object"
+      },
+      "CashFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/CashFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "description": "A cash account",
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "Cents; negative is money out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "category": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "description": "Today or before, never before the account starts",
+            "format": "date",
+            "type": "string"
+          },
+          "who": {
+            "description": "Where it was paid, or from whom it came",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "date",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "CashOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/CashOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "CategoriesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/CategoriesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "type": "array"
+          },
+          "recent": {
+            "description": "The categories chosen by hand last, the newest first",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories",
+          "recent"
+        ],
+        "type": "object"
+      },
+      "Category": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Category.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "color": {
+            "description": "One of the eight series colours; one inside another takes its parent's",
+            "format": "int64",
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "icon": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "Chosen when it is made; it cannot change",
+            "enum": [
+              "spending",
+              "income"
+            ],
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/Names"
+          },
+          "parent": {
+            "description": "The category it is inside; missing at the top",
+            "format": "int64",
+            "type": "integer"
+          },
+          "payments": {
+            "description": "How many payments have it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax": {
+            "description": "Spending only: what its payments are for the tax refund",
+            "enum": [
+              "health",
+              "learning",
+              "donation",
+              "pension",
+              "life",
+              "ask"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "payments",
+          "names",
+          "kind",
+          "icon",
+          "color"
+        ],
+        "type": "object"
+      },
+      "CategoryFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/CategoryFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "color": {
+            "description": "One of the eight series colours; one inside another takes its parent's",
+            "format": "int64",
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "icon": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Chosen when it is made; it cannot change",
+            "enum": [
+              "spending",
+              "income"
+            ],
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/Names"
+          },
+          "parent": {
+            "description": "The category it is inside; missing at the top",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tax": {
+            "description": "Spending only: what its payments are for the tax refund",
+            "enum": [
+              "health",
+              "learning",
+              "donation",
+              "pension",
+              "life",
+              "ask"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "names",
+          "kind",
+          "icon",
+          "color"
+        ],
+        "type": "object"
+      },
       "ChangePasswordInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -303,6 +635,124 @@
         },
         "type": "object"
       },
+      "Format": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Format.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "changed": {
+            "description": "A ready one whose columns were changed here",
+            "type": "boolean"
+          },
+          "headers": {
+            "description": "The names of the columns in its files",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "own",
+              "ready"
+            ],
+            "type": "string"
+          },
+          "lastUsed": {
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "newer": {
+            "description": "Moneta has a newer version of a ready one that was changed here",
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "headers",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "FormatFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/FormatFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "headers": {
+            "description": "The line above the first payment",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          }
+        },
+        "required": [
+          "name",
+          "headers",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "FormatName": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/FormatName.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "HealthOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -336,6 +786,86 @@
         ],
         "type": "object"
       },
+      "ImportInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ImportInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "content": {
+            "contentEncoding": "base64",
+            "description": "The bytes of the file, base64",
+            "type": "string"
+          },
+          "fileName": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "format": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "format",
+          "account",
+          "fileName",
+          "content"
+        ],
+        "type": "object"
+      },
+      "KnownName": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "enum": [
+              "statement",
+              "transfer"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "from"
+        ],
+        "type": "object"
+      },
+      "LineRule": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "value"
+        ],
+        "type": "object"
+      },
       "LoginInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -360,6 +890,83 @@
         "required": [
           "username",
           "password"
+        ],
+        "type": "object"
+      },
+      "MonthSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "income": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "parts": {
+            "description": "By category, the largest first",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "type": "array"
+          },
+          "spent": {
+            "description": "Positive",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unsorted": {
+            "description": "How many payments have no category yet, in or out",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "income",
+          "spent",
+          "unsorted",
+          "parts"
+        ],
+        "type": "object"
+      },
+      "Names": {
+        "additionalProperties": false,
+        "properties": {
+          "en": {
+            "maxLength": 40,
+            "type": "string"
+          },
+          "lv": {
+            "maxLength": 40,
+            "type": "string"
+          },
+          "ru": {
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Part": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Cents, positive",
+            "format": "int64",
+            "type": "integer"
+          },
+          "category": {
+            "description": "Missing: payments without a category",
+            "format": "int64",
+            "type": "integer"
+          },
+          "inside": {
+            "description": "The categories inside it",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount"
         ],
         "type": "object"
       },
@@ -439,6 +1046,145 @@
         ],
         "type": "object"
       },
+      "RawCell": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "ReadInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ReadInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "description": "Compare the payments with this account",
+            "format": "int64",
+            "type": "integer"
+          },
+          "content": {
+            "contentEncoding": "base64",
+            "description": "The bytes of the file, base64",
+            "type": "string"
+          },
+          "fileName": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "format": {
+            "description": "Read with this format; without it and settings, with the one that fits",
+            "format": "int64",
+            "type": "integer"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings",
+            "description": "Read with settings that are not saved yet"
+          }
+        },
+        "required": [
+          "fileName",
+          "content"
+        ],
+        "type": "object"
+      },
+      "Reading": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Reading.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "$ref": "#/components/schemas/SuggestedAccount"
+          },
+          "cells": {
+            "description": "The first lines of the file, split into cells",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "closing": {
+            "description": "Cents: the balance after the last payment, if the statement says",
+            "format": "int64",
+            "type": "integer"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "first": {
+            "description": "The account has no payments yet: it takes the opening balance of the statement",
+            "type": "boolean"
+          },
+          "fits": {
+            "description": "Every format that fits the file",
+            "items": {
+              "$ref": "#/components/schemas/Format"
+            },
+            "type": "array"
+          },
+          "format": {
+            "$ref": "#/components/schemas/Format",
+            "description": "The format that was used; without it the settings are a guess"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StatementLine"
+            },
+            "type": "array"
+          },
+          "opening": {
+            "description": "Cents: the balance before the first payment, if the statement says",
+            "format": "int64",
+            "type": "integer"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "fits",
+          "settings",
+          "cells",
+          "lines",
+          "first"
+        ],
+        "type": "object"
+      },
       "SessionOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -476,6 +1222,85 @@
         "required": [
           "setupRequired",
           "version"
+        ],
+        "type": "object"
+      },
+      "Settings": {
+        "additionalProperties": false,
+        "properties": {
+          "closing": {
+            "$ref": "#/components/schemas/LineRule"
+          },
+          "columns": {
+            "items": {
+              "enum": [
+                "ignore",
+                "date",
+                "who",
+                "description",
+                "amount",
+                "out",
+                "in",
+                "direction",
+                "fee",
+                "balance",
+                "currency",
+                "reference",
+                "time",
+                "paymentId",
+                "accountKey"
+              ],
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "dates": {
+            "enum": [
+              "DD.MM.YYYY",
+              "YYYY-MM-DD",
+              "DD/MM/YYYY",
+              "MM/DD/YYYY"
+            ],
+            "type": "string"
+          },
+          "decimal": {
+            "enum": [
+              ",",
+              "."
+            ],
+            "type": "string"
+          },
+          "firstLine": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/LineRule"
+          },
+          "outValue": {
+            "type": "string"
+          },
+          "payments": {
+            "$ref": "#/components/schemas/LineRule"
+          },
+          "separator": {
+            "enum": [
+              ";",
+              ",",
+              "\t"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "separator",
+          "firstLine",
+          "decimal",
+          "dates",
+          "columns",
+          "outValue"
         ],
         "type": "object"
       },
@@ -526,6 +1351,243 @@
           "householdName",
           "people",
           "accounts"
+        ],
+        "type": "object"
+      },
+      "StatementLine": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Cents; negative = money out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "column": {
+            "description": "The column to blame, from 0",
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "fee": {
+            "description": "Cents the bank took on top",
+            "format": "int64",
+            "type": "integer"
+          },
+          "line": {
+            "description": "The line in the file, from 1",
+            "format": "int64",
+            "type": "integer"
+          },
+          "problem": {
+            "description": "Why it is left out or cannot be read",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "known",
+              "skipped",
+              "problem"
+            ],
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SuggestedAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "why": {
+            "description": "key: the account number in the file; last: the last file in this format",
+            "enum": [
+              "key",
+              "last"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "why"
+        ],
+        "type": "object"
+      },
+      "Transaction": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "Cents; negative is money out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "by": {
+            "description": "Who chose the category",
+            "enum": [
+              "manual",
+              "rule",
+              "auto_match",
+              "import"
+            ],
+            "type": "string"
+          },
+          "category": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "description": "The day the bank booked it",
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "fee": {
+            "description": "Cents the bank took on top",
+            "format": "int64",
+            "type": "integer"
+          },
+          "file": {
+            "description": "The statement it came with",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "own": {
+            "description": "People wrote it down themselves: it was paid in cash",
+            "type": "boolean"
+          },
+          "raw": {
+            "description": "The line of the statement",
+            "items": {
+              "$ref": "#/components/schemas/RawCell"
+            },
+            "type": "array"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "time": {
+            "description": "When it was paid, in the bank's local time, if the statement says",
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "account",
+          "date",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "TransactionFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TransactionFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "category": {
+            "description": "Missing: no category. A new one is chosen by hand, so rules leave it alone",
+            "format": "int64",
+            "type": "integer"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "type": "object"
+      },
+      "TransactionsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TransactionsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "count": {
+            "description": "How many fit the filters, also those not on this page",
+            "format": "int64",
+            "type": "integer"
+          },
+          "month": {
+            "description": "The month that is shown, or all",
+            "type": "string"
+          },
+          "months": {
+            "description": "Every month that has payments, the oldest first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sum": {
+            "description": "Cents: of all that fit the filters",
+            "format": "int64",
+            "type": "integer"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/MonthSummary",
+            "description": "Of the month; the other filters do not change it"
+          },
+          "transactions": {
+            "description": "The newest first, 100 at a time",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions",
+          "count",
+          "sum",
+          "month",
+          "months",
+          "summary"
         ],
         "type": "object"
       },
@@ -861,6 +1923,594 @@
         ]
       }
     },
+    "/api/accounts/{id}/known/{known}": {
+      "delete": {
+        "operationId": "forget-account-name",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "known",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Forget an account number Moneta learned from a statement",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/cash": {
+      "post": {
+        "operationId": "create-cash-payment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashOutputBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write down a payment in cash",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/cash/{id}": {
+      "delete": {
+        "operationId": "delete-cash-payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a payment in cash",
+        "tags": [
+          "transactions"
+        ]
+      },
+      "put": {
+        "operationId": "update-cash-payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a payment in cash",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/categories": {
+      "get": {
+        "operationId": "list-categories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoriesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The categories of the household, with the ready-made ones the first time",
+        "tags": [
+          "categories"
+        ]
+      },
+      "post": {
+        "operationId": "create-category",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a category",
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/api/categories/{id}": {
+      "delete": {
+        "operationId": "delete-category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Where its payments go; needed when it has any",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "description": "Where its payments go; needed when it has any",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a category; its payments go to another one",
+        "tags": [
+          "categories"
+        ]
+      },
+      "put": {
+        "operationId": "update-category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a category; the ones inside take its colour",
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/api/formats": {
+      "get": {
+        "operationId": "list-formats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Format"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The statement formats of the household",
+        "tags": [
+          "imports"
+        ]
+      },
+      "post": {
+        "operationId": "create-format",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormatFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Format"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save the columns of a new statement format",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/formats/{id}": {
+      "delete": {
+        "operationId": "delete-format",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a statement format made by the household",
+        "tags": [
+          "imports"
+        ]
+      },
+      "put": {
+        "operationId": "update-format",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormatFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Format"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the columns of a statement format",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/formats/{id}/name": {
+      "put": {
+        "operationId": "rename-format",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormatName"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Format"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename a statement format",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/formats/{id}/reset": {
+      "post": {
+        "operationId": "reset-format",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Format"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put a ready-made format back as it comes with Moneta",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "get-health",
@@ -889,6 +2539,155 @@
         "summary": "Health and version",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/imports": {
+      "get": {
+        "operationId": "list-imports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Batch"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Every import, the newest first",
+        "tags": [
+          "imports"
+        ]
+      },
+      "post": {
+        "operationId": "import-statement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add the new payments of a statement to an account",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/imports/read": {
+      "post": {
+        "operationId": "read-statement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reading"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What a statement means; nothing is saved",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/imports/{id}": {
+      "delete": {
+        "operationId": "undo-import",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Undo an import: its payments are deleted",
+        "tags": [
+          "imports"
         ]
       }
     },
@@ -1277,6 +3076,148 @@
         "summary": "First run: restore a backup file instead; everybody logs in afterwards",
         "tags": [
           "session"
+        ]
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "operationId": "list-transactions",
+        "parameters": [
+          {
+            "description": "Missing: the newest month that has payments",
+            "explode": false,
+            "in": "query",
+            "name": "month",
+            "schema": {
+              "description": "Missing: the newest month that has payments",
+              "pattern": "^(all|[0-9]{4}-(0[1-9]|1[0-2]))$",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "account",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A category with the ones inside it, or none",
+            "explode": false,
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "description": "A category with the ones inside it, or none",
+              "pattern": "^(none|[1-9][0-9]*)$",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "out",
+                "in",
+                "transfer",
+                "debt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Payments that fit the filters, and the summary of their month",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/transactions/{id}": {
+      "put": {
+        "operationId": "update-transaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the category and the note of a payment",
+        "tags": [
+          "transactions"
         ]
       }
     },

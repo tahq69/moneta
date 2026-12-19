@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { Account, AccountFields, Person, PersonFields } from '@/lib/accounts'
+import type { Account, AccountFields, KnownName, Person, PersonFields } from '@/lib/accounts'
 
 import { api, SESSION_KEY, unwrap } from './client'
 import type { components } from './schema'
@@ -55,14 +55,18 @@ export function usePeopleActions() {
 export function useAccountActions() {
   const change = useChange()
   return {
-    save: (fields: AccountFields, account?: Account) =>
-      change(
-        account
-          ? unwrap(api.PUT('/api/accounts/{id}', { params: { path: { id: account.id } }, body: toApi(fields) }))
-          : unwrap(api.POST('/api/accounts', { body: toApi(fields) })),
+    save: async (fields: AccountFields, account?: Account) =>
+      fromApi(
+        await change(
+          account
+            ? unwrap(api.PUT('/api/accounts/{id}', { params: { path: { id: account.id } }, body: toApi(fields) }))
+            : unwrap(api.POST('/api/accounts', { body: toApi(fields) })),
+        ),
       ),
     archive: ({ id }: Account, archived: boolean) =>
       change(unwrap(api.PUT('/api/accounts/{id}/archived', { params: { path: { id } }, body: { archived } }))),
     remove: ({ id }: Account) => change(unwrap(api.DELETE('/api/accounts/{id}', { params: { path: { id } } }))),
+    forget: ({ id }: Account, { id: known }: KnownName) =>
+      change(unwrap(api.DELETE('/api/accounts/{id}/known/{known}', { params: { path: { id, known } } }))),
   }
 }

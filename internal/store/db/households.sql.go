@@ -21,7 +21,7 @@ func (q *Queries) CountHouseholds(ctx context.Context) (int64, error) {
 }
 
 const createHousehold = `-- name: CreateHousehold :one
-INSERT INTO households (name, language) VALUES (?, ?) RETURNING id, name, currency, language, created_at
+INSERT INTO households (name, language) VALUES (?, ?) RETURNING id, name, currency, language, created_at, categories_seeded
 `
 
 type CreateHouseholdParams struct {
@@ -38,12 +38,13 @@ func (q *Queries) CreateHousehold(ctx context.Context, arg CreateHouseholdParams
 		&i.Currency,
 		&i.Language,
 		&i.CreatedAt,
+		&i.CategoriesSeeded,
 	)
 	return i, err
 }
 
 const getHousehold = `-- name: GetHousehold :one
-SELECT id, name, currency, language, created_at FROM households WHERE id = ?
+SELECT id, name, currency, language, created_at, categories_seeded FROM households WHERE id = ?
 `
 
 func (q *Queries) GetHousehold(ctx context.Context, id int64) (Household, error) {
@@ -55,6 +56,7 @@ func (q *Queries) GetHousehold(ctx context.Context, id int64) (Household, error)
 		&i.Currency,
 		&i.Language,
 		&i.CreatedAt,
+		&i.CategoriesSeeded,
 	)
 	return i, err
 }

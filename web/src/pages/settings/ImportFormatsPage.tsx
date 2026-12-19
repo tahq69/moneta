@@ -1,8 +1,10 @@
 import { FileCog2Icon, FileDownIcon, FileTextIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
+import { useFormats, useImportActions } from '@/api/imports'
 import { FormatSheet } from '@/components/FormatSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -24,7 +26,24 @@ type Props = {
   onOpenImport: () => void
 }
 
-// Designed in Storybook (Pages/Statement formats). M2 connects it to the API and to its place in router.tsx.
+/** The statement formats of the household on the server. */
+export function ImportFormats() {
+  const formats = useFormats()
+  const { renameFormat, resetFormat, deleteFormat } = useImportActions()
+  const navigate = useNavigate()
+  return (
+    <ImportFormatsPage
+      formats={formats.data}
+      error={formats.error?.message}
+      onRetry={() => void formats.refetch()}
+      onRename={renameFormat}
+      onReset={resetFormat}
+      onDelete={deleteFormat}
+      onOpenImport={() => void navigate({ to: '/import' })}
+    />
+  )
+}
+
 export function ImportFormatsPage({ formats, error, onRetry, onRename, onReset, onDelete, onOpenImport }: Props) {
   const { t, i18n } = useTranslation()
   // The format stays while the sheet slides out.

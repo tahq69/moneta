@@ -1062,7 +1062,7 @@ ImportProfile
 ```
 
 - Seeded, **editable** profiles for **Swedbank CSV** and **Revolut CSV** (§10.1, §10.2), added
-  for the banks chosen in the first-run wizard (§3.1). Like rule packs, profiles ship as data
+  to every household (the wizard does not ask about banks). Like rule packs, profiles ship as data
   files, and updated versions are offered, not forced, when the user has edited theirs.
 - Formats the mapper cannot express can stay as **code parsers** registered next to the profiles,
   shown in the same list as "built-in format" (e.g. the **Swedbank Life XLS** policy statement,
@@ -1436,7 +1436,7 @@ Keep this knowledge even if the code is new.
   transaction, `82` turnover, `86` closing balance.
 - A `D` / `K` column gives the direction (`D` = money out).
 - The archive code is **not unique** (a loan's principal and interest rows share it), so
-  `external_id` = archive code + row hash.
+  `external_id` = row hash, like every other format (the archive code is one of the cells).
 - Loan rows: `Aizdevuma pamatsumma: <ref>` (principal), `Uzkrātie procenti: <ref>` (interest).
   In v2 these become seeded debt rules "by reference" (§7.1).
 
@@ -1491,6 +1491,7 @@ Spending:
 | Cafes and restaurants | Kafejnīcas un restorāni | Кафе и рестораны |
 | Entertainment | Izklaide | Развлечения |
 | Clothing | Apģērbs | Одежда |
+| Beauty and care | Skaistumkopšana | Красота и уход |
 | Home and household | Mājsaimniecība | Дом и быт |
 | Gifts | Dāvanas | Подарки |
 | Cash withdrawals | Skaidras naudas izņemšana | Снятие наличных |
@@ -1644,7 +1645,7 @@ and later install v0.0.2 over it without losing anything.
 
 - Column-mapping component (§8.3).
 - Import profiles: create, edit, auto-detect; Swedbank CSV and Revolut CSV profiles as data
-  files, added for the banks chosen in the first-run wizard.
+  files, added to every household.
 - Code-parser slot; Swedbank Life XLS parser (test a Go `.xls` reader on a real file first;
   §10.3).
 - Import flow (§8.2): preview, account choice with statement keys, de-duplication, opening

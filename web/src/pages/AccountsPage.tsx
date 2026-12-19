@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useTransactionActions } from '@/api/transactions'
 import { AccountSheet } from '@/components/AccountSheet'
 import { Columns } from '@/components/Columns'
 import { ListRow } from '@/components/ListRow'
@@ -35,7 +37,6 @@ type Actions = {
   onSave: (fields: AccountFields, account?: Account) => Promise<unknown>
   onArchive: (account: Account, archived: boolean) => Promise<unknown>
   onDelete: (account: Account) => Promise<unknown>
-  /** Comes with the import (M2), which learns the names. */
   onForget?: (account: Account, name: KnownName) => Promise<unknown>
   /** Writing down and counting cash, from the account it is in. Comes with the payments in cash. */
   cash?: CashTools
@@ -47,11 +48,13 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-/** The page of accounts on the server. Cash payments join it when their API exists. */
+/** The page of accounts on the server, with payments in cash. */
 export function Accounts() {
   const accounts = useAccounts()
   const people = usePeople()
-  const { save, archive, remove } = useAccountActions()
+  const categories = useCategoryList()
+  const { save, archive, remove, forget } = useAccountActions()
+  const { cash } = useTransactionActions(save)
   const failed = accounts.error ?? people.error
   return (
     <AccountsPage
@@ -61,6 +64,8 @@ export function Accounts() {
       onSave={save}
       onArchive={archive}
       onDelete={remove}
+      onForget={forget}
+      cash={categories.data && { ...cash, ...categories.data }}
     />
   )
 }
@@ -157,10 +162,10 @@ function AccountList({ accounts, people, onSave, onArchive, onDelete, onForget, 
         })
       }
       onCount={
-        cash &&
+        cash?.count &&
         (({ id }) => {
           close()
-          cash.count(id)
+          cash.count?.(id)
         })
       }
     />

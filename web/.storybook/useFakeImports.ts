@@ -3,7 +3,8 @@ import { useRef, useState } from 'react'
 import type { Account } from '@/lib/accounts'
 import { type Batch, countOf, type Format, type Reading } from '@/lib/imports'
 import type { Source } from '@/components/SourceField'
-import type { How, ImportPage } from '@/pages/ImportPage'
+import type { How } from '@/api/imports'
+import type { ImportPage } from '@/pages/ImportPage'
 
 import { batches as someBatches, formats as someFormats, guess, knownPayments, paymentKey, readLines, splitCells } from './fakeStatements'
 

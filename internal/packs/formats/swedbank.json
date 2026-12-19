@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Swedbank",
+  "bank": "Swedbank",
+  "headers": ["Klienta konts", "Ieraksta tips", "Datums", "Saņēmējs/Maksātājs", "Informācija saņēmējam", "Summa", "Valūta", "Debets/Kredīts", "Arhīva kods", "Maksājuma veids", "Refernces numurs", "Dokumenta numurs"],
+  "settings": {
+    "separator": ";",
+    "firstLine": 2,
+    "decimal": ",",
+    "dates": "DD.MM.YYYY",
+    "columns": ["accountKey", "ignore", "date", "who", "description", "amount", "currency", "direction", "paymentId", "ignore", "reference", "ignore"],
+    "outValue": "D",
+    "payments": { "column": 1, "value": "20" },
+    "opening": { "column": 1, "value": "10" },
+    "closing": { "column": 1, "value": "86" }
+  }
+}

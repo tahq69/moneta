@@ -2,7 +2,10 @@ import { ArrowLeftRightIcon, CircleQuestionMarkIcon, FileDownIcon, FileTextIcon,
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 
+import { useAccountActions, useAccounts, usePeople } from '@/api/accounts'
+import { type How, useBatches, useFormats, useImportActions } from '@/api/imports'
 import { BalanceCheck } from '@/components/BalanceCheck'
 import { BatchSheet, UndoImport } from '@/components/BatchSheet'
 import { ChoiceRow } from '@/components/ChoiceRow'
@@ -24,12 +27,9 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type Account, type AccountFields, accountName, type Person, personColor } from '@/lib/accounts'
 import { formatPeriod } from '@/lib/format'
-import { type Batch, countOf, type Format, type FormatSettings, type Reading } from '@/lib/imports'
+import { type Batch, countOf, type Format, type Reading } from '@/lib/imports'
 import { usePages } from '@/lib/usePages'
 import { useTint } from '@/lib/useTint'
-
-/** How to read it: with a format or with settings that are not saved yet. Payments are compared with the account. */
-export type How = { format?: number; settings?: FormatSettings; account?: number }
 
 type Data = { batches: Batch[]; formats: Format[]; accounts: Account[]; people: Person[] }
 type Actions = {
@@ -52,16 +52,49 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Import). M2 connects it to the API and to its place in router.tsx.
+/** Importing statements on the server. */
+export function Import() {
+  const batches = useBatches()
+  const formats = useFormats()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const imports = useImportActions()
+  const { save } = useAccountActions()
+  const navigate = useNavigate()
+  const queries = [batches, formats, accounts, people]
+  const failed = queries.find((q) => q.error)?.error
+  return (
+    <ImportPage
+      data={
+        batches.data &&
+        formats.data &&
+        accounts.data &&
+        people.data && { batches: batches.data, formats: formats.data, accounts: accounts.data, people: people.data }
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onRead={imports.read}
+      onSaveFormat={imports.saveFormat}
+      onSaveAccount={(fields) => save(fields)}
+      onImport={imports.import}
+      onUndo={imports.undo}
+      onOpenAccounts={() => void navigate({ to: '/accounts' })}
+      // Payments and transfers get their pages with M3 and M5; until then the result offers neither.
+      onOpenUnsorted={() => void navigate({ to: '/transactions', search: { category: 'none' } })}
+      onOpenTransfers={() => void navigate({ to: '/transactions' })}
+    />
+  )
+}
+
 export function ImportPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />
-  return <Import {...data} {...actions} />
+  return <ImportSteps {...data} {...actions} />
 }
 
 type Page = 'start' | 'which' | 'columns' | 'check' | 'done'
 
-function Import({ batches, formats, accounts, people, ...actions }: Data & Actions) {
+function ImportSteps({ batches, formats, accounts, people, ...actions }: Data & Actions) {
   const { t, i18n } = useTranslation()
   const { page, move, show } = usePages<Page>('start')
   const [source, setSource] = useState<Source>('')

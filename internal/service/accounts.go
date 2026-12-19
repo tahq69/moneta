@@ -31,12 +31,53 @@ func NewAccounts(s *store.Store) *Accounts { return &Accounts{store: s} }
 // Account is an account with what follows from its payments.
 type Account struct {
 	db.Account
-	// Cents: opening balance + sum(amount - fee). There are no payments before M2.
+	// Cents: opening balance + sum(amount - fee).
 	Balance     int64
 	HasPayments bool
+	// No statement was ever imported into it.
+	NoStatements bool
+	// The account numbers Moneta learned from its statements (spec §4.3).
+	Keys []db.AccountStatementKey
 }
 
-func withBalance(a db.Account) Account { return Account{Account: a, Balance: a.OpeningBalance} }
+// withDetails adds to accounts what follows from their payments and imports.
+func withDetails(ctx context.Context, q *db.Queries, householdID int64, rows ...db.Account) ([]Account, error) {
+	totals, err := q.ListAccountTotals(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("adding up accounts: %w", err)
+	}
+	imported, err := q.ListImportedAccounts(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing imported accounts: %w", err)
+	}
+	keys, err := q.ListStatementKeys(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("listing statement keys: %w", err)
+	}
+	accounts := make([]Account, len(rows))
+	for i, row := range rows {
+		a := Account{Account: row, Balance: row.OpeningBalance, NoStatements: !slices.Contains(imported, row.ID)}
+		if t := slices.IndexFunc(totals, func(t db.ListAccountTotalsRow) bool { return t.AccountID == row.ID }); t >= 0 {
+			a.Balance += totals[t].Total
+			a.HasPayments = totals[t].Payments > 0
+		}
+		for _, k := range keys {
+			if k.AccountID == row.ID {
+				a.Keys = append(a.Keys, k)
+			}
+		}
+		accounts[i] = a
+	}
+	return accounts, nil
+}
+
+func (s *Accounts) one(ctx context.Context, householdID int64, row db.Account) (Account, error) {
+	accounts, err := withDetails(ctx, s.store.Queries, householdID, row)
+	if err != nil {
+		return Account{}, err
+	}
+	return accounts[0], nil
+}
 
 // AccountInput is what the account form and the first-run wizard send.
 type AccountInput struct {
@@ -98,11 +139,7 @@ func (s *Accounts) List(ctx context.Context, user db.User) ([]Account, error) {
 	if err != nil {
 		return nil, fmt.Errorf("listing accounts: %w", err)
 	}
-	accounts := make([]Account, len(rows))
-	for i, row := range rows {
-		accounts[i] = withBalance(row)
-	}
-	return accounts, nil
+	return withDetails(ctx, s.store.Queries, user.HouseholdID, rows...)
 }
 
 // Save creates an account (id 0) or changes one.
@@ -116,7 +153,10 @@ func (s *Accounts) Save(ctx context.Context, user db.User, id int64, in AccountI
 		saved, err = saveAccount(ctx, q, user.HouseholdID, id, in)
 		return err
 	})
-	return withBalance(saved), err
+	if err != nil {
+		return Account{}, err
+	}
+	return s.one(ctx, user.HouseholdID, saved)
 }
 
 // saveAccount writes a cleaned input. It checks that the owner is in the household and that
@@ -174,17 +214,26 @@ func (s *Accounts) SetArchived(ctx context.Context, user db.User, id int64, arch
 	if err != nil {
 		return Account{}, fmt.Errorf("archiving the account: %w", err)
 	}
-	return withBalance(saved), nil
+	return s.one(ctx, user.HouseholdID, saved)
 }
 
-// Delete removes an account. From M2 on, only one without payments: those are archived.
+// Delete removes an account without payments. One with payments is archived instead.
 func (s *Accounts) Delete(ctx context.Context, user db.User, id int64) error {
-	n, err := s.store.DeleteAccount(ctx, db.DeleteAccountParams{ID: id, HouseholdID: user.HouseholdID})
-	if err != nil {
-		return fmt.Errorf("deleting the account: %w", err)
-	}
-	if n == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.store.Tx(ctx, func(q *db.Queries) error {
+		payments, err := q.CountAccountTransactions(ctx, db.CountAccountTransactionsParams{AccountID: id, HouseholdID: user.HouseholdID})
+		if err != nil {
+			return fmt.Errorf("counting payments: %w", err)
+		}
+		if payments > 0 {
+			return ErrAccountHasPayments
+		}
+		n, err := q.DeleteAccount(ctx, db.DeleteAccountParams{ID: id, HouseholdID: user.HouseholdID})
+		if err != nil {
+			return fmt.Errorf("deleting the account: %w", err)
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
 }

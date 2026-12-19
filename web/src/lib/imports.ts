@@ -1,6 +1,9 @@
-// What the pages about statements show (docs/spec.md §8). The pages get these as props; when the
-// API of M2 exists, its generated types replace the ones here. Files are read on the server: the
-// pages send the file with a format and get back what it means.
+import type { components } from '@/api/schema'
+
+// What the pages about statements show (docs/spec.md §8). Files are read on the server: the pages
+// send the file with a format and get back what it means. The types come from the API.
+
+type Schemas = components['schemas']
 
 /** What a column of a statement holds. */
 export const ROLES = [
@@ -19,11 +22,11 @@ export const ROLES = [
   'time',
   'paymentId',
   'accountKey',
-] as const
+] as const satisfies readonly Schemas['Settings']['columns'][number][]
 export type Role = (typeof ROLES)[number]
 
-export const SEPARATORS = [';', ',', '\t'] as const
-export const DATE_FORMATS = ['DD.MM.YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const
+export const SEPARATORS = [';', ',', '\t'] as const satisfies readonly Schemas['Settings']['separator'][]
+export const DATE_FORMATS = ['DD.MM.YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const satisfies readonly Schemas['Settings']['dates'][]
 
 /** "The column with this number holds this text." */
 export type LineRule = { column: number; value: string }
@@ -54,87 +57,13 @@ export function columnsOf<R extends string>({ cells, settings }: Table<R>, namel
   return settings.columns.map((role, index) => ({ index, role, name: names[index] || nameless(index + 1) }))
 }
 
-export type FormatSettings = TableSettings<Role> & {
-  /** With a "direction" column: the text that means money out. */
-  outValue: string
-  /** Which lines are payments, and which hold the first and the last balance. */
-  payments?: LineRule
-  opening?: LineRule
-  closing?: LineRule
-}
-
-export type Format = {
-  id: number
-  name: string
-  /** The bank it belongs to, for new accounts. */
-  bank?: string
-  /** own: made here. ready: came with Moneta and can be changed. fixed: came with Moneta and cannot. */
-  kind: 'own' | 'ready' | 'fixed'
-  /** A ready one that was changed here. */
-  changed?: boolean
-  /** Moneta has a newer version of a ready one that was changed here. */
-  newer?: boolean
-  /** "2026-03-05" */
-  lastUsed?: string
-  /** The names of the columns in its files. */
-  headers: string[]
-  settings: FormatSettings
-}
-
-export type StatementLine = {
-  /** The line in the file, from 1. */
-  line: number
-  status: 'new' | 'known' | 'skipped' | 'problem'
-  date?: string
-  who?: string
-  description?: string
-  amount?: number
-  fee?: number
-  /** Why it cannot be read, and the column that is to blame. */
-  problem?: string
-  column?: number
-}
-
-/** What a file means, read with a format. */
-export type Reading = {
-  fileName: string
-  /** The format that was used. Without it the settings are a guess. */
-  format?: Format
-  /** All formats that fit the file. */
-  fits: Format[]
-  settings: FormatSettings
-  /** The first lines of the file, split into cells. */
-  cells: string[][]
-  lines: StatementLine[]
-  from?: string
-  to?: string
-  opening?: number
-  closing?: number
-  /** The account it belongs to, if the app has an idea, and where the idea comes from. */
-  account?: { id: number; why: 'key' | 'last' }
-  /** The account has no payments yet: it takes the opening balance of the statement. */
-  first: boolean
-}
-
-export type Batch = {
-  id: number
-  fileName: string
-  format: string
-  account: number
-  from: string
-  to: string
-  added: number
-  /** How many of them still need a category. */
-  unsorted?: number
-  /** How many transfers between own accounts Moneta found with them. */
-  transfers?: number
-  known: number
-  skipped: number
-  /** "2026-03-05T10:00:00Z" */
-  at: string
-  /** Balance of the statement and of Moneta after it, if the statement has one. */
-  balance?: { statement: number; moneta: number }
-}
+export type FormatSettings = Schemas['Settings']
+/** fixed: built into Moneta and cannot be changed, like the Swedbank Life parser of §10.3 that is still to come. */
+export type Format = Omit<Schemas['Format'], 'kind'> & { kind: Schemas['Format']['kind'] | 'fixed' }
+export type StatementLine = Schemas['StatementLine']
+export type Reading = Omit<Schemas['Reading'], 'format' | 'fits'> & { format?: Format; fits: Format[] }
+/** How many payments still need a category (rules, M4) and which transfers were found (M5) come later. */
+export type Batch = Schemas['Batch'] & { unsorted?: number; transfers?: number }
 
 export const countOf = (lines: StatementLine[], status: StatementLine['status']) =>
   lines.filter((l) => l.status === status).length

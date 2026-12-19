@@ -62,7 +62,7 @@ func newTestApp(t *testing.T) *testApp {
 	handler := New(Config{
 		UI: ui,
 		Deps: api.Deps{
-			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Updates: updates,
+			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: service.NewTransactions(s), Updates: updates,
 			Sessions: session.New(s.Queries, []byte("test secret")),
 		},
 	})
@@ -80,6 +80,21 @@ func (a *testApp) exec(query string, args ...any) {
 	if _, err := conn.ExecContext(a.t.Context(), query, args...); err != nil {
 		a.t.Fatal(err)
 	}
+}
+
+// queryInt reads one number with raw SQL, for what the API does not show.
+func (a *testApp) queryInt(query string, args ...any) int64 {
+	a.t.Helper()
+	conn, err := sqlitedb.Open(a.file)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	var n int64
+	if err := conn.QueryRowContext(a.t.Context(), query, args...).Scan(&n); err != nil {
+		a.t.Fatal(err)
+	}
+	return n
 }
 
 // otherHousehold makes a second household with one user, for isolation tests (the

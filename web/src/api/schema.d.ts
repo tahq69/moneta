@@ -57,6 +57,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/{id}/known/{known}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget an account number Moneta learned from a statement */
+        delete: operations["forget-account-name"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write down a payment in cash */
+        post: operations["create-cash-payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a payment in cash */
+        put: operations["update-cash-payment"];
+        post?: never;
+        /** Delete a payment in cash */
+        delete: operations["delete-cash-payment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The categories of the household, with the ready-made ones the first time */
+        get: operations["list-categories"];
+        put?: never;
+        /** Add a category */
+        post: operations["create-category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a category; the ones inside take its colour */
+        put: operations["update-category"];
+        post?: never;
+        /** Delete a category; its payments go to another one */
+        delete: operations["delete-category"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The statement formats of the household */
+        get: operations["list-formats"];
+        put?: never;
+        /** Save the columns of a new statement format */
+        post: operations["create-format"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/formats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the columns of a statement format */
+        put: operations["update-format"];
+        post?: never;
+        /** Delete a statement format made by the household */
+        delete: operations["delete-format"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/formats/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a statement format */
+        put: operations["rename-format"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/formats/{id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a ready-made format back as it comes with Moneta */
+        post: operations["reset-format"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -69,6 +227,58 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every import, the newest first */
+        get: operations["list-imports"];
+        put?: never;
+        /** Add the new payments of a statement to an account */
+        post: operations["import-statement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a statement means; nothing is saved */
+        post: operations["read-statement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo an import: its payments are deleted */
+        delete: operations["undo-import"];
         options?: never;
         head?: never;
         patch?: never;
@@ -197,6 +407,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments that fit the filters, and the summary of their month */
+        get: operations["list-transactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the category and the note of a payment */
+        put: operations["update-transaction"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/update": {
         parameters: {
             query?: never;
@@ -271,8 +515,12 @@ export interface components {
             hasPayments: boolean;
             /** Format: int64 */
             id: number;
+            /** @description What Moneta learned to recognise it by */
+            knownAs?: components["schemas"]["KnownName"][];
             /** @description Tells two accounts with the same owner, bank and type apart */
             label: string;
+            /** @description No statement was ever imported into it */
+            noStatements?: boolean;
             /**
              * Format: int64
              * @description Cents; negative when money is owed
@@ -345,6 +593,161 @@ export interface components {
             /** @example 1.2.4 */
             version: string;
         };
+        Batch: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Batch.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            account: number;
+            /** Format: int64 */
+            added: number;
+            /** Format: date-time */
+            at: string;
+            balance?: components["schemas"]["BatchBalance"];
+            fileName: string;
+            /** @description The name of the format then */
+            format: string;
+            /** Format: date */
+            from: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description Lines that were in Moneta already
+             */
+            known: number;
+            /**
+             * Format: int64
+             * @description Lines that were left out or could not be read
+             */
+            skipped: number;
+            /** Format: date */
+            to: string;
+        };
+        BatchBalance: {
+            /** Format: int64 */
+            moneta: number;
+            /** Format: int64 */
+            statement: number;
+        };
+        CashFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CashFields.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description A cash account
+             */
+            account: number;
+            /**
+             * Format: int64
+             * @description Cents; negative is money out
+             */
+            amount: number;
+            /** Format: int64 */
+            category?: number;
+            /**
+             * Format: date
+             * @description Today or before, never before the account starts
+             */
+            date: string;
+            /** @description Where it was paid, or from whom it came */
+            who?: string;
+        };
+        CashOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CashOutputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            id: number;
+        };
+        CategoriesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CategoriesOutputBody.json
+             */
+            readonly $schema?: string;
+            categories: components["schemas"]["Category"][];
+            /** @description The categories chosen by hand last, the newest first */
+            recent: number[];
+        };
+        Category: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Category.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description One of the eight series colours; one inside another takes its parent's
+             */
+            color: number;
+            icon: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description Chosen when it is made; it cannot change
+             * @enum {string}
+             */
+            kind: "spending" | "income";
+            names: components["schemas"]["Names"];
+            /**
+             * Format: int64
+             * @description The category it is inside; missing at the top
+             */
+            parent?: number;
+            /**
+             * Format: int64
+             * @description How many payments have it
+             */
+            payments: number;
+            /**
+             * @description Spending only: what its payments are for the tax refund
+             * @enum {string}
+             */
+            tax?: "health" | "learning" | "donation" | "pension" | "life" | "ask";
+        };
+        CategoryFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CategoryFields.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description One of the eight series colours; one inside another takes its parent's
+             */
+            color: number;
+            icon: string;
+            /**
+             * @description Chosen when it is made; it cannot change
+             * @enum {string}
+             */
+            kind: "spending" | "income";
+            names: components["schemas"]["Names"];
+            /**
+             * Format: int64
+             * @description The category it is inside; missing at the top
+             */
+            parent?: number;
+            /**
+             * @description Spending only: what its payments are for the tax refund
+             * @enum {string}
+             */
+            tax?: "health" | "learning" | "donation" | "pension" | "life" | "ask";
+        };
         ChangePasswordInputBody: {
             /**
              * Format: uri
@@ -402,6 +805,50 @@ export interface components {
              */
             type: string;
         };
+        Format: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Format.json
+             */
+            readonly $schema?: string;
+            bank?: string;
+            /** @description A ready one whose columns were changed here */
+            changed?: boolean;
+            /** @description The names of the columns in its files */
+            headers: string[];
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "own" | "ready";
+            /** Format: date */
+            lastUsed?: string;
+            name: string;
+            /** @description Moneta has a newer version of a ready one that was changed here */
+            newer?: boolean;
+            settings: components["schemas"]["Settings"];
+        };
+        FormatFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/FormatFields.json
+             */
+            readonly $schema?: string;
+            /** @description The line above the first payment */
+            headers: string[];
+            name: string;
+            settings: components["schemas"]["Settings"];
+        };
+        FormatName: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/FormatName.json
+             */
+            readonly $schema?: string;
+            name: string;
+        };
         HealthOutputBody: {
             /**
              * Format: uri
@@ -420,6 +867,33 @@ export interface components {
              */
             version: string;
         };
+        ImportInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ImportInputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            account: number;
+            /** @description The bytes of the file, base64 */
+            content: string;
+            fileName: string;
+            /** Format: int64 */
+            format: number;
+        };
+        KnownName: {
+            /** @enum {string} */
+            from: "statement" | "transfer";
+            /** Format: int64 */
+            id: number;
+            text: string;
+        };
+        LineRule: {
+            /** Format: int64 */
+            column: number;
+            value: string;
+        };
         LoginInputBody: {
             /**
              * Format: uri
@@ -429,6 +903,41 @@ export interface components {
             readonly $schema?: string;
             password: string;
             username: string;
+        };
+        MonthSummary: {
+            /** Format: int64 */
+            income: number;
+            /** @description By category, the largest first */
+            parts: components["schemas"]["Part"][];
+            /**
+             * Format: int64
+             * @description Positive
+             */
+            spent: number;
+            /**
+             * Format: int64
+             * @description How many payments have no category yet, in or out
+             */
+            unsorted: number;
+        };
+        Names: {
+            en?: string;
+            lv?: string;
+            ru?: string;
+        };
+        Part: {
+            /**
+             * Format: int64
+             * @description Cents, positive
+             */
+            amount: number;
+            /**
+             * Format: int64
+             * @description Missing: payments without a category
+             */
+            category?: number;
+            /** @description The categories inside it */
+            inside?: components["schemas"]["Part"][];
         };
         Person: {
             /**
@@ -461,6 +970,67 @@ export interface components {
             /** @description Needed when login is true */
             username: string;
         };
+        RawCell: {
+            name: string;
+            value: string;
+        };
+        ReadInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ReadInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Compare the payments with this account
+             */
+            account?: number;
+            /** @description The bytes of the file, base64 */
+            content: string;
+            fileName: string;
+            /**
+             * Format: int64
+             * @description Read with this format; without it and settings, with the one that fits
+             */
+            format?: number;
+            /** @description Read with settings that are not saved yet */
+            settings?: components["schemas"]["Settings"];
+        };
+        Reading: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Reading.json
+             */
+            readonly $schema?: string;
+            account?: components["schemas"]["SuggestedAccount"];
+            /** @description The first lines of the file, split into cells */
+            cells: string[][];
+            /**
+             * Format: int64
+             * @description Cents: the balance after the last payment, if the statement says
+             */
+            closing?: number;
+            fileName: string;
+            /** @description The account has no payments yet: it takes the opening balance of the statement */
+            first: boolean;
+            /** @description Every format that fits the file */
+            fits: components["schemas"]["Format"][];
+            /** @description The format that was used; without it the settings are a guess */
+            format?: components["schemas"]["Format"];
+            /** Format: date */
+            from?: string;
+            lines: components["schemas"]["StatementLine"][];
+            /**
+             * Format: int64
+             * @description Cents: the balance before the first payment, if the statement says
+             */
+            opening?: number;
+            settings: components["schemas"]["Settings"];
+            /** Format: date */
+            to?: string;
+        };
         SessionOutputBody: {
             /**
              * Format: uri
@@ -480,6 +1050,21 @@ export interface components {
             /** @description The running app version */
             version: string;
         };
+        Settings: {
+            closing?: components["schemas"]["LineRule"];
+            columns: ("ignore" | "date" | "who" | "description" | "amount" | "out" | "in" | "direction" | "fee" | "balance" | "currency" | "reference" | "time" | "paymentId" | "accountKey")[];
+            /** @enum {string} */
+            dates: "DD.MM.YYYY" | "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY";
+            /** @enum {string} */
+            decimal: "," | ".";
+            /** Format: int64 */
+            firstLine: number;
+            opening?: components["schemas"]["LineRule"];
+            outValue: string;
+            payments?: components["schemas"]["LineRule"];
+            /** @enum {string} */
+            separator: ";" | "," | "\t";
+        };
         SetupInputBody: {
             /**
              * Format: uri
@@ -494,6 +1079,125 @@ export interface components {
             language: "en" | "lv" | "ru";
             /** @description Everyone in the household; the first is the person setting it up, who always gets a login */
             people: components["schemas"]["PersonFields"][];
+        };
+        StatementLine: {
+            /**
+             * Format: int64
+             * @description Cents; negative = money out
+             */
+            amount?: number;
+            /**
+             * Format: int64
+             * @description The column to blame, from 0
+             */
+            column?: number;
+            /** Format: date */
+            date?: string;
+            description?: string;
+            /**
+             * Format: int64
+             * @description Cents the bank took on top
+             */
+            fee?: number;
+            /**
+             * Format: int64
+             * @description The line in the file, from 1
+             */
+            line: number;
+            /** @description Why it is left out or cannot be read */
+            problem?: string;
+            /** @enum {string} */
+            status: "new" | "known" | "skipped" | "problem";
+            who?: string;
+        };
+        SuggestedAccount: {
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description key: the account number in the file; last: the last file in this format
+             * @enum {string}
+             */
+            why: "key" | "last";
+        };
+        Transaction: {
+            /** Format: int64 */
+            account: number;
+            /**
+             * Format: int64
+             * @description Cents; negative is money out
+             */
+            amount: number;
+            /**
+             * @description Who chose the category
+             * @enum {string}
+             */
+            by?: "manual" | "rule" | "auto_match" | "import";
+            /** Format: int64 */
+            category?: number;
+            /**
+             * Format: date
+             * @description The day the bank booked it
+             */
+            date: string;
+            description?: string;
+            /**
+             * Format: int64
+             * @description Cents the bank took on top
+             */
+            fee?: number;
+            /** @description The statement it came with */
+            file?: string;
+            /** Format: int64 */
+            id: number;
+            note?: string;
+            /** @description People wrote it down themselves: it was paid in cash */
+            own?: boolean;
+            /** @description The line of the statement */
+            raw?: components["schemas"]["RawCell"][];
+            reference?: string;
+            /** @description When it was paid, in the bank's local time, if the statement says */
+            time?: string;
+            who?: string;
+        };
+        TransactionFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TransactionFields.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Missing: no category. A new one is chosen by hand, so rules leave it alone
+             */
+            category?: number;
+            note: string;
+        };
+        TransactionsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TransactionsOutputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many fit the filters, also those not on this page
+             */
+            count: number;
+            /** @description The month that is shown, or all */
+            month: string;
+            /** @description Every month that has payments, the oldest first */
+            months: string[];
+            /**
+             * Format: int64
+             * @description Cents: of all that fit the filters
+             */
+            sum: number;
+            /** @description Of the month; the other filters do not change it */
+            summary: components["schemas"]["MonthSummary"];
+            /** @description The newest first, 100 at a time */
+            transactions: components["schemas"]["Transaction"][];
         };
         UpdateOutputBody: {
             /**
@@ -711,6 +1415,454 @@ export interface operations {
             };
         };
     };
+    "forget-account-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                known: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-cash-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-cash-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-cash-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-category": {
+        parameters: {
+            query?: {
+                /** @description Where its payments go; needed when it has any */
+                to?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Format"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormatFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Format"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormatFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Format"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "rename-format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormatName"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Format"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "reset-format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Format"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-health": {
         parameters: {
             query?: never;
@@ -728,6 +1880,130 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HealthOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "import-statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportInputBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "read-statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reading"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "undo-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -1058,6 +2334,77 @@ export interface operations {
         requestBody: {
             content: {
                 "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-transactions": {
+        parameters: {
+            query?: {
+                /** @description Missing: the newest month that has payments */
+                month?: string;
+                account?: number;
+                /** @description A category with the ones inside it, or none */
+                category?: string;
+                kind?: "out" | "in" | "transfer" | "debt";
+                search?: string;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-transaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionFields"];
             };
         };
         responses: {

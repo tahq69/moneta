@@ -11,21 +11,24 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Transaction } from '@/lib/transactions'
 
-/** What can be done with a payment besides choosing its category. */
+/**
+ * What can be done with a payment besides choosing its category. A missing action is not offered: rules come with M4,
+ * transfers with M5, debts with M6 and recurring payments with M7.
+ */
 export type TransactionActions = {
-  onMakeRule: (transaction: Transaction) => void
-  onOpenRule: (rule: number) => void
+  onMakeRule?: (transaction: Transaction) => void
+  onOpenRule?: (rule: number) => void
   /** Takes the choice made by hand back. */
-  onRelease: (transaction: Transaction) => void
+  onRelease?: (transaction: Transaction) => void
   /** Says that it only moved money to another own account, or changes which one. */
-  onTransfer: (transaction: Transaction) => void
-  onNotTransfer: (transaction: Transaction) => void
+  onTransfer?: (transaction: Transaction) => void
+  onNotTransfer?: (transaction: Transaction) => void
   /** Says that it pays a debt back, or changes which one. Only for money that went out. */
-  onDebt: (transaction: Transaction) => void
-  onNotDebt: (transaction: Transaction) => void
+  onDebt?: (transaction: Transaction) => void
+  onNotDebt?: (transaction: Transaction) => void
   /** Says that it comes again and again, or changes which recurring payment it is one of. */
-  onSeries: (transaction: Transaction) => void
-  onNotSeries: (transaction: Transaction) => void
+  onSeries?: (transaction: Transaction) => void
+  onNotSeries?: (transaction: Transaction) => void
   /** Says whether the state gives tax back for it. Missing: this place does not ask. */
   onTax?: (transaction: Transaction) => void
   /** Changes the amount, the day or the name. Only for what people wrote down themselves. */
@@ -74,54 +77,58 @@ export function TransactionMenu({ transaction, name, onOpen, onTags, ...actions 
           </DropdownMenuItem>
         )}
         {by?.source === 'rule' ? (
-          <DropdownMenuItem onSelect={() => onOpenRule(by.id)}>
-            <ListChecksIcon />
-            {t('transactions.openRule')}
-          </DropdownMenuItem>
+          onOpenRule && (
+            <DropdownMenuItem onSelect={() => onOpenRule(by.id)}>
+              <ListChecksIcon />
+              {t('transactions.openRule')}
+            </DropdownMenuItem>
+          )
         ) : (
-          <DropdownMenuItem onSelect={() => onMakeRule(transaction)}>
-            <SparklesIcon />
-            {t('transactions.makeRule')}
-          </DropdownMenuItem>
+          onMakeRule && (
+            <DropdownMenuItem onSelect={() => onMakeRule(transaction)}>
+              <SparklesIcon />
+              {t('transactions.makeRule')}
+            </DropdownMenuItem>
+          )
         )}
-        {!debt && (
+        {onTransfer && !debt && (
           <DropdownMenuItem onSelect={() => onTransfer(transaction)}>
             <ArrowLeftRightIcon />
             {t(transfer ? 'transfers.change' : 'transfers.title')}
           </DropdownMenuItem>
         )}
-        {transfer && (
+        {onNotTransfer && transfer && (
           <DropdownMenuItem onSelect={() => onNotTransfer(transaction)}>
             <UnlinkIcon />
             {t('transfers.remove')}
           </DropdownMenuItem>
         )}
-        {amount < 0 && !transfer && (
+        {onDebt && amount < 0 && !transfer && (
           <DropdownMenuItem onSelect={() => onDebt(transaction)}>
             <HandCoinsIcon />
             {t(debt ? 'debts.changePayment' : 'debts.paymentOf')}
           </DropdownMenuItem>
         )}
-        {debt && (
+        {onNotDebt && debt && (
           <DropdownMenuItem onSelect={() => onNotDebt(transaction)}>
             <UnlinkIcon />
             {t('debts.removePayment')}
           </DropdownMenuItem>
         )}
         {/* Debts are among the recurring payments by themselves. */}
-        {!debt && (
+        {onSeries && !debt && (
           <DropdownMenuItem onSelect={() => onSeries(transaction)}>
             <RepeatIcon />
             {t(series ? 'recurring.changeWhich' : 'recurring.one')}
           </DropdownMenuItem>
         )}
-        {series && (
+        {onNotSeries && series && (
           <DropdownMenuItem onSelect={() => onNotSeries(transaction)}>
             <UnlinkIcon />
             {t('recurring.remove')}
           </DropdownMenuItem>
         )}
-        {by?.source === 'manual' && !transfer && !debt && (
+        {onRelease && by?.source === 'manual' && !transfer && !debt && (
           <DropdownMenuItem onSelect={() => onRelease(transaction)}>
             <Undo2Icon />
             {t('transactions.release')}

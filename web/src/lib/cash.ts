@@ -34,7 +34,8 @@ export type CashActions = {
   onSaveCash: (fields: CashFields, old?: Transaction) => Promise<Undoable>
   /** A payment in cash, or the line of a count. */
   onDeleteCash: (transaction: Transaction) => Promise<Undoable>
-  onCountCash: (count: CashCount) => Promise<Undoable>
+  /** Missing: counting comes with withdrawals (M5), and the pages offer no count. */
+  onCountCash?: (count: CashCount) => Promise<Undoable>
   /** For a family without a place for its cash. */
   onSaveAccount: (fields: AccountFields) => Promise<Account>
 }

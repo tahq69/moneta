@@ -35,6 +35,16 @@ type Account struct {
 	Balance     int64 `json:"balance" doc:"Cents: the opening balance and every payment since"`
 	Archived    bool  `json:"archived" doc:"Hidden from pickers and totals; the history stays"`
 	HasPayments bool  `json:"hasPayments"`
+	// No statement was ever imported into it: a transfer to it gets its other side from Moneta.
+	NoStatements bool        `json:"noStatements,omitempty" doc:"No statement was ever imported into it"`
+	KnownAs      []KnownName `json:"knownAs,omitempty" nullable:"false" doc:"What Moneta learned to recognise it by"`
+}
+
+// KnownName is an account number from a statement (later also a name from a transfer).
+type KnownName struct {
+	ID   int64  `json:"id"`
+	Text string `json:"text"`
+	From string `json:"from" enum:"statement,transfer"`
 }
 
 func toAccount(a service.Account) Account {
@@ -44,7 +54,11 @@ func toAccount(a service.Account) Account {
 			Bank: a.Bank, Type: a.Type, Label: a.Label, OpeningBalance: a.OpeningBalance,
 			Tax: a.Tax.String, Since: a.Since.String,
 		},
-		Balance: a.Balance, Archived: a.Archived, HasPayments: a.HasPayments,
+		Balance: a.Balance, Archived: a.Archived, HasPayments: a.HasPayments, NoStatements: a.NoStatements,
+		KnownAs: make([]KnownName, len(a.Keys)),
+	}
+	for i, k := range a.Keys {
+		out.KnownAs[i] = KnownName{ID: k.ID, Text: k.Shown, From: "statement"}
 	}
 	if a.OwnerID.Valid {
 		out.Owner = &a.OwnerID.Int64
@@ -141,6 +155,21 @@ func registerAccounts(a huma.API, d Deps) {
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, in *AccountPath) (*struct{}, error) {
 		return nil, d.Accounts.Delete(ctx, mustUser(ctx), in.ID)
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID:   "forget-account-name",
+		Method:        http.MethodDelete,
+		Path:          "/api/accounts/{id}/known/{known}",
+		Summary:       "Forget an account number Moneta learned from a statement",
+		Tags:          tags,
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, in *struct {
+		AccountPath
+		Known int64 `path:"known"`
+	},
+	) (*struct{}, error) {
+		return nil, d.Imports.ForgetKey(ctx, mustUser(ctx), in.ID, in.Known)
 	})
 }
 

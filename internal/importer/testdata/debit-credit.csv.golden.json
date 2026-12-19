@@ -1,0 +1,72 @@
+{
+  "From": "2026-11-02",
+  "To": "2026-11-15",
+  "Opening": 100000,
+  "Closing": 211130,
+  "Key": "",
+  "Currency": "",
+  "Lines": [
+    {
+      "Line": 3,
+      "Status": "new",
+      "Date": "2026-11-02",
+      "Who": "Corner Shop",
+      "Description": "Card payment",
+      "Amount": -1420,
+      "ID": "37409e30210534aaf76d9621e20416af"
+    },
+    {
+      "Line": 4,
+      "Status": "new",
+      "Date": "2026-11-03",
+      "Who": "Northwind Ltd",
+      "Description": "Salary",
+      "Amount": 125000,
+      "ID": "f01fd3153265b6e2042ca01b91bd47dd"
+    },
+    {
+      "Line": 5,
+      "Status": "new",
+      "Date": "2026-11-05",
+      "Who": "Harbour Energy",
+      "Description": "Electricity",
+      "Amount": -5835,
+      "ID": "4962a3b9cf1a2566906cd2662e4319ed"
+    },
+    {
+      "Line": 6,
+      "Status": "problem",
+      "Who": "Green Pharmacy",
+      "Description": "Card payment",
+      "Problem": "import.not_a_date",
+      "Value": "9 nov",
+      "Column": 1
+    },
+    {
+      "Line": 7,
+      "Status": "problem",
+      "Date": "2026-11-11",
+      "Who": "Fuel Stop 24",
+      "Description": "Card payment",
+      "Problem": "import.not_an_amount",
+      "Value": "47,o0",
+      "Column": 4
+    },
+    {
+      "Line": 8,
+      "Status": "new",
+      "Date": "2026-11-15",
+      "Who": "Mia",
+      "Description": "Pocket money",
+      "Amount": -1000,
+      "ID": "24f94619bf5cffa7a5357df7b8ffb275"
+    },
+    {
+      "Line": 9,
+      "Status": "problem",
+      "Who": "Total",
+      "Problem": "import.no_date",
+      "Column": 1
+    }
+  ]
+}
