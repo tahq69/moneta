@@ -25,6 +25,7 @@ type Deps struct {
 	Transfers    *service.Transfers
 	Debts        *service.Debts
 	Series       *service.Series
+	Dashboard    *service.Dashboard
 	Sessions     *session.Manager
 	Updates      *update.Updater
 }
@@ -45,6 +46,8 @@ func Register(a huma.API, d Deps) {
 	registerSavings(a, d)
 	registerDebts(a, d)
 	registerSeries(a, d)
+	registerDashboard(a, d)
+	registerRuleSuggestions(a, d)
 	registerUpdate(a, d)
 }
 

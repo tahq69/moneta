@@ -201,6 +201,10 @@ the owner's confirmation.
 | 2026-12-19 | A rule about recurring payments joins payments and leaves their categories alone; a rule that makes a new recurring payment takes its pattern from the payments it finds (`recurring.Detect`), else once a month after the newest one | One press from the wizard must give something that works; the page of the payment lets people correct it |
 | 2026-12-19 | Probably stopped after two periods plus the slack; a price change needs 0.50 and 3% (spec §7.6); neither is shown for payments that vary or are debts (assumed, confirm later) | Same numbers as the spec; `answered_on` keeps a "once" or "it goes on" answer until a later payment |
 | 2026-12-19 | Debts are in the month by themselves (`debtDues`): the payment of the month, or its instalment; they have no recurring payment | Spec §7.6: debts need no series |
+| 2026-12-20 | An account's switch for the forecast is a column of the account (`accounts.in_forecast`, on by default), saved at once from the page that looks ahead, and it cannot be undone from the "undo" of rules (assumed, confirm later) | It is a setting, not a decision about payments; the spec (§7.7) asks for a per-account switch |
+| 2026-12-20 | The payday is the income that people marked, else the largest income that is still to come; what is free is counted to the day before it, or to the end of the month when there is no income (assumed, confirm later) | Spec §7.7; the same rule as the fake of Storybook |
+| 2026-12-20 | A suggestion of a rule is one set of words (the longest digit-free part of the name, else of the description) with one result chosen by hand at least 3 times and by at least 75% of the payments with those words. Only categories and debts are suggested, not transfers. Dismissing is stored by the key `words\|result` and can be undone with the undo of rules | Spec §7.10; the wizard starts from a category or a debt only |
+| 2026-12-20 | The dashboard answer of the server holds only the forecast and "Needs your attention"; the month, debts and savings come from the answers of their own pages, so no number is worked out twice. The page works out `below` (accounts that will be short) from the forecast | Keeps one owner for every number (spec §2) |
 
 ## Notes for later milestones
 
@@ -212,8 +216,8 @@ the owner's confirmation.
   tags; the service knows `action = 'category'`, `'transfer'` and `'debt'` (the table allows the others). Add each result
   there, in `decide`/`byRule` of `internal/service/rules.go`, in `state` of `classify.go` when it is a kind of its own, and
   in the packs. Tags of the rules list come from `Rules` in `RulesPage.tsx`.
-- M8: suggestions of rules (`suggestions: []`, `onDismiss`) and new ready-made rules in "Needs your attention"; the
-  payments that may be transfers and the withdrawals of a month (in the answer of `list-transactions`) join it too.
+- M8 (done): suggestions of rules, the payments that may be transfers and the withdrawals are in "Needs your attention".
+  New ready-made rules of a pack are still offered only in Settings → Rules: the designed `Attention` has no kind for them.
 - M5 leftovers: Pages/App/Savings and Pages/App/Transactions show "could not load" in Storybook, because
   `.storybook/fakeApi.ts` has no answers for them (the designed pages have their own stories on the fakes).
 - M9, before phone access: limit repeated wrong passwords. While the app only listens on

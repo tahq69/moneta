@@ -20,6 +20,7 @@ type Account struct {
 	Tax            sql.NullString
 	Archived       bool
 	CreatedAt      string
+	InForecast     bool
 }
 
 type AccountName struct {
@@ -174,6 +175,11 @@ type Rule struct {
 	DebtByReference bool
 	DebtPart        sql.NullString
 	SeriesID        sql.NullInt64
+}
+
+type RulesDismissed struct {
+	HouseholdID int64
+	Key         string
 }
 
 type Series struct {

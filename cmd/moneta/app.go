@@ -69,9 +69,10 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *a
 		return nil, err
 	}
 	updates := newUpdater(dir, h.quit)
+	transactions, debts, series, transfers, rules := service.NewTransactions(st), service.NewDebts(st), service.NewSeries(st), service.NewTransfers(st), service.NewRules(st)
 	srv := &http.Server{
 		Handler: server.New(server.Config{Deps: api.Deps{
-			Version: version, Auth: auth, Accounts: service.NewAccounts(st), Imports: service.NewImports(st), Categories: service.NewCategories(st), Transactions: service.NewTransactions(st), Rules: service.NewRules(st), Transfers: service.NewTransfers(st), Debts: service.NewDebts(st), Series: service.NewSeries(st), Sessions: session.New(st.Queries, secret), Updates: updates,
+			Version: version, Auth: auth, Accounts: service.NewAccounts(st), Imports: service.NewImports(st), Categories: service.NewCategories(st), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Dashboard: service.NewDashboard(st, transactions, debts, series, transfers, rules), Sessions: session.New(st.Queries, secret), Updates: updates,
 		}}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),

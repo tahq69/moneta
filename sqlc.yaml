@@ -13,6 +13,8 @@ sql:
             go_type: bool
           - column: accounts.archived
             go_type: bool
+          - column: accounts.in_forecast
+            go_type: bool
           - column: import_formats.changed
             go_type: bool
           - column: households.categories_seeded

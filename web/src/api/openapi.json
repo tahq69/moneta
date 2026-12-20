@@ -322,6 +322,71 @@
         ],
         "type": "object"
       },
+      "Attention": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "description": "Balance: the account",
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "description": "Unsorted, transfers, cash, price, stopped, savings, recurring and rules: how many",
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "description": "Late: the day it was due. Old: the day of the newest payment",
+            "format": "date",
+            "type": "string"
+          },
+          "debt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "difference": {
+            "description": "Balance: cents that the bank has more than Moneta",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "late",
+              "balance",
+              "old",
+              "unsorted",
+              "transfers",
+              "cash",
+              "loan",
+              "price",
+              "stopped",
+              "savings",
+              "recurring",
+              "rules"
+            ],
+            "type": "string"
+          },
+          "lender": {
+            "type": "string"
+          },
+          "name": {
+            "description": "Late: the recurring payment or the debt",
+            "type": "string"
+          },
+          "reference": {
+            "description": "Loan: the number of the contract",
+            "type": "string"
+          },
+          "series": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "AvailableUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -900,6 +965,40 @@
         "required": [
           "date",
           "difference"
+        ],
+        "type": "object"
+      },
+      "Dashboard": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Dashboard.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "attention": {
+            "description": "What needs people; the page puts them in order",
+            "items": {
+              "$ref": "#/components/schemas/Attention"
+            },
+            "type": "array"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/Forecast",
+            "description": "Missing: there are no recurring payments, so nobody knows what comes"
+          },
+          "today": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "attention"
         ],
         "type": "object"
       },
@@ -1639,6 +1738,29 @@
         ],
         "type": "object"
       },
+      "Dismiss-rule-suggestionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Dismiss-rule-suggestionRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "Dismiss-series-suggestionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1775,6 +1897,154 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Forecast": {
+        "additionalProperties": false,
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastAccount"
+            },
+            "type": "array"
+          },
+          "events": {
+            "description": "As far as people can look ahead, by date",
+            "items": {
+              "$ref": "#/components/schemas/ForecastEvent"
+            },
+            "type": "array"
+          },
+          "free": {
+            "description": "Cents left of it after what is expected until that day",
+            "format": "int64",
+            "type": "integer"
+          },
+          "payday": {
+            "description": "The next payday; missing: nobody said which income it is, or there is none",
+            "format": "date",
+            "type": "string"
+          },
+          "start": {
+            "description": "Cents in the counted accounts now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "today": {
+            "format": "date",
+            "type": "string"
+          },
+          "until": {
+            "description": "The last day that the free money has to last",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "until",
+          "start",
+          "free",
+          "events",
+          "accounts"
+        ],
+        "type": "object"
+      },
+      "ForecastAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "balance": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "counted": {
+            "description": "Whether its money is there to spend",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "balance",
+          "counted"
+        ],
+        "type": "object"
+      },
+      "ForecastEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "The amount is another one each time",
+            "type": "boolean"
+          },
+          "account": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "amount": {
+            "description": "Cents without a sign",
+            "format": "int64",
+            "type": "integer"
+          },
+          "category": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "description": "One that should be here by now is expected today",
+            "format": "date",
+            "type": "string"
+          },
+          "debt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "out",
+              "in",
+              "move"
+            ],
+            "type": "string"
+          },
+          "late": {
+            "description": "The day it should have come",
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "payday": {
+            "description": "Income of the payday",
+            "type": "boolean"
+          },
+          "series": {
+            "description": "One of series and debt",
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "description": "A move between own accounts: where it goes, when Moneta knows it",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "account",
+          "date",
+          "amount",
+          "about"
+        ],
         "type": "object"
       },
       "Format": {
@@ -3156,6 +3426,73 @@
         ],
         "type": "object"
       },
+      "RuleSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "byHand": {
+            "description": "How many payments were chosen by hand",
+            "format": "int64",
+            "type": "integer"
+          },
+          "category": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "changes": {
+            "description": "How many other payments would get the same now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "debt": {
+            "$ref": "#/components/schemas/DebtTo"
+          },
+          "key": {
+            "description": "Tells it from others; a dismissed one is never offered again",
+            "type": "string"
+          },
+          "payment": {
+            "description": "The newest of the payments it is made from",
+            "format": "int64",
+            "type": "integer"
+          },
+          "words": {
+            "description": "What the rule would look for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "words",
+          "payment",
+          "byHand",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "RuleSuggestions": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RuleSuggestions.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSuggestion"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions"
+        ],
+        "type": "object"
+      },
       "RulesOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4054,6 +4391,27 @@
         "required": [
           "setupRequired",
           "version"
+        ],
+        "type": "object"
+      },
+      "Set-account-in-forecastRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Set-account-in-forecastRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "counted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "counted"
         ],
         "type": "object"
       },
@@ -5098,6 +5456,51 @@
         ]
       }
     },
+    "/api/accounts/{id}/forecast": {
+      "put": {
+        "operationId": "set-account-in-forecast",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Set-account-in-forecastRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say whether the money of an account is there to spend",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/accounts/{id}/known/{known}": {
       "delete": {
         "operationId": "forget-account-name",
@@ -5522,6 +5925,37 @@
         "summary": "Change a category; the ones inside take its colour",
         "tags": [
           "categories"
+        ]
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "get-dashboard",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What is free until payday, what is expected, and what needs attention",
+        "tags": [
+          "dashboard"
         ]
       }
     },
@@ -7021,6 +7455,78 @@
           }
         },
         "summary": "What a rule would do with the newest payments; nothing is saved",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/suggestions": {
+      "get": {
+        "operationId": "list-rule-suggestions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleSuggestions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rules that would do what people do by hand again and again",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/rules/suggestions/dismiss": {
+      "post": {
+        "operationId": "dismiss-rule-suggestion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dismiss-rule-suggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say that a suggestion is not wanted: it is never offered again",
         "tags": [
           "rules"
         ]

@@ -13,7 +13,7 @@ import (
 const createAccount = `-- name: CreateAccount :one
 INSERT INTO accounts (household_id, owner_id, bank, type, label, opening_balance, since, tax)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at
+RETURNING id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at, in_forecast
 `
 
 type CreateAccountParams struct {
@@ -51,6 +51,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (A
 		&i.Tax,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.InForecast,
 	)
 	return i, err
 }
@@ -73,7 +74,7 @@ func (q *Queries) DeleteAccount(ctx context.Context, arg DeleteAccountParams) (i
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at FROM accounts WHERE id = ? AND household_id = ?
+SELECT id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at, in_forecast FROM accounts WHERE id = ? AND household_id = ?
 `
 
 type GetAccountParams struct {
@@ -96,12 +97,13 @@ func (q *Queries) GetAccount(ctx context.Context, arg GetAccountParams) (Account
 		&i.Tax,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.InForecast,
 	)
 	return i, err
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at FROM accounts WHERE household_id = ? ORDER BY id
+SELECT id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at, in_forecast FROM accounts WHERE household_id = ? ORDER BY id
 `
 
 func (q *Queries) ListAccounts(ctx context.Context, householdID int64) ([]Account, error) {
@@ -125,6 +127,7 @@ func (q *Queries) ListAccounts(ctx context.Context, householdID int64) ([]Accoun
 			&i.Tax,
 			&i.Archived,
 			&i.CreatedAt,
+			&i.InForecast,
 		); err != nil {
 			return nil, err
 		}
@@ -140,7 +143,7 @@ func (q *Queries) ListAccounts(ctx context.Context, householdID int64) ([]Accoun
 }
 
 const setAccountArchived = `-- name: SetAccountArchived :one
-UPDATE accounts SET archived = ? WHERE id = ? AND household_id = ? RETURNING id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at
+UPDATE accounts SET archived = ? WHERE id = ? AND household_id = ? RETURNING id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at, in_forecast
 `
 
 type SetAccountArchivedParams struct {
@@ -164,14 +167,33 @@ func (q *Queries) SetAccountArchived(ctx context.Context, arg SetAccountArchived
 		&i.Tax,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.InForecast,
 	)
 	return i, err
+}
+
+const setAccountInForecast = `-- name: SetAccountInForecast :execrows
+UPDATE accounts SET in_forecast = ? WHERE id = ? AND household_id = ?
+`
+
+type SetAccountInForecastParams struct {
+	InForecast  bool
+	ID          int64
+	HouseholdID int64
+}
+
+func (q *Queries) SetAccountInForecast(ctx context.Context, arg SetAccountInForecastParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setAccountInForecast, arg.InForecast, arg.ID, arg.HouseholdID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const updateAccount = `-- name: UpdateAccount :one
 UPDATE accounts SET owner_id = ?, bank = ?, type = ?, label = ?, opening_balance = ?, since = ?, tax = ?
 WHERE id = ? AND household_id = ?
-RETURNING id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at
+RETURNING id, household_id, owner_id, bank, type, label, opening_balance, since, tax, archived, created_at, in_forecast
 `
 
 type UpdateAccountParams struct {
@@ -211,6 +233,7 @@ func (q *Queries) UpdateAccount(ctx context.Context, arg UpdateAccountParams) (A
 		&i.Tax,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.InForecast,
 	)
 	return i, err
 }

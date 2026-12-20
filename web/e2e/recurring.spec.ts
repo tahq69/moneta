@@ -46,8 +46,9 @@ test('Moneta finds a payment that comes every month, and its payments join it', 
   // The page says that the payments look recurring; one press makes them one.
   await page.goto(`${moneta.url}/recurring`)
   await expect(page.getByText('What do you pay every month?')).toBeVisible()
+  const accepted = page.waitForResponse((r) => r.url().endsWith('/api/series/suggestions/accept'))
   await page.getByRole('button', { name: 'Yes, add it' }).first().click()
-  await expect(page.getByText('Test Internet').first()).toBeVisible()
+  expect((await accepted).ok()).toBe(true)
 
   // All four payments joined it, found by a rule.
   const overview = (await (await page.request.get(`${moneta.url}/api/series`)).json()) as { series: { id: number; name: string }[] }

@@ -5,8 +5,10 @@ import { AppLayout } from '@/components/AppLayout'
 import { SECTIONS } from '@/lib/nav'
 import { EmptyPage } from '@/pages/EmptyPage'
 import { Accounts } from '@/pages/AccountsPage'
+import { DashboardRoute } from '@/pages/DashboardPage'
 import { DebtRoute } from '@/pages/DebtPage'
 import { DebtsRoute } from '@/pages/DebtsPage'
+import { ForecastRoute } from '@/pages/ForecastPage'
 import { Import } from '@/pages/ImportPage'
 import { RecurringRoute } from '@/pages/RecurringPage'
 import { ScheduleRoute } from '@/pages/SchedulePage'
@@ -58,7 +60,8 @@ const settingsSection = <Path extends string>(path: Path, name: string) =>
   })
 
 const routeTree = root.addChildren([
-  section('/', 'dashboard'),
+  createRoute({ getParentRoute: () => root, path: '/', component: DashboardRoute, staticData: { title: 'nav.dashboard' } }),
+  createRoute({ getParentRoute: () => root, path: '/forecast', component: ForecastRoute, staticData: { title: 'forecast.title' } }),
   createRoute({
     getParentRoute: () => root,
     path: '/transactions',

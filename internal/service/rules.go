@@ -283,6 +283,8 @@ type undoData struct {
 	// Which payments belonged to which recurring payment, and the recurring payments as they were.
 	Links  []linkChange `json:"links,omitempty"`
 	Series *seriesUndo  `json:"series,omitempty"`
+	// A suggestion of a rule that people said no to: the undo offers it again.
+	RuleDismissal string `json:"ruleDismissal,omitempty"`
 }
 
 // debtUndo is a debt as it was, with its schedule: closing, deleting and changes of the schedule
@@ -855,6 +857,11 @@ func (s *Rules) Undo(ctx context.Context, user db.User, id int64) error {
 		if u.WithRules {
 			if err := putRules(ctx, q, user.HouseholdID, u.Rules); err != nil {
 				return err
+			}
+		}
+		if u.RuleDismissal != "" {
+			if err := q.DeleteRulesDismissed(ctx, db.DeleteRulesDismissedParams{HouseholdID: user.HouseholdID, Key: u.RuleDismissal}); err != nil {
+				return fmt.Errorf("offering a suggestion again: %w", err)
 			}
 		}
 		return forgetUndos(ctx, q, user.HouseholdID)

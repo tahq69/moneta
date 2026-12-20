@@ -57,6 +57,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/{id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say whether the money of an account is there to spend */
+        put: operations["set-account-in-forecast"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/{id}/known/{known}": {
         parameters: {
             query?: never;
@@ -174,6 +191,23 @@ export interface paths {
         post?: never;
         /** Delete a category; its payments go to another one */
         delete: operations["delete-category"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is free until payday, what is expected, and what needs attention */
+        get: operations["get-dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -627,6 +661,40 @@ export interface paths {
         put?: never;
         /** What a rule would do with the newest payments; nothing is saved */
         post: operations["preview-rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rules that would do what people do by hand again and again */
+        get: operations["list-rule-suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/suggestions/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that a suggestion is not wanted: it is never offered again */
+        post: operations["dismiss-rule-suggestion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1351,6 +1419,39 @@ export interface components {
             readonly $schema?: string;
             archived: boolean;
         };
+        Attention: {
+            /**
+             * Format: int64
+             * @description Balance: the account
+             */
+            account?: number;
+            /**
+             * Format: int64
+             * @description Unsorted, transfers, cash, price, stopped, savings, recurring and rules: how many
+             */
+            count?: number;
+            /**
+             * Format: date
+             * @description Late: the day it was due. Old: the day of the newest payment
+             */
+            date?: string;
+            /** Format: int64 */
+            debt?: number;
+            /**
+             * Format: int64
+             * @description Balance: cents that the bank has more than Moneta
+             */
+            difference?: number;
+            /** @enum {string} */
+            kind: "late" | "balance" | "old" | "unsorted" | "transfers" | "cash" | "loan" | "price" | "stopped" | "savings" | "recurring" | "rules";
+            lender?: string;
+            /** @description Late: the recurring payment or the debt */
+            name?: string;
+            /** @description Loan: the number of the contract */
+            reference?: string;
+            /** Format: int64 */
+            series?: number;
+        };
         AvailableUpdate: {
             /** @description What is new, in the user's language; can be empty */
             notes: string[];
@@ -1625,6 +1726,20 @@ export interface components {
              * @description Cents Moneta did not know of; negative: money was missing
              */
             difference: number;
+        };
+        Dashboard: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Dashboard.json
+             */
+            readonly $schema?: string;
+            /** @description What needs people; the page puts them in order */
+            attention: components["schemas"]["Attention"][];
+            /** @description Missing: there are no recurring payments, so nobody knows what comes */
+            forecast?: components["schemas"]["Forecast"];
+            /** Format: date */
+            today: string;
         };
         Dated: {
             /**
@@ -1973,6 +2088,15 @@ export interface components {
             /** @description Contract numbers in payments that no debt has */
             unknown: components["schemas"]["UnknownLoan"][];
         };
+        "Dismiss-rule-suggestionRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Dismiss-rule-suggestionRequest.json
+             */
+            readonly $schema?: string;
+            key: string;
+        };
         "Dismiss-series-suggestionRequest": {
             /**
              * Format: uri
@@ -2051,6 +2175,82 @@ export interface components {
              * @example https://example.com/errors/example
              */
             type: string;
+        };
+        Forecast: {
+            accounts: components["schemas"]["ForecastAccount"][];
+            /** @description As far as people can look ahead, by date */
+            events: components["schemas"]["ForecastEvent"][];
+            /**
+             * Format: int64
+             * @description Cents left of it after what is expected until that day
+             */
+            free: number;
+            /**
+             * Format: date
+             * @description The next payday; missing: nobody said which income it is, or there is none
+             */
+            payday?: string;
+            /**
+             * Format: int64
+             * @description Cents in the counted accounts now
+             */
+            start: number;
+            /** Format: date */
+            today: string;
+            /**
+             * Format: date
+             * @description The last day that the free money has to last
+             */
+            until: string;
+        };
+        ForecastAccount: {
+            /** Format: int64 */
+            balance: number;
+            /** @description Whether its money is there to spend */
+            counted: boolean;
+            /** Format: int64 */
+            id: number;
+        };
+        ForecastEvent: {
+            /** @description The amount is another one each time */
+            about: boolean;
+            /** Format: int64 */
+            account: number;
+            /**
+             * Format: int64
+             * @description Cents without a sign
+             */
+            amount: number;
+            /** Format: int64 */
+            category?: number;
+            /**
+             * Format: date
+             * @description One that should be here by now is expected today
+             */
+            date: string;
+            /** Format: int64 */
+            debt?: number;
+            key: string;
+            /** @enum {string} */
+            kind: "out" | "in" | "move";
+            /**
+             * Format: date
+             * @description The day it should have come
+             */
+            late?: string;
+            name: string;
+            /** @description Income of the payday */
+            payday?: boolean;
+            /**
+             * Format: int64
+             * @description One of series and debt
+             */
+            series?: number;
+            /**
+             * Format: int64
+             * @description A move between own accounts: where it goes, when Moneta knows it
+             */
+            to?: number;
         };
         Format: {
             /**
@@ -2676,6 +2876,39 @@ export interface components {
             /** @description The payments that get its category, as they are now */
             transactions: components["schemas"]["Transaction"][];
         };
+        RuleSuggestion: {
+            /**
+             * Format: int64
+             * @description How many payments were chosen by hand
+             */
+            byHand: number;
+            /** Format: int64 */
+            category?: number;
+            /**
+             * Format: int64
+             * @description How many other payments would get the same now
+             */
+            changes: number;
+            debt?: components["schemas"]["DebtTo"];
+            /** @description Tells it from others; a dismissed one is never offered again */
+            key: string;
+            /**
+             * Format: int64
+             * @description The newest of the payments it is made from
+             */
+            payment: number;
+            /** @description What the rule would look for */
+            words: string;
+        };
+        RuleSuggestions: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RuleSuggestions.json
+             */
+            readonly $schema?: string;
+            suggestions: components["schemas"]["RuleSuggestion"][];
+        };
         RulesOutputBody: {
             /**
              * Format: uri
@@ -3059,6 +3292,15 @@ export interface components {
             user?: components["schemas"]["User"];
             /** @description The running app version */
             version: string;
+        };
+        "Set-account-in-forecastRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-account-in-forecastRequest.json
+             */
+            readonly $schema?: string;
+            counted: boolean;
         };
         "Set-debt-closedRequest": {
             /**
@@ -3599,6 +3841,39 @@ export interface operations {
             };
         };
     };
+    "set-account-in-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-account-in-forecastRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "forget-account-name": {
         parameters: {
             query?: {
@@ -3908,6 +4183,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
             };
             /** @description Error */
             default: {
@@ -5107,6 +5411,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-rule-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSuggestions"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "dismiss-rule-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Dismiss-rule-suggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
                 };
             };
             /** @description Error */

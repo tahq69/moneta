@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { useAccounts, usePeople } from '@/api/accounts'
 import { useCategoryList } from '@/api/categories'
 import { useDebts } from '@/api/debts'
-import { usePacks, useRuleActions, useRuleNames, useRules } from '@/api/rules'
+import { usePacks, useRuleActions, useRuleNames, useRules, useRuleSuggestions } from '@/api/rules'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -82,7 +82,7 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-/** Settings → Rules on the server. Suggestions come with M8, debts with M6 and tags with M11. */
+/** Settings → Rules on the server. Tags come with M11. */
 export function Rules() {
   const navigate = useNavigate()
   const rules = useRules()
@@ -93,16 +93,17 @@ export function Rules() {
   const nameOf = useRuleNames()
   const actions = useRuleActions()
   const debts = useDebts()
-  const queries = [rules, packs, categories, accounts, people, debts]
+  const suggestions = useRuleSuggestions()
+  const queries = [rules, packs, categories, accounts, people, debts, suggestions]
   const failed = queries.find((q) => q.error)?.error
   return (
     <RulesPage
       data={
-        rules.data && packs.data && categories.data && accounts.data && people.data && debts.data
+        rules.data && packs.data && categories.data && accounts.data && people.data && debts.data && suggestions.data
           ? {
               rules: rules.data,
               packs: packs.data,
-              suggestions: [],
+              suggestions: suggestions.data,
               categories: categories.data.categories,
               debts: debts.data.debts,
               tags: [],
@@ -120,8 +121,10 @@ export function Rules() {
       onCheckAll={() => actions.checkAll(rules.data ?? [], (id) => nameOf(id) ?? '')}
       onApplyAll={actions.applyAll}
       onNew={() => void navigate({ to: '/rules/new' })}
-      onMake={({ payment, category }) => void navigate({ to: '/rules/new', search: { payment, category } })}
-      onDismiss={() => Promise.reject(new Error('Suggestions come with M8'))}
+      onMake={({ payment, category, debt }) =>
+        void navigate({ to: '/rules/new', search: { payment, category, debt: typeof debt?.to === 'number' ? debt.to : undefined } })
+      }
+      onDismiss={actions.dismissSuggestion}
       onChange={({ id }) => void navigate({ to: '/rules/$id', params: { id: String(id) } })}
       onOpenPayments={({ id }) => void navigate({ to: '/transactions', search: { month: 'all', rule: id } })}
     />

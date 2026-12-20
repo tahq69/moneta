@@ -35,7 +35,7 @@ and withdrawals came with M5.
 or in Settings → Rules, with its effect shown first; it can be changed, ordered, switched off, deleted (keep or clear)
 and every change can be undone. "Apply all rules", "Let the rules decide", rules on import and on cash payments, the
 ready-made rules (Swedbank, Revolut, Latvian shops) in the first-run wizard and in Settings. The other results of a rule (transfers, debts, recurring payments, tags) come
-with their milestones; suggestions with M8.
+with their milestones; suggestions came with M8.
 
 **M5 Transfers and savings**: money between own accounts is neither spending nor income on the server. The matcher,
 withdrawals to wallets, counted cash and chains of savings are pure functions (`internal/transfers`). Imports join clear
@@ -228,13 +228,21 @@ and later install v0.0.2 over it without losing anything.
 
 - [x] Screens in Storybook on invented data: Pages/Dashboard (what is free until payday, the month, "Needs your attention",
   what comes next, debts, savings, accounts), Pages/Look ahead (30, 60 and 90 days), suggestions in Pages/Rules
-- [ ] The forecast as a pure function, tests first (§7.7). `web/.storybook/useFakeDashboard.ts` is a simple version of it;
-  `web/src/lib/forecast.ts` has what the screens work out themselves (balances by day, the lowest point, accounts below zero)
-- [ ] Migration and service: accounts that do not count in the forecast, dismissed suggestions of rules
-- [ ] "Needs attention": one query for each kind, in the order of `byWeight` (`web/src/lib/dashboard.ts`)
-- [ ] Suggestions of rules (§7.10). `web/.storybook/useFakeRules.ts` is a simple version
-- [ ] API: the shapes the screens expect are in `web/src/lib/dashboard.ts`, `forecast.ts` and `rules.ts`
-- [ ] Connect the screens (`DashboardPage` replaces the first page of the app, `/forecast` is new), e2e
+- [x] The forecast as a pure function, tests first (§7.7): `internal/forecast` (which events count, the payday, what is
+  free until the day before it). The balance of every day is still added up by `web/src/lib/forecast.ts`, from the same events
+- [x] Migration 00009 and service: accounts that do not count in the forecast (`accounts.in_forecast`), dismissed suggestions of
+  rules (`rules_dismissed`)
+- [x] "Needs attention" (`internal/service/dashboard.go`): one list from the other services, in the order of `byWeight`;
+  `below` (accounts that will be short) is worked out by the page from the forecast, as in Storybook
+- [x] Suggestions of rules (§7.10): `internal/service/suggestions.go`; dismissing is undoable like other changes of rules
+- [x] API: `get-dashboard`, `set-account-in-forecast`, `list-rule-suggestions`, `dismiss-rule-suggestion`; the page puts the
+  rest of the dashboard together from the lists it already has (payments of the newest month, debts, savings, accounts)
+- [x] Connect the screens (`DashboardRoute` is the first page of the app, `ForecastRoute` is `/forecast`; suggestions in Settings →
+  Rules), e2e (`web/e2e/dashboard.spec.ts`); tests in `internal/server/dashboard_test.go` with isolation
+- [ ] Look at the real app at desktop and phone width, light and dark
+- Known deviations: new rules of a pack stay offered in Settings → Rules (the designed `Attention` has no kind for them); a
+  suggestion can give a category or a debt, not a transfer (the wizard cannot start from one). The Storybook fakes
+  (`useFakeDashboard.ts`, `useFakeRules.ts`) stay for the stories
 
 ### M9 Backups, phone access, polish (spec §11)
 

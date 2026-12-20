@@ -19,3 +19,6 @@ UPDATE accounts SET archived = ? WHERE id = ? AND household_id = ? RETURNING *;
 
 -- name: DeleteAccount :execrows
 DELETE FROM accounts WHERE id = ? AND household_id = ?;
+
+-- name: SetAccountInForecast :execrows
+UPDATE accounts SET in_forecast = ? WHERE id = ? AND household_id = ?;

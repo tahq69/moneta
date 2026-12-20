@@ -1,6 +1,12 @@
 import { ArrowLeftIcon, RepeatIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useDashboard, useForecastActions } from '@/api/dashboard'
+import { useDebts } from '@/api/debts'
 
 import { Columns } from '@/components/Columns'
 import { ForecastAccountsSheet } from '@/components/ForecastAccountsSheet'
@@ -57,6 +63,46 @@ type Props = Actions & {
 }
 
 // Designed in Storybook (Pages/Look ahead). M8 connects it to the API and to its place in router.tsx.
+/** The page that looks ahead, on the server. Reached from the dashboard. */
+export function ForecastRoute() {
+  const navigate = useNavigate()
+  const dashboard = useDashboard()
+  const categories = useCategoryList()
+  const debts = useDebts()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const { count } = useForecastActions()
+  const queries = [dashboard, categories, debts, accounts, people]
+  const failed = queries.find((q) => q.error)?.error
+  return (
+    <ForecastPage
+      data={
+        dashboard.data && categories.data && debts.data && accounts.data && people.data
+          ? {
+              forecast: dashboard.data.forecast,
+              categories: categories.data.categories,
+              debts: debts.data.debts,
+              accounts: accounts.data,
+              people: people.data,
+            }
+          : undefined
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onBack={() => void navigate({ to: '/' })}
+      onOpenEvent={({ series, debt }) =>
+        void (series
+          ? navigate({ to: '/recurring/$id', params: { id: String(series) } })
+          : debt
+            ? navigate({ to: '/debts/$id', params: { id: String(debt) } })
+            : navigate({ to: '/recurring' }))
+      }
+      onOpenRecurring={() => void navigate({ to: '/recurring' })}
+      onCount={count}
+    />
+  )
+}
+
 export function ForecastPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

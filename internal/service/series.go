@@ -372,6 +372,18 @@ type DueView struct {
 	Payday   bool
 }
 
+// duesOf lists the times a recurring payment is due in a month.
+func (b *seriesBook) duesOf(v SeriesView, month, today string) []DueView {
+	var out []DueView
+	for _, d := range recurring.DuesOf(b.engine(v.Series), b.own[v.ID], v.Look, month, today) {
+		out = append(out, DueView{
+			Key: fmt.Sprintf("%d/%s", v.ID, d.On), Series: v.ID, Name: v.Name, Kind: v.Kind, Category: v.Category,
+			Account: v.AccountID.Int64, Date: d.Day, Amount: d.Amount, About: v.Varies, State: d.State, Paid: d.Paid, Payday: v.Payday,
+		})
+	}
+	return out
+}
+
 // debtDues are the payments of debts in a month: their payment, or the instalment of that month.
 func debtDues(ctx context.Context, q *db.Queries, householdID int64, all []db.ListTransactionsBetweenRow, month, today string) ([]DueView, error) {
 	list, err := q.ListDebts(ctx, householdID)
@@ -591,12 +603,7 @@ func (s *Series) Overview(ctx context.Context, user db.User, month string) (Seri
 		for _, r := range b.rows {
 			v := b.view(r, today)
 			out.Series = append(out.Series, v)
-			for _, d := range recurring.DuesOf(b.engine(r), b.own[r.ID], v.Look, month, today) {
-				out.Dues = append(out.Dues, DueView{
-					Key: fmt.Sprintf("%d/%s", r.ID, d.On), Series: r.ID, Name: r.Name, Kind: r.Kind, Category: v.Category,
-					Account: r.AccountID.Int64, Date: d.Day, Amount: d.Amount, About: r.Varies, State: d.State, Paid: d.Paid, Payday: r.Payday,
-				})
-			}
+			out.Dues = append(out.Dues, b.duesOf(v, month, today)...)
 		}
 		more, err := debtDues(ctx, q, user.HouseholdID, b.all, month, today)
 		if err != nil {

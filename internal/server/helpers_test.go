@@ -59,10 +59,11 @@ func newTestApp(t *testing.T) *testApp {
 		Load:    func() update.State { return updateState },
 		Save:    func(s update.State) error { updateState = s; return nil },
 	}
+	transactions, debts, series, transfers, rules := service.NewTransactions(s), service.NewDebts(s), service.NewSeries(s), service.NewTransfers(s), service.NewRules(s)
 	handler := New(Config{
 		UI: ui,
 		Deps: api.Deps{
-			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: service.NewTransactions(s), Rules: service.NewRules(s), Transfers: service.NewTransfers(s), Debts: service.NewDebts(s), Series: service.NewSeries(s), Updates: updates,
+			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Dashboard: service.NewDashboard(s, transactions, debts, series, transfers, rules), Updates: updates,
 			Sessions: session.New(s.Queries, []byte("test secret")),
 		},
 	})

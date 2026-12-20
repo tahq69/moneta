@@ -7,8 +7,13 @@ import {
   SproutIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useDashboard } from '@/api/dashboard'
 
 import { AttentionList } from '@/components/AttentionList'
 import { Columns } from '@/components/Columns'
@@ -56,7 +61,73 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Dashboard). M8 connects it to the API and to its place in router.tsx.
+/** The first page of the app, on the server. */
+export function DashboardRoute() {
+  const navigate = useNavigate()
+  const dashboard = useDashboard()
+  const categories = useCategoryList()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const error = [dashboard, categories, accounts, people].find((q) => q.error)?.error
+  const open = (to: string, { params, search }: { params?: Record<string, string>; search?: Record<string, unknown> } = {}) =>
+    void navigate({ to, params, search } as never)
+
+  function openAttention(item: Attention) {
+    switch (item.kind) {
+      case 'below':
+        return open('/forecast')
+      case 'late':
+        if (item.series) return open('/recurring/$id', { params: { id: String(item.series) } })
+        return item.debt ? open('/debts/$id', { params: { id: String(item.debt) } }) : open('/recurring')
+      case 'balance':
+      case 'old':
+        return open('/import')
+      case 'unsorted':
+        return open('/transactions', { search: { month: 'all', category: 'none' } })
+      case 'transfers':
+      case 'cash':
+        return open('/transactions', { search: { month: 'all' } })
+      case 'loan':
+        return open('/debts')
+      case 'price':
+      case 'stopped':
+      case 'recurring':
+        return open('/recurring')
+      case 'savings':
+        return open('/savings')
+      case 'rules':
+        return open('/settings/rules')
+    }
+  }
+
+  return (
+    <DashboardPage
+      data={
+        dashboard.data && categories.data && accounts.data && people.data
+          ? { ...dashboard.data, categories: categories.data.categories, accounts: accounts.data, people: people.data }
+          : undefined
+      }
+      error={error?.message}
+      onRetry={() => void Promise.all([dashboard.refetch(), categories.refetch(), accounts.refetch(), people.refetch()])}
+      onOpenAttention={openAttention}
+      onOpenForecast={() => open('/forecast')}
+      onOpenEvent={({ series, debt }) => (series ? open('/recurring/$id', { params: { id: String(series) } }) : debt ? open('/debts/$id', { params: { id: String(debt) } }) : open('/recurring'))}
+      onOpenPayments={(part) => {
+        const month = dashboard.data?.month
+        if (part === 'debts') return open('/transactions', { search: { month, kind: 'debt' } })
+        if (part === 'savings') return open('/transactions', { search: { month, kind: 'transfer' } })
+        return open('/transactions', { search: { month, category: part } })
+      }}
+      onOpenRecurring={() => open('/recurring')}
+      onOpenDebts={() => open('/debts')}
+      onOpenSavings={() => open('/savings')}
+      onOpenAccounts={() => open('/accounts')}
+      onOpenImport={() => open('/import')}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Dashboard); DashboardRoute connects it to the API.
 export function DashboardPage({ data, error, onRetry, ...actions }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

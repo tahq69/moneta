@@ -17,6 +17,7 @@ import type {
   Rule,
   RuleChanges,
   RuleDraft,
+  RuleSuggestion,
 } from '@/lib/rules'
 import { resultName, ruleName } from '@/lib/rules'
 import type { Transaction, TransferTarget } from '@/lib/transactions'
@@ -89,6 +90,19 @@ export function useRules() {
   return useQuery({
     queryKey: RULES,
     queryFn: async () => (await unwrap(api.GET('/api/rules'))).rules.map(ruleFromApi),
+  })
+}
+
+/** What people chose by hand again and again: rules that would do it for them (spec §7.10). */
+export function useRuleSuggestions() {
+  return useQuery({
+    queryKey: [...RULES, 'suggestions'],
+    queryFn: async (): Promise<RuleSuggestion[]> =>
+      (await unwrap(api.GET('/api/rules/suggestions'))).suggestions.map(({ category, debt, ...rest }) => ({
+        ...rest,
+        category,
+        debt: debtResultOf(debt),
+      })),
   })
 }
 
@@ -195,6 +209,9 @@ export function useRuleActions() {
           : unwrap(api.POST('/api/rules', { body })),
       )
     },
+    /** Never offered again; the way back offers it once more. */
+    dismissSuggestion: ({ key }: RuleSuggestion): Promise<Pick<Done, 'undo'>> =>
+      done(unwrap(api.POST('/api/rules/suggestions/dismiss', { body: { key } }))),
     toggle: ({ id }: Rule, on: boolean) => changed(unwrap(api.PUT('/api/rules/{id}/on', { params: { path: { id } }, body: { on } }))),
     move: ({ id }: Rule, position: number) =>
       changed(unwrap(api.PUT('/api/rules/{id}/position', { params: { path: { id } }, body: { position } }))),

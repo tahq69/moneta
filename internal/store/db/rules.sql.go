@@ -10,6 +10,20 @@ import (
 	"database/sql"
 )
 
+const addRulesDismissed = `-- name: AddRulesDismissed :exec
+INSERT OR IGNORE INTO rules_dismissed (household_id, key) VALUES (?, ?)
+`
+
+type AddRulesDismissedParams struct {
+	HouseholdID int64
+	Key         string
+}
+
+func (q *Queries) AddRulesDismissed(ctx context.Context, arg AddRulesDismissedParams) error {
+	_, err := q.db.ExecContext(ctx, addRulesDismissed, arg.HouseholdID, arg.Key)
+	return err
+}
+
 const countRulesByCategory = `-- name: CountRulesByCategory :many
 SELECT category_id, count(*) AS rules FROM rules
 WHERE household_id = ? AND category_id IS NOT NULL
@@ -139,6 +153,20 @@ func (q *Queries) DeleteRule(ctx context.Context, arg DeleteRuleParams) (int64, 
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const deleteRulesDismissed = `-- name: DeleteRulesDismissed :exec
+DELETE FROM rules_dismissed WHERE household_id = ? AND key = ?
+`
+
+type DeleteRulesDismissedParams struct {
+	HouseholdID int64
+	Key         string
+}
+
+func (q *Queries) DeleteRulesDismissed(ctx context.Context, arg DeleteRulesDismissedParams) error {
+	_, err := q.db.ExecContext(ctx, deleteRulesDismissed, arg.HouseholdID, arg.Key)
+	return err
 }
 
 const deleteUndos = `-- name: DeleteUndos :exec
@@ -331,6 +359,34 @@ func (q *Queries) ListRules(ctx context.Context, householdID int64) ([]Rule, err
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRulesDismissed = `-- name: ListRulesDismissed :many
+SELECT key FROM rules_dismissed WHERE household_id = ? ORDER BY key
+`
+
+// Suggestions of rules that people said no to (spec section 7.10).
+func (q *Queries) ListRulesDismissed(ctx context.Context, householdID int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listRulesDismissed, householdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		items = append(items, key)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

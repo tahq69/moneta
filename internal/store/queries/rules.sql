@@ -91,3 +91,13 @@ INSERT INTO undos (household_id, data) VALUES (?, ?) RETURNING id;
 
 -- name: GetUndo :one
 SELECT data FROM undos WHERE id = ? AND household_id = ?;
+
+-- Suggestions of rules that people said no to (spec section 7.10).
+-- name: ListRulesDismissed :many
+SELECT key FROM rules_dismissed WHERE household_id = ? ORDER BY key;
+
+-- name: AddRulesDismissed :exec
+INSERT OR IGNORE INTO rules_dismissed (household_id, key) VALUES (?, ?);
+
+-- name: DeleteRulesDismissed :exec
+DELETE FROM rules_dismissed WHERE household_id = ? AND key = ?;
