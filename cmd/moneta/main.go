@@ -135,9 +135,17 @@ func runDesktop(opt options) (err error) {
 	defer func() { err = errors.Join(err, logFile.Close()) }()
 
 	languages := make(chan string, 1)
+	tellLanguage := func(lang string) {
+		select {
+		case <-languages: // an older one nobody read yet
+		default:
+		}
+		languages <- lang
+	}
 	a, err := startApp(context.Background(), dir, opt.addr, hooks{
-		onSetup: func(lang string) { languages <- lang },
-		quit:    desktop.StopTray,
+		onSetup:    tellLanguage,
+		onLanguage: tellLanguage,
+		quit:       desktop.StopTray,
 	})
 	if err != nil {
 		return err
@@ -146,7 +154,10 @@ func runDesktop(opt options) (err error) {
 	if lang == "" {
 		lang = desktop.Language()
 	}
-	tray := desktop.Tray{Language: lang, Languages: languages, URL: a.url, DataDir: dir.Path()}
+	tray := desktop.Tray{
+		Language: lang, Languages: languages, URL: a.url, DataDir: dir.Path(),
+		PhoneOn: dir.Settings().Phone, PhoneChanges: a.phone.changes, SetPhone: a.setPhone,
+	}
 	serveErr := make(chan error, 1)
 	tray.Run(func() {
 		go func() {

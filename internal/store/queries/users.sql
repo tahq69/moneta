@@ -25,6 +25,9 @@ UPDATE users SET display_name = ?, language = ?, theme = ?
 WHERE id = ? AND household_id = ?
 RETURNING *;
 
+-- name: SetLastSeenVersion :exec
+UPDATE users SET last_seen_version = ? WHERE id = ? AND household_id = ?;
+
 -- name: UpdateUserPassword :one
 UPDATE users SET password_hash = ?, session_version = session_version + 1
 WHERE id = ? AND household_id = ?

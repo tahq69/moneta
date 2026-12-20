@@ -33,6 +33,11 @@ type Settings struct {
 	Port int `json:"port,omitempty"`
 	// Update is the last update check.
 	Update update.State `json:"update,omitzero"`
+	// BackupDir is the folder the person chose for backups. Empty means the one in the data folder.
+	BackupDir string `json:"backupDir,omitempty"`
+	// Phone is on when the app also listens on the home network (spec §9.3). A choice of the
+	// person at this PC: off until they switch it on.
+	Phone bool `json:"phone,omitempty"`
 }
 
 // DefaultPath returns %LOCALAPPDATA%\Moneta. It is deliberately not in Roaming or

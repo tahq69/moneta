@@ -205,6 +205,12 @@ the owner's confirmation.
 | 2026-12-20 | The payday is the income that people marked, else the largest income that is still to come; what is free is counted to the day before it, or to the end of the month when there is no income (assumed, confirm later) | Spec §7.7; the same rule as the fake of Storybook |
 | 2026-12-20 | A suggestion of a rule is one set of words (the longest digit-free part of the name, else of the description) with one result chosen by hand at least 3 times and by at least 75% of the payments with those words. Only categories and debts are suggested, not transfers. Dismissing is stored by the key `words\|result` and can be undone with the undo of rules | Spec §7.10; the wizard starts from a category or a debt only |
 | 2026-12-20 | The dashboard answer of the server holds only the forecast and "Needs your attention"; the month, debts and savings come from the answers of their own pages, so no number is worked out twice. The page works out `below` (accounts that will be short) from the forecast | Keeps one owner for every number (spec §2) |
+| 2026-12-20 | Phone access listens on each private address of the computer (not on `0.0.0.0`) next to 127.0.0.1, is remembered in `settings.json` (`phone`), and follows the network when it is asked again. What belongs to the computer (folder choice, phone switch, start with Windows, opening folders) is refused with 403 when the request does not come from the computer itself, besides being left out of the screens on a phone | The spec (§9.3) wants no listening without a choice and "can be turned off only on the PC"; binding one address at a time avoids the clash of `0.0.0.0` with the loopback socket on the same port |
+| 2026-12-20 | Five wrong passwords in a row for one name make that name wait a minute, also when the next password is right, kept in memory and counted for names that do not exist (assumed, confirm later) | Slows guessing from phones without a table; a restart clears it, which is fine for a family app |
+| 2026-12-20 | The automatic backup is made when the first run ends (so a new budget is safe at once), then when the newest one is a day old, checked every hour; never while the database has no household. Rotation is §9.4: 14 days, 8 weeks, 90 days for the ones before an update or a restore, manual ones stay. "No backup for more than 3 days" and "the folder cannot be reached" go to "Needs your attention" | A backup of an empty first run would be refused by a restore; the computer is often asleep at a fixed hour |
+| 2026-12-20 | Choosing another backup folder copies the backups that exist into it and keeps new ones there; a folder that cannot be reached sends them to the folder of Moneta until it is back. Backups are named in UTC (`moneta-YYYYMMDD-HHMMSS-<reason>.db`) | Spec §6.11; the name is also what rotation and the list read |
+| 2026-12-20 | "Start with Windows" is the `Run` key of the user (`HKCU`), written by Settings and by the installer's task alike, instead of a shortcut in the Startup folder | One thing for both to switch, and the uninstaller removes it; nothing was released before, so there is nothing to migrate |
+| 2026-12-20 | A release note is a sentence or `{text, to}` in `internal/whatsnew/notes/<version>.json` (`{date, notes: {en, lv, ru}}`); the `whatsnew.json` of a release stays the plain sentences by language (`node installer/release-notes.mjs <version> --asset`), so older apps can still read it | The screens show a link to a page; the update check reads only text |
 
 ## Notes for later milestones
 
@@ -220,7 +226,6 @@ the owner's confirmation.
   New ready-made rules of a pack are still offered only in Settings → Rules: the designed `Attention` has no kind for them.
 - M5 leftovers: Pages/App/Savings and Pages/App/Transactions show "could not load" in Storybook, because
   `.storybook/fakeApi.ts` has no answers for them (the designed pages have their own stories on the fakes).
-- M9, before phone access: limit repeated wrong passwords. While the app only listens on
-  127.0.0.1 the slow bcrypt check is enough. Backup rotation is also M9; pre-update backups are
-  kept forever until then.
+- M9 (done): wrong passwords wait, backups rotate, phone access listens on the home network. Not done: a performance check
+  with several years of rows, a day of use on a real phone, the update wizard beyond notes, code signing.
 

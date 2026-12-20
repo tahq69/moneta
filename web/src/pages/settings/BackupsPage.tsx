@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useBackupActions, useBackups } from '@/api/backups'
 import { BackupFolderSheet } from '@/components/BackupFolderSheet'
 import { BackupSheet } from '@/components/BackupSheet'
 import { ListRow } from '@/components/ListRow'
@@ -68,7 +69,14 @@ type Props = Actions & {
   here?: boolean
 }
 
-// Designed in Storybook (Pages/Backups). M9 connects it to the API and to its place in router.tsx.
+/** Settings → Backups on the server. */
+export function BackupsRoute() {
+  const backups = useBackups()
+  const actions = useBackupActions()
+  return <BackupsPage data={backups.data} error={backups.error?.message} onRetry={() => void backups.refetch()} {...actions} />
+}
+
+// Designed in Storybook (Pages/Backups); BackupsRoute connects it to the API.
 export function BackupsPage({ data, error, onRetry, here = onThisPc(), ...actions }: Props) {
   const { t } = useTranslation()
   if (!error && data) return <Backups {...data} {...actions} here={here} />

@@ -1,8 +1,10 @@
+import { useRouter } from '@tanstack/react-router'
 import { FolderOpenIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useComputer, useComputerActions } from '@/api/computer'
 import { AboutMoneta } from '@/components/AboutMoneta'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PanelSection } from '@/components/PanelSection'
@@ -30,7 +32,23 @@ type Props = {
   here?: boolean
 }
 
-// Designed in Storybook (Pages/General). Until M9 has the API, the app shows only AboutMoneta (see router.tsx).
+/** Settings → General on the server. */
+export function GeneralRoute() {
+  const router = useRouter()
+  const computer = useComputer()
+  const actions = useComputerActions()
+  return (
+    <GeneralPage
+      data={computer.data}
+      error={computer.error?.message}
+      onRetry={() => void computer.refetch()}
+      onOpen={(page) => router.history.push(page)}
+      {...actions}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/General); GeneralRoute connects it to the API.
 export function GeneralPage({ data, error, onRetry, onSave, onPhone, onOpenFolder, onOpen, here = onThisPc() }: Props) {
   const { t } = useTranslation()
   const [news, setNews] = useState(false)

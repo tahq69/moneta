@@ -66,7 +66,7 @@ func toForecast(f *forecast.Forecast) *Forecast {
 
 // Attention is something that needs people. Which fields count depends on the kind.
 type Attention struct {
-	Kind       string `json:"kind" enum:"late,balance,old,unsorted,transfers,cash,loan,price,stopped,savings,recurring,rules"`
+	Kind       string `json:"kind" enum:"late,balance,old,unsorted,transfers,cash,loan,price,stopped,savings,recurring,rules,backup"`
 	Count      int    `json:"count,omitempty" doc:"Unsorted, transfers, cash, price, stopped, savings, recurring and rules: how many"`
 	Name       string `json:"name,omitempty" doc:"Late: the recurring payment or the debt"`
 	Date       string `json:"date,omitempty" format:"date" doc:"Late: the day it was due. Old: the day of the newest payment"`
@@ -76,6 +76,7 @@ type Attention struct {
 	Difference int64  `json:"difference,omitempty" doc:"Balance: cents that the bank has more than Moneta"`
 	Reference  string `json:"reference,omitempty" doc:"Loan: the number of the contract"`
 	Lender     string `json:"lender,omitempty"`
+	Problem    string `json:"problem,omitempty" enum:"folder,late" doc:"Backup: what is wrong with the backups"`
 }
 
 // Dashboard is what the first page shows that no other page has.

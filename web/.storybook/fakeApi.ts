@@ -1,3 +1,4 @@
+import { backupsUntil, computer, folders } from '#.storybook/fakeComputer'
 import { accounts as familyAccounts, people as family } from '#.storybook/fakeHousehold'
 import type { components, paths } from '@/api/schema'
 import type { Session, Theme, User } from '@/api/session'
@@ -144,6 +145,16 @@ function defaultAnswers(language: Language, theme: Theme): Answers {
     'PATCH /api/profile': async (request) =>
       Response.json((user = { ...(user ?? anna), ...((await request.json()) as Partial<User>) })),
     'PUT /api/profile/password': null,
+    'GET /api/news': { releases: [], unseen: 0 },
+    'POST /api/news/seen': null,
+    'GET /api/computer': computer,
+    'GET /api/backups': {
+      today: '2026-03-05',
+      backups: backupsUntil('2026-03-05'),
+      folder: folders[0],
+      folders,
+      now: { household: 'Home', payments: 1240, accounts: 4, newest: '2026-03-04' },
+    },
     'GET /api/update': { enabled: true, checkedAt: '2026-03-05T10:00:00Z' },
     'POST /api/update/check': { enabled: true, checkedAt: '2026-03-06T08:30:00Z' },
     'POST /api/update/install': null,

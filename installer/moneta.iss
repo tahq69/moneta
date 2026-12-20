@@ -66,7 +66,10 @@ Source: "{#Exe}"; DestDir: "{app}"; DestName: "moneta.exe"; Flags: ignoreversion
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\moneta.exe"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\moneta.exe"; Tasks: desktopicon
-Name: "{userstartup}\{#AppName}"; Filename: "{app}\moneta.exe"; Parameters: "--background"; Tasks: autostart
+
+[Registry]
+; The same entry that Settings → General switches (internal/desktop/host_windows.go), so the two agree and the uninstaller removes it.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Moneta"; ValueData: """{app}\moneta.exe"" --background"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
 Filename: "{app}\moneta.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

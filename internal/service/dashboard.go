@@ -27,10 +27,11 @@ type Dashboard struct {
 	series       *Series
 	transfers    *Transfers
 	rules        *Rules
+	backups      *Backups
 }
 
-func NewDashboard(s *store.Store, t *Transactions, d *Debts, series *Series, tr *Transfers, r *Rules) *Dashboard {
-	return &Dashboard{store: s, now: time.Now, transactions: t, debts: d, series: series, transfers: tr, rules: r}
+func NewDashboard(s *store.Store, t *Transactions, d *Debts, series *Series, tr *Transfers, r *Rules, b *Backups) *Dashboard {
+	return &Dashboard{store: s, now: time.Now, transactions: t, debts: d, series: series, transfers: tr, rules: r, backups: b}
 }
 
 // What needs people. A kind is only in the list when there is something; the pages order them.
@@ -47,6 +48,7 @@ const (
 	AttentionSavings   = "savings"
 	AttentionRecurring = "recurring"
 	AttentionRules     = "rules"
+	AttentionBackup    = "backup"
 )
 
 // OldAfter is how many days without a new payment make the numbers on the page old.
@@ -64,6 +66,7 @@ type Attention struct {
 	Difference int64  // balance: the bank's balance less Moneta's
 	Reference  string // loan
 	Lender     string // loan
+	Problem    string // backup: "folder" or "late"
 }
 
 // DashboardView is what the dashboard needs that no other page has.
@@ -242,6 +245,14 @@ func (s *Dashboard) attention(ctx context.Context, user db.User, today string) (
 		return nil, err
 	}
 	add(AttentionRules, len(suggestions))
+
+	problem, err := s.backups.Trouble()
+	if err != nil {
+		return nil, err
+	}
+	if problem != "" {
+		out = append(out, Attention{Kind: AttentionBackup, Problem: problem})
+	}
 
 	err = s.store.Tx(ctx, func(q *db.Queries) error {
 		batches, err := q.ListImportBatches(ctx, user.HouseholdID)

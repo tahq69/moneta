@@ -54,7 +54,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'The update from the previous release failed' }
       - name: Publish
         run: |
-          Copy-Item "internal/whatsnew/notes/$env:VERSION.json" bin/release/whatsnew.json
+          node installer/release-notes.mjs $env:VERSION --asset | Out-File -Encoding utf8NoBOM bin/release/whatsnew.json
           node installer/release-notes.mjs $env:VERSION | Out-File -Encoding utf8NoBOM bin/release-notes.md
           gh release create $env:GITHUB_REF_NAME --verify-tag --title "Moneta $env:VERSION" --notes-file bin/release-notes.md `
             "bin/release/Moneta-Setup-$env:VERSION.exe" bin/release/checksums.txt bin/release/whatsnew.json

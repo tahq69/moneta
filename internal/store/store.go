@@ -67,6 +67,11 @@ func open(ctx context.Context, file, backupDir string, schema fs.FS) (*Store, er
 
 func (s *Store) Close() error { return s.sql.Close() }
 
+// Snapshot writes a checked copy of the database into dir and returns its path.
+func (s *Store) Snapshot(ctx context.Context, dir string, reason backup.Reason) (string, error) {
+	return backup.Create(ctx, s.sql, dir, reason)
+}
+
 // Tx runs fn in one transaction: all of its writes happen, or none.
 func (s *Store) Tx(ctx context.Context, fn func(*db.Queries) error) (err error) {
 	tx, err := s.sql.BeginTx(ctx, nil)

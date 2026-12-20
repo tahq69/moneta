@@ -83,7 +83,7 @@ func Restore(ctx context.Context, backupFile, dbFile string) error {
 }
 
 func freeName(dir string, now time.Time, reason Reason) (string, error) {
-	base := fmt.Sprintf("moneta-%s-%s", now.Format("20060102-150405"), reason)
+	base := fmt.Sprintf("moneta-%s-%s", now.UTC().Format("20060102-150405"), reason)
 	for i := 1; i < 100; i++ {
 		file := filepath.Join(dir, base+".db")
 		if i > 1 {
@@ -96,6 +96,21 @@ func freeName(dir string, now time.Time, reason Reason) (string, error) {
 		}
 	}
 	return "", errors.New("too many backups with the same name")
+}
+
+// Copy puts a copy of a backup in another folder. The copy gets its name only when it is whole.
+func Copy(from, to string) error {
+	if _, err := os.Stat(to); err == nil {
+		return nil // already there
+	}
+	tmp := to + ".tmp"
+	if err := copyFile(from, tmp); err != nil {
+		return errors.Join(fmt.Errorf("copying a backup: %w", err), removeIfExists(tmp))
+	}
+	if err := os.Rename(tmp, to); err != nil {
+		return errors.Join(fmt.Errorf("naming the copy: %w", err), removeIfExists(tmp))
+	}
+	return nil
 }
 
 func copyFile(from, to string) (err error) {

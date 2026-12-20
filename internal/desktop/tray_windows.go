@@ -19,6 +19,11 @@ type Tray struct {
 	Languages <-chan string
 	URL       string
 	DataDir   string
+	// PhoneOn is whether phone access is on now; PhoneChanges delivers a change made elsewhere
+	// (in Settings), SetPhone makes one from the menu.
+	PhoneOn      bool
+	PhoneChanges <-chan bool
+	SetPhone     func(on bool) error
 }
 
 // Run shows the tray icon and blocks until "Quit" or StopTray. It must be called from
@@ -30,8 +35,7 @@ func (t Tray) Run(onReady func()) {
 		systray.SetTooltip("Moneta")
 		openApp := systray.AddMenuItem("", "")
 		systray.AddSeparator()
-		phone := systray.AddMenuItem("", "")
-		phone.Disable() // M9
+		phone := systray.AddMenuItemCheckbox("", "", t.PhoneOn)
 		folder := systray.AddMenuItem("", "")
 		updates := systray.AddMenuItem("", "")
 		systray.AddSeparator()
@@ -52,6 +56,15 @@ func (t Tray) Run(onReady func()) {
 				select {
 				case <-openApp.ClickedCh:
 					t.open(t.URL)
+				case <-phone.ClickedCh:
+					on := !phone.Checked()
+					if err := t.SetPhone(on); err != nil {
+						slog.Error("changing phone access from the tray failed", "err", err)
+						break
+					}
+					setChecked(phone, on)
+				case on := <-t.PhoneChanges:
+					setChecked(phone, on)
 				case <-folder.ClickedCh:
 					t.open(t.DataDir)
 				case <-updates.ClickedCh:
@@ -68,6 +81,14 @@ func (t Tray) Run(onReady func()) {
 		}()
 		onReady()
 	}, func() { close(done) })
+}
+
+func setChecked(item *systray.MenuItem, on bool) {
+	if on {
+		item.Check()
+	} else {
+		item.Uncheck()
+	}
 }
 
 func (t Tray) open(target string) {

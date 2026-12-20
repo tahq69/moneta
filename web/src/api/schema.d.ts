@@ -91,6 +91,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The backups, where they are kept and what the budget holds now */
+        get: operations["list-backups"];
+        put?: never;
+        /** Make a backup now */
+        post: operations["create-backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the backups in another folder; the ones that exist are copied there. Only on this computer */
+        put: operations["set-backup-folder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/folder/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show the folder window of Windows. Only on this computer */
+        post: operations["pick-backup-folder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What is in a backup file, without restoring it */
+        post: operations["look-into-backup-file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the budget with a backup file; everybody logs in again */
+        post: operations["restore-backup-file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a backup */
+        delete: operations["delete-backup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/{name}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The backup as a file */
+        get: operations["download-backup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/{name}/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What is in a backup of the list, without restoring it */
+        post: operations["look-into-backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/{name}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the budget with a backup of the list; everybody logs in again */
+        post: operations["restore-backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cash": {
         parameters: {
             query?: never;
@@ -191,6 +345,58 @@ export interface paths {
         post?: never;
         /** Delete a category; its payments go to another one */
         delete: operations["delete-category"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/computer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What belongs to this computer: phone access, start with Windows, the data folder, the language for new members */
+        get: operations["get-computer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the language for new members or start with Windows. Only on this computer */
+        patch: operations["change-computer"];
+        trace?: never;
+    };
+    "/api/computer/open-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show the data folder or the backup folder in Windows. Only on this computer */
+        post: operations["open-folder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/computer/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Let phones use Moneta on the home network, or stop it. Only on this computer */
+        put: operations["set-phone-access"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -505,6 +711,40 @@ export interface paths {
         post?: never;
         /** Undo an import: its payments are deleted */
         delete: operations["undo-import"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each version brought, and how many of them this person has not seen */
+        get: operations["list-news"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/news/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** This person has read what the running version brought */
+        post: operations["mark-news-seen"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1443,10 +1683,15 @@ export interface components {
              */
             difference?: number;
             /** @enum {string} */
-            kind: "late" | "balance" | "old" | "unsorted" | "transfers" | "cash" | "loan" | "price" | "stopped" | "savings" | "recurring" | "rules";
+            kind: "late" | "balance" | "old" | "unsorted" | "transfers" | "cash" | "loan" | "price" | "stopped" | "savings" | "recurring" | "rules" | "backup";
             lender?: string;
             /** @description Late: the recurring payment or the debt */
             name?: string;
+            /**
+             * @description Backup: what is wrong with the backups
+             * @enum {string}
+             */
+            problem?: "folder" | "late";
             /** @description Loan: the number of the contract */
             reference?: string;
             /** Format: int64 */
@@ -1457,6 +1702,63 @@ export interface components {
             notes: string[];
             /** @example 1.2.4 */
             version: string;
+        };
+        Backup: {
+            /**
+             * Format: date-time
+             * @description When it was made, in UTC
+             */
+            at: string;
+            /** @example moneta-20261130-061200-auto.db */
+            name: string;
+            /**
+             * @description Why it was made
+             * @enum {string}
+             */
+            reason: "auto" | "manual" | "pre-update" | "pre-restore";
+            /**
+             * Format: int64
+             * @description Bytes
+             */
+            size: number;
+        };
+        BackupFolder: {
+            /** @enum {string} */
+            kind: "app" | "documents" | "onedrive" | "drive" | "other";
+            /** @description The folder cannot be reached; until it is back, backups go to the folder of Moneta */
+            missing?: boolean;
+            path: string;
+        };
+        BackupFolderInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/BackupFolderInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description A folder on this computer */
+            path: string;
+        };
+        BackupsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/BackupsOutputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The newest first */
+            backups: components["schemas"]["Backup"][];
+            /** @description Where new backups go */
+            folder: components["schemas"]["BackupFolder"];
+            /** @description Where they could be kept */
+            folders: components["schemas"]["BackupFolder"][];
+            /** @description What the budget holds now */
+            now: components["schemas"]["Contents"];
+            /**
+             * Format: date
+             * @description Today on this computer
+             */
+            today: string;
         };
         Batch: {
             /**
@@ -1688,6 +1990,33 @@ export interface components {
             readonly $schema?: string;
             rules: components["schemas"]["RuleChanges"][];
         };
+        Computer: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Computer.json
+             */
+            readonly $schema?: string;
+            dataFolder: string;
+            /**
+             * @description Of the login page and of new members
+             * @enum {string}
+             */
+            language: "en" | "lv" | "ru";
+            phone: components["schemas"]["PhoneAccess"];
+            startWithWindows: boolean;
+        };
+        ComputerChangeInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ComputerChangeInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            language?: "en" | "lv" | "ru";
+            startWithWindows?: boolean;
+        };
         Condition: {
             /** Format: int64 */
             account?: number;
@@ -1717,6 +2046,24 @@ export interface components {
             to?: number;
             /** @description text: one of them is enough */
             words?: string[];
+        };
+        Contents: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Contents.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            accounts: number;
+            household: string;
+            /**
+             * Format: date
+             * @description The day of the newest payment
+             */
+            newest?: string;
+            /** Format: int64 */
+            payments: number;
         };
         Counted: {
             /** Format: date */
@@ -2553,6 +2900,26 @@ export interface components {
             /** @description How it is called in statements: a rule finds its payments by this */
             words?: string;
         };
+        NewsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/NewsOutputBody.json
+             */
+            readonly $schema?: string;
+            /** @description All versions, the newest first */
+            releases: components["schemas"]["Release"][];
+            /**
+             * Format: int64
+             * @description How many of the first ones this person has not seen yet
+             */
+            unseen: number;
+        };
+        Note: {
+            text: string;
+            /** @description The page where people can see it */
+            to?: string;
+        };
         OnceFields: {
             /**
              * Format: int64
@@ -2560,6 +2927,16 @@ export interface components {
              */
             amount: number;
             month: string;
+        };
+        OpenFolderInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/OpenFolderInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            which: "data" | "backups";
         };
         Pack: {
             /** @description Only useful with this bank */
@@ -2666,6 +3043,26 @@ export interface components {
             /** @description Needed when login is true */
             username: string;
         };
+        PhoneAccess: {
+            /** @description What to type on the phone. Missing while there is no network */
+            address?: string;
+            /** @description Moneta listens on the home network, and not only on this computer */
+            on: boolean;
+            /**
+             * @description Why phones will not get through: no network, a network that Windows calls public, or a firewall that lets nobody in
+             * @enum {string}
+             */
+            problem?: "offline" | "public" | "blocked";
+        };
+        PhoneInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PhoneInputBody.json
+             */
+            readonly $schema?: string;
+            on: boolean;
+        };
         Pick: {
             /**
              * Format: int64
@@ -2673,6 +3070,16 @@ export interface components {
              */
             category?: number;
             key: string;
+        };
+        PickedFolderOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PickedFolderOutputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Missing when the window was closed without a choice */
+            folder?: components["schemas"]["BackupFolder"];
         };
         PreviewDebtPlanInputBody: {
             /**
@@ -2805,6 +3212,14 @@ export interface components {
             settings: components["schemas"]["Settings"];
             /** Format: date */
             to?: string;
+        };
+        Release: {
+            /** Format: date */
+            date: string;
+            /** @description In the language of the user */
+            notes: components["schemas"]["Note"][];
+            /** @example 1.2.0 */
+            version: string;
         };
         ReleaseOutputBody: {
             /**
@@ -3907,6 +4322,304 @@ export interface operations {
             };
         };
     };
+    "list-backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-backup-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupFolderInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "pick-backup-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickedFolderOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "look-into-backup-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contents"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "restore-backup-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "download-backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "look-into-backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contents"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "restore-backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "create-cash-payment": {
         parameters: {
             query?: never;
@@ -4176,6 +4889,128 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-computer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Computer"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "change-computer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComputerChangeInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "open-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenFolderInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-phone-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneInputBody"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -5003,6 +5838,62 @@ export interface operations {
             path: {
                 id: number;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "mark-news-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

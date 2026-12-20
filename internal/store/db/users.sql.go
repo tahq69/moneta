@@ -187,6 +187,21 @@ func (q *Queries) ListPeople(ctx context.Context, householdID int64) ([]ListPeop
 	return items, nil
 }
 
+const setLastSeenVersion = `-- name: SetLastSeenVersion :exec
+UPDATE users SET last_seen_version = ? WHERE id = ? AND household_id = ?
+`
+
+type SetLastSeenVersionParams struct {
+	LastSeenVersion string
+	ID              int64
+	HouseholdID     int64
+}
+
+func (q *Queries) SetLastSeenVersion(ctx context.Context, arg SetLastSeenVersionParams) error {
+	_, err := q.db.ExecContext(ctx, setLastSeenVersion, arg.LastSeenVersion, arg.ID, arg.HouseholdID)
+	return err
+}
+
 const updatePerson = `-- name: UpdatePerson :one
 UPDATE users SET
     display_name    = ?1,

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AppDock } from '@/components/AppDock'
+import { NewsNotice } from '@/components/NewsNotice'
 import { PreferencesMenu } from '@/components/PreferencesMenu'
 import { UpdateNotice } from '@/components/UpdateNotice'
 
@@ -13,6 +14,7 @@ export function AppLayout() {
       <main className="flex min-h-svh max-w-[100rem] flex-col gap-4 px-4 pt-4 pb-28 md:gap-6 md:pt-5 md:pr-8 md:pb-8 md:pl-28">
         <Header />
         <UpdateNotice />
+        <NewsNotice />
         <Outlet />
       </main>
     </>

@@ -24,7 +24,7 @@ func TestNotesAreComplete(t *testing.T) {
 				t.Errorf("%s: %s has %d notes, English has %d", r.Version, lang, len(notes), len(r.Notes[i18n.Default]))
 			}
 			for _, n := range notes {
-				if strings.TrimSpace(n) == "" {
+				if strings.TrimSpace(n.Text) == "" {
 					t.Errorf("%s: empty note in %s", r.Version, lang)
 				}
 			}

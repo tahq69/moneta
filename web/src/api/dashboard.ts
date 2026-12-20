@@ -19,8 +19,10 @@ export const DASHBOARD = ['dashboard'] as const
 const SHORT_WITHIN = 30
 
 /** The API names what needs people by kind; "below" is worked out here, from the days ahead. */
-function attentionFromApi({ kind, name, date, series, debt, account, difference, count, reference, lender }: Schemas['Attention']): Attention[] {
+function attentionFromApi({ kind, name, date, series, debt, account, difference, count, reference, lender, problem }: Schemas['Attention']): Attention[] {
   switch (kind) {
+    case 'backup':
+      return problem === 'folder' || problem === 'late' ? [{ kind, problem }] : []
     case 'late':
       return [{ kind, name: name ?? '', date: date ?? '', series, debt }]
     case 'balance':

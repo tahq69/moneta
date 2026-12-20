@@ -47,7 +47,7 @@ new shell may be needed for them to be on PATH (Go: `C:\Program Files\Go\bin`). 
 ```text
 cmd/moneta/          main.go: flags (--dev, --addr, --data-dir), `moneta openapi <file>`, dev and desktop
                      mode, --background, --quit; app.go: start/stop of database + server, port choice;
-                     winres/: icon and version of the .exe
+                     phone.go: the sockets on the home network (phone access); winres/: icon and version of the .exe
 internal/api/        Huma handlers, thin: validate → call service → respond. Register in api.Register
 internal/server/     mux wiring: /api/* → Huma, unknown /api/* → 404, everything else → embedded SPA;
                      host and cross-site guards. The API tests live here (helpers_test.go)
@@ -57,7 +57,9 @@ internal/service/    business logic: auth.go (first run, logins), people.go, acc
                      counts), debts.go (debts, plan, schedule), debtrules.go (which debt a rule gives),
                      series.go (recurring payments: month, suggestions, links of payments, rules about them),
                      dashboard.go (the forecast and "Needs your attention" put together from the other services),
-                     suggestions.go (rules people would make: what is chosen by hand again and again)
+                     suggestions.go (rules people would make: what is chosen by hand again and again),
+                     backups.go (list, make, look, restore, folder, the daily job), computer.go (phone access, start with
+                     Windows, language for new members, release notes), throttle.go (wrong passwords wait)
 internal/rules/      the rules engine: conditions, Fits, Decide; pure functions, no database
 internal/transfers/  the matcher, withdrawals to wallets, counted cash, chains of savings; pure functions
 internal/debts/      the payoff plan, what is left, payments matched to a schedule, progress; pure functions
@@ -67,13 +69,15 @@ internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded
 internal/sqlitedb/   how SQLite files are opened (WAL, foreign keys, immediate transactions)
-internal/backup/     make, check and restore snapshots (rotation to come, M9)
+internal/backup/     make, check, list, copy and restore snapshots; which ones rotation removes (pure, tested by table)
 internal/datadir/    data folder, settings.json, secret.key
 internal/i18n/       server texts (API errors, tray, start errors): locales/{en,lv,ru}.json
 internal/desktop/    Windows only: single instance, tray, message box, opening the browser, quit request,
-                     starting the installer
+                     starting the installer; host_windows.go and powershell_windows.go: start with Windows (Run key),
+                     the folders offered for backups, the folder window, what stands in the way of phones
 internal/logging/    slog to file or console
-internal/whatsnew/   release notes as data: notes/<version>.json in three languages
+internal/whatsnew/   release notes as data: notes/<version>.json = `{date, notes: {en, lv, ru}}`, a note is a sentence or
+                     `{text, to}` (a page to open)
 internal/update/     update check (GitHub Releases), checked download of the installer
 internal/importer/   statement parser, pure functions, no database; golden files in testdata/, schedules of lenders (schedule.go)
 internal/packs/      ready-made statement formats, categories and rules (rules/*.json) as JSON data, embedded. A
@@ -270,6 +274,10 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
 - Never change the `AppId` in `installer/moneta.iss`: Windows would install the next version as a
   second program.
 - Updates are off in every build without a repository (`REPOSITORY`), so also in `task dev`.
+- What belongs to the computer (folder choice, phone switch, start with Windows, opening folders) is guarded in the API by
+  `onlyOnPc` (`internal/api/login.go`): a request from a phone gets 403. Tests make a phone with `app.phoneClient()`.
+- Tests of the server get `fakeHost` and `fakePhone` (`helpers_test.go`) instead of Windows and the sockets. A new app has no
+  backup, so "Needs your attention" asks for one: call `app.backedUp()` in a test that expects an empty dashboard.
 - The shadcn combobox has no names for screen readers on its arrow and its popup: use `showTrigger={false}`
   with your own named `ComboboxTrigger`, and `aria-label` on `ComboboxContent` (see its stories).
 - Lists that open inside a sheet must be inside its element (`useSheetElement`, done in `SelectField`): the dialog

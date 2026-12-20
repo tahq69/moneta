@@ -10,3 +10,6 @@ DELETE FROM sessions WHERE token_hash = ?;
 
 -- name: DeleteExpiredSessions :exec
 DELETE FROM sessions WHERE expires_at <= ?;
+
+-- name: DeleteAllSessions :exec
+DELETE FROM sessions;

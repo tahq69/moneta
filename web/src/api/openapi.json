@@ -362,7 +362,8 @@
               "stopped",
               "savings",
               "recurring",
-              "rules"
+              "rules",
+              "backup"
             ],
             "type": "string"
           },
@@ -371,6 +372,14 @@
           },
           "name": {
             "description": "Late: the recurring payment or the debt",
+            "type": "string"
+          },
+          "problem": {
+            "description": "Backup: what is wrong with the backups",
+            "enum": [
+              "folder",
+              "late"
+            ],
             "type": "string"
           },
           "reference": {
@@ -407,6 +416,143 @@
         "required": [
           "version",
           "notes"
+        ],
+        "type": "object"
+      },
+      "Backup": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "When it was made, in UTC",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "examples": [
+              "moneta-20261130-061200-auto.db"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it was made",
+            "enum": [
+              "auto",
+              "manual",
+              "pre-update",
+              "pre-restore"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "description": "Bytes",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "at",
+          "reason",
+          "size"
+        ],
+        "type": "object"
+      },
+      "BackupFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "app",
+              "documents",
+              "onedrive",
+              "drive",
+              "other"
+            ],
+            "type": "string"
+          },
+          "missing": {
+            "description": "The folder cannot be reached; until it is back, backups go to the folder of Moneta",
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "path"
+        ],
+        "type": "object"
+      },
+      "BackupFolderInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/BackupFolderInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "path": {
+            "description": "A folder on this computer",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "BackupsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/BackupsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "backups": {
+            "description": "The newest first",
+            "items": {
+              "$ref": "#/components/schemas/Backup"
+            },
+            "type": "array"
+          },
+          "folder": {
+            "$ref": "#/components/schemas/BackupFolder",
+            "description": "Where new backups go"
+          },
+          "folders": {
+            "description": "Where they could be kept",
+            "items": {
+              "$ref": "#/components/schemas/BackupFolder"
+            },
+            "type": "array"
+          },
+          "now": {
+            "$ref": "#/components/schemas/Contents",
+            "description": "What the budget holds now"
+          },
+          "today": {
+            "description": "Today on this computer",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "backups",
+          "folder",
+          "folders",
+          "now"
         ],
         "type": "object"
       },
@@ -881,6 +1027,71 @@
         ],
         "type": "object"
       },
+      "Computer": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Computer.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "dataFolder": {
+            "type": "string"
+          },
+          "language": {
+            "description": "Of the login page and of new members",
+            "enum": [
+              "en",
+              "lv",
+              "ru"
+            ],
+            "type": "string"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/PhoneAccess"
+          },
+          "startWithWindows": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "language",
+          "startWithWindows",
+          "dataFolder",
+          "phone"
+        ],
+        "type": "object"
+      },
+      "ComputerChangeInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ComputerChangeInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "lv",
+              "ru"
+            ],
+            "type": "string"
+          },
+          "startWithWindows": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Condition": {
         "additionalProperties": false,
         "properties": {
@@ -946,6 +1157,42 @@
         },
         "required": [
           "kind"
+        ],
+        "type": "object"
+      },
+      "Contents": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Contents.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accounts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "household": {
+            "type": "string"
+          },
+          "newest": {
+            "description": "The day of the newest payment",
+            "format": "date",
+            "type": "string"
+          },
+          "payments": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "household",
+          "payments",
+          "accounts"
         ],
         "type": "object"
       },
@@ -2711,6 +2958,53 @@
         ],
         "type": "object"
       },
+      "NewsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/NewsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "releases": {
+            "description": "All versions, the newest first",
+            "items": {
+              "$ref": "#/components/schemas/Release"
+            },
+            "type": "array"
+          },
+          "unseen": {
+            "description": "How many of the first ones this person has not seen yet",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "releases",
+          "unseen"
+        ],
+        "type": "object"
+      },
+      "Note": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "to": {
+            "description": "The page where people can see it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "OnceFields": {
         "additionalProperties": false,
         "properties": {
@@ -2728,6 +3022,31 @@
         "required": [
           "month",
           "amount"
+        ],
+        "type": "object"
+      },
+      "OpenFolderInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/OpenFolderInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "which": {
+            "enum": [
+              "data",
+              "backups"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "which"
         ],
         "type": "object"
       },
@@ -2996,6 +3315,53 @@
         ],
         "type": "object"
       },
+      "PhoneAccess": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "What to type on the phone. Missing while there is no network",
+            "type": "string"
+          },
+          "on": {
+            "description": "Moneta listens on the home network, and not only on this computer",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Why phones will not get through: no network, a network that Windows calls public, or a firewall that lets nobody in",
+            "enum": [
+              "offline",
+              "public",
+              "blocked"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
+      "PhoneInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PhoneInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
       "Pick": {
         "additionalProperties": false,
         "properties": {
@@ -3011,6 +3377,25 @@
         "required": [
           "key"
         ],
+        "type": "object"
+      },
+      "PickedFolderOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PickedFolderOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "folder": {
+            "$ref": "#/components/schemas/BackupFolder",
+            "description": "Missing when the window was closed without a choice"
+          }
+        },
         "type": "object"
       },
       "PreviewDebtPlanInputBody": {
@@ -3292,6 +3677,34 @@
           "cells",
           "lines",
           "first"
+        ],
+        "type": "object"
+      },
+      "Release": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "notes": {
+            "description": "In the language of the user",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "type": "array"
+          },
+          "version": {
+            "examples": [
+              "1.2.0"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "date",
+          "notes"
         ],
         "type": "object"
       },
@@ -5560,6 +5973,358 @@
         ]
       }
     },
+    "/api/backups": {
+      "get": {
+        "operationId": "list-backups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The backups, where they are kept and what the budget holds now",
+        "tags": [
+          "backups"
+        ]
+      },
+      "post": {
+        "operationId": "create-backup",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a backup now",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/folder": {
+      "put": {
+        "operationId": "set-backup-folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupFolderInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Keep the backups in another folder; the ones that exist are copied there. Only on this computer",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/folder/pick": {
+      "post": {
+        "operationId": "pick-backup-folder",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickedFolderOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show the folder window of Windows. Only on this computer",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/look": {
+      "post": {
+        "operationId": "look-into-backup-file",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contents"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What is in a backup file, without restoring it",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/restore": {
+      "post": {
+        "operationId": "restore-backup-file",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace the budget with a backup file; everybody logs in again",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/{name}": {
+      "delete": {
+        "operationId": "delete-backup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "examples": [
+                "moneta-20261130-061200-auto.db"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a backup",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/{name}/file": {
+      "get": {
+        "operationId": "download-backup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "examples": [
+                "moneta-20261130-061200-auto.db"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The backup as a file",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/{name}/look": {
+      "post": {
+        "operationId": "look-into-backup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "examples": [
+                "moneta-20261130-061200-auto.db"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contents"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What is in a backup of the list, without restoring it",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/{name}/restore": {
+      "post": {
+        "operationId": "restore-backup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "examples": [
+                "moneta-20261130-061200-auto.db"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace the budget with a backup of the list; everybody logs in again",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
     "/api/cash": {
       "post": {
         "operationId": "create-cash-payment",
@@ -5925,6 +6690,137 @@
         "summary": "Change a category; the ones inside take its colour",
         "tags": [
           "categories"
+        ]
+      }
+    },
+    "/api/computer": {
+      "get": {
+        "operationId": "get-computer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Computer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What belongs to this computer: phone access, start with Windows, the data folder, the language for new members",
+        "tags": [
+          "computer"
+        ]
+      },
+      "patch": {
+        "operationId": "change-computer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputerChangeInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the language for new members or start with Windows. Only on this computer",
+        "tags": [
+          "computer"
+        ]
+      }
+    },
+    "/api/computer/open-folder": {
+      "post": {
+        "operationId": "open-folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenFolderInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show the data folder or the backup folder in Windows. Only on this computer",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/computer/phone": {
+      "put": {
+        "operationId": "set-phone-access",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let phones use Moneta on the home network, or stop it. Only on this computer",
+        "tags": [
+          "computer"
         ]
       }
     },
@@ -7002,6 +7898,61 @@
         "summary": "Undo an import: its payments are deleted",
         "tags": [
           "imports"
+        ]
+      }
+    },
+    "/api/news": {
+      "get": {
+        "operationId": "list-news",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What each version brought, and how many of them this person has not seen",
+        "tags": [
+          "computer"
+        ]
+      }
+    },
+    "/api/news/seen": {
+      "post": {
+        "operationId": "mark-news-seen",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "This person has read what the running version brought",
+        "tags": [
+          "computer"
         ]
       }
     },

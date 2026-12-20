@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -29,14 +30,18 @@ type app struct {
 	failed   <-chan error // gets an error if the server stops on its own; closed on stop
 	store    *store.Store
 	http     *http.Server
-	// stopChecks ends the daily update check.
+	// stopChecks ends the daily update check and the daily backup.
 	stopChecks context.CancelFunc
+	phone      *phone
+	computer   *service.Computer
+	dir        *datadir.Dir
 }
 
 // hooks connect the app to what runs around it: the tray or the terminal.
 type hooks struct {
-	onSetup func(lang string) // the first-run setup was done in this language
-	quit    func()            // end the program
+	onSetup    func(lang string) // the first-run setup was done in this language
+	onLanguage func(lang string) // the household's language was changed in Settings
+	quit       func()            // end the program
 }
 
 // startApp opens the database (migrating it if needed) and starts serving. An empty
@@ -59,7 +64,19 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *a
 	if err != nil {
 		return nil, err
 	}
-	auth.OnSetup = h.onSetup
+	checks, stopChecks := context.WithCancel(context.WithoutCancel(ctx)) // the daily jobs and the first backup
+	defer func() {
+		if err != nil {
+			stopChecks()
+		}
+	}()
+	var backups *service.Backups
+	auth.OnSetup = func(lang string) {
+		if h.onSetup != nil {
+			h.onSetup(lang)
+		}
+		go backups.Auto(checks) // a new budget is safe from the first minute, not from the next hour
+	}
 	lang, err := auth.DefaultLanguage(ctx)
 	if err != nil {
 		return nil, err
@@ -69,13 +86,30 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *a
 		return nil, err
 	}
 	updates := newUpdater(dir, h.quit)
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, fmt.Errorf("finding the program: %w", err)
+	}
+	host := desktop.Host{Exe: exe, DataDir: dir.Path()}
+	phone := newPhone(ln.Addr().(*net.TCPAddr).Port)
+	backups = service.NewBackups(st, dir, host)
+	computer := service.NewComputer(st, dir, host, phone, version)
+	computer.OnLanguage = h.onLanguage
+	backups.OnRestore = h.onLanguage // the restored budget may be in another language
 	transactions, debts, series, transfers, rules := service.NewTransactions(st), service.NewDebts(st), service.NewSeries(st), service.NewTransfers(st), service.NewRules(st)
 	srv := &http.Server{
 		Handler: server.New(server.Config{Deps: api.Deps{
-			Version: version, Auth: auth, Accounts: service.NewAccounts(st), Imports: service.NewImports(st), Categories: service.NewCategories(st), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Dashboard: service.NewDashboard(st, transactions, debts, series, transfers, rules), Sessions: session.New(st.Queries, secret), Updates: updates,
+			Version: version, Auth: auth, Accounts: service.NewAccounts(st), Imports: service.NewImports(st), Categories: service.NewCategories(st), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Dashboard: service.NewDashboard(st, transactions, debts, series, transfers, rules, backups), Backups: backups, Computer: computer, Sessions: session.New(st.Queries, secret), Updates: updates,
 		}}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
+	}
+	phone.srv = srv
+	if dir.Settings().Phone {
+		// It was on when the app was closed; a missing network is not a reason to refuse to start.
+		if err := phone.Set(true); err != nil {
+			slog.Warn("phone access could not be restored", "err", err)
+		}
 	}
 	failed := make(chan error, 1)
 	go func() {
@@ -86,9 +120,17 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *a
 	}()
 	url := "http://" + ln.Addr().String()
 	slog.Info("moneta started", "version", version, "url", url)
-	checks, stopChecks := context.WithCancel(context.WithoutCancel(ctx))
 	go updates.CheckDaily(checks)
-	return &app{url: url, language: lang, failed: failed, store: st, http: srv, stopChecks: stopChecks}, nil
+	go backups.RunDaily(checks)
+	return &app{url: url, language: lang, failed: failed, store: st, http: srv, stopChecks: stopChecks, phone: phone, computer: computer, dir: dir}, nil
+}
+
+// setPhone is what the tray's "Phone access" does: the same as the switch in Settings.
+func (a *app) setPhone(on bool) error {
+	if err := a.phone.Set(on); err != nil {
+		return err
+	}
+	return a.dir.UpdateSettings(func(s *datadir.Settings) { s.Phone = on })
 }
 
 func newUpdater(dir *datadir.Dir, quit func()) *update.Updater {
@@ -106,6 +148,7 @@ func newUpdater(dir *datadir.Dir, quit func()) *update.Updater {
 
 func (a *app) stop() error {
 	a.stopChecks()
+	_ = a.phone.Set(false) // closes the sockets on the home network; the choice stays in settings.json
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	err := a.http.Shutdown(ctx)

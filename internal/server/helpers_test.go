@@ -2,15 +2,16 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"testing"
 	"testing/fstest"
 
 	"moneta/internal/api"
+	"moneta/internal/datadir"
 	"moneta/internal/service"
 	"moneta/internal/session"
 	"moneta/internal/sqlitedb"
@@ -30,13 +31,64 @@ type testApp struct {
 	store   *store.Store
 	file    string
 	updates *update.Updater
+	dir     *datadir.Dir
+	host    *fakeHost
+	phone   *fakePhone
+	backups *service.Backups
 }
+
+// fakeHost stands in for Windows: its folders, start with Windows and the network.
+type fakeHost struct {
+	places    []service.Place
+	picked    string // what the folder window returns
+	autostart bool
+	problem   string
+	opened    []string
+}
+
+func (h *fakeHost) Places() []service.Place { return h.places }
+func (h *fakeHost) KindOf(path string) string {
+	for _, p := range h.places {
+		if p.Path == path {
+			return p.Kind
+		}
+	}
+	return "other"
+}
+func (h *fakeHost) OpenFolder(path string) error { h.opened = append(h.opened, path); return nil }
+func (h *fakeHost) PickFolder(context.Context) (string, error) {
+	return h.picked, nil
+}
+func (h *fakeHost) Autostart() (bool, error) { return h.autostart, nil }
+func (h *fakeHost) SetAutostart(on bool) error {
+	h.autostart = on
+	return nil
+}
+func (h *fakeHost) NetworkProblem(context.Context, []string) string { return h.problem }
+
+// fakePhone stands in for the sockets on the home network.
+type fakePhone struct {
+	on        bool
+	addresses []string
+}
+
+func (p *fakePhone) Set(on bool) error { p.on = on; return nil }
+func (p *fakePhone) Addresses() []string {
+	if !p.on {
+		return nil
+	}
+	return p.addresses
+}
+func (p *fakePhone) Port() int { return 47800 }
 
 func newTestApp(t *testing.T) *testApp {
 	t.Helper()
-	dir := t.TempDir()
-	file := filepath.Join(dir, "moneta.db")
-	s, err := store.Open(t.Context(), file, dir)
+	dir, err := datadir.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := dir.Database()
+	s, err := store.Open(t.Context(), file, dir.Backups())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,15 +111,27 @@ func newTestApp(t *testing.T) *testApp {
 		Load:    func() update.State { return updateState },
 		Save:    func(s update.State) error { updateState = s; return nil },
 	}
+	host, phone := &fakeHost{}, &fakePhone{addresses: []string{"192.168.1.24"}}
+	backups := service.NewBackups(s, dir, host)
+	computer := service.NewComputer(s, dir, host, phone, testVersion)
 	transactions, debts, series, transfers, rules := service.NewTransactions(s), service.NewDebts(s), service.NewSeries(s), service.NewTransfers(s), service.NewRules(s)
 	handler := New(Config{
 		UI: ui,
 		Deps: api.Deps{
-			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Dashboard: service.NewDashboard(s, transactions, debts, series, transfers, rules), Updates: updates,
+			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Dashboard: service.NewDashboard(s, transactions, debts, series, transfers, rules, backups), Updates: updates,
+			Backups: backups, Computer: computer,
 			Sessions: session.New(s.Queries, []byte("test secret")),
 		},
 	})
-	return &testApp{t: t, handler: handler, store: s, file: file, updates: updates}
+	return &testApp{t: t, handler: handler, store: s, file: file, updates: updates, dir: dir, host: host, phone: phone, backups: backups}
+}
+
+// backedUp makes the backup that a running app has after its first minute.
+func (a *testApp) backedUp() {
+	a.t.Helper()
+	if err := a.backups.Create(a.t.Context()); err != nil {
+		a.t.Fatal(err)
+	}
 }
 
 // exec runs raw SQL, for states the app's own queries cannot reach.
@@ -129,10 +193,18 @@ type client struct {
 	app     *testApp
 	header  http.Header
 	cookies map[string]*http.Cookie
+	remote  string // where it connects from; this computer unless a test says otherwise
 }
 
 func (a *testApp) client() *client {
-	return &client{app: a, header: http.Header{}, cookies: map[string]*http.Cookie{}}
+	return &client{app: a, header: http.Header{}, cookies: map[string]*http.Cookie{}, remote: "127.0.0.1:50000"}
+}
+
+// phoneClient is a browser on a phone in the home network.
+func (a *testApp) phoneClient() *client {
+	c := a.client()
+	c.remote = "192.0.2.77:50000" // an address that is none of this computer's
+	return c
 }
 
 type response struct {
@@ -154,6 +226,7 @@ func (c *client) do(method, path string, body any) *response {
 		}
 	}
 	req := httptest.NewRequestWithContext(c.app.t.Context(), method, "http://127.0.0.1:47800"+path, &buf)
+	req.RemoteAddr = c.remote
 	req.Header = c.header.Clone()
 	if body != nil {
 		req.Header.Set("Content-Type", contentType)

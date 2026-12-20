@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -39,6 +38,7 @@ type Auth struct {
 	version   string
 	cost      int
 	dummyHash []byte
+	throttle  *throttle
 }
 
 // NewAuth creates the service. version is the running app version. A bcryptCost of 0
@@ -51,7 +51,7 @@ func NewAuth(s *store.Store, version string, bcryptCost int) (*Auth, error) {
 	if err != nil {
 		return nil, fmt.Errorf("preparing logins: %w", err)
 	}
-	return &Auth{store: s, version: version, cost: bcryptCost, dummyHash: dummy}, nil
+	return &Auth{store: s, version: version, cost: bcryptCost, dummyHash: dummy, throttle: newThrottle()}, nil
 }
 
 // SetupRequired reports whether the database is still empty (first run).
@@ -185,15 +185,8 @@ func (a *Auth) Restore(ctx context.Context, backup io.Reader) error {
 	if !required {
 		return ErrAlreadySetUp
 	}
-	err = a.store.ReplaceWith(ctx, backup)
-	switch {
-	case errors.Is(err, store.ErrNotMoneta):
-		slog.WarnContext(ctx, "the file to restore is not a backup", "err", err)
-		return ErrNotABackup
-	case errors.Is(err, store.ErrNewerSchema):
-		return ErrBackupTooNew
-	case err != nil:
-		return fmt.Errorf("restoring a backup: %w", err)
+	if err := restoreError(ctx, a.store.ReplaceWith(ctx, backup)); err != nil {
+		return err
 	}
 	language, err := a.DefaultLanguage(ctx)
 	if err != nil {
@@ -206,11 +199,18 @@ func (a *Auth) Restore(ctx context.Context, backup io.Reader) error {
 }
 
 // Login checks a username and password. The answer never says which one was wrong.
+// After repeated wrong passwords for one name the answer is ErrTooManyTries for a minute,
+// also when the password is right.
 func (a *Auth) Login(ctx context.Context, username, password string) (db.User, error) {
-	user, err := a.store.GetUserByUsername(ctx, nullString(normalizeUsername(username)))
+	name := normalizeUsername(username)
+	if a.throttle.blocked(name) {
+		return db.User{}, ErrTooManyTries
+	}
+	user, err := a.store.GetUserByUsername(ctx, nullString(name))
 	if errors.Is(err, sql.ErrNoRows) {
 		// Take the same time as a real check, so names cannot be guessed by timing.
 		_ = bcrypt.CompareHashAndPassword(a.dummyHash, passwordBytes(password))
+		a.throttle.failed(name)
 		return db.User{}, ErrWrongLogin
 	}
 	if err != nil {
@@ -221,8 +221,10 @@ func (a *Auth) Login(ctx context.Context, username, password string) (db.User, e
 		return db.User{}, err
 	}
 	if !ok || !user.Active {
+		a.throttle.failed(name)
 		return db.User{}, ErrWrongLogin
 	}
+	a.throttle.succeeded(name)
 	return user, nil
 }
 

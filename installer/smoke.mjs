@@ -108,7 +108,10 @@ try {
 
   step('create a login')
   await api('POST', '/api/setup', {
-    language: 'en', householdName: 'Smoke', displayName: NOTE, username: 'smoke', password: 'smoke test 1',
+    language: 'en',
+    householdName: 'Smoke',
+    people: [{ name: NOTE, login: true, username: 'smoke', password: 'smoke test 1' }],
+    accounts: [],
   })
   await dataIsThere()
 

@@ -10,6 +10,8 @@ const (
 	KindNotFound
 	KindConflict
 	KindUnavailable // something outside the app did not work; trying later can help
+	KindForbidden   // logged in, but this is not allowed from here
+	KindTooMany     // too many tries; waiting helps
 )
 
 // Error is a problem to explain to the user. Key is a text in internal/i18n.
@@ -64,4 +66,10 @@ var (
 	ErrScheduleIncomplete   = &Error{KindInvalid, "error.schedule_incomplete"}
 	ErrScheduleEmpty        = &Error{KindInvalid, "error.schedule_empty"}
 	ErrNotDebtPayment       = &Error{KindConflict, "error.not_debt_payment"}
+	ErrTooManyTries         = &Error{KindTooMany, "error.too_many_tries"}
+	ErrOnlyOnPc             = &Error{KindForbidden, "error.only_on_pc"}
+	ErrBackupFolder         = &Error{KindInvalid, "error.backup_folder"}
+	ErrBackupFailed         = &Error{KindUnavailable, "error.backup_failed"}
+	ErrPhoneFailed          = &Error{KindUnavailable, "error.phone_failed"}
+	ErrComputerFailed       = &Error{KindUnavailable, "error.computer_failed"}
 )

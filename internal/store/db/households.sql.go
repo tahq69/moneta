@@ -72,3 +72,18 @@ func (q *Queries) GetInstallLanguage(ctx context.Context) (string, error) {
 	err := row.Scan(&language)
 	return language, err
 }
+
+const updateHouseholdLanguage = `-- name: UpdateHouseholdLanguage :exec
+UPDATE households SET language = ? WHERE id = ?
+`
+
+type UpdateHouseholdLanguageParams struct {
+	Language string
+	ID       int64
+}
+
+// The language of the login page and of new members.
+func (q *Queries) UpdateHouseholdLanguage(ctx context.Context, arg UpdateHouseholdLanguageParams) error {
+	_, err := q.db.ExecContext(ctx, updateHouseholdLanguage, arg.Language, arg.ID)
+	return err
+}

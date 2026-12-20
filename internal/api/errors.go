@@ -26,6 +26,8 @@ var kindStatus = map[service.Kind]int{
 	service.KindNotFound:     http.StatusNotFound,
 	service.KindConflict:     http.StatusConflict,
 	service.KindUnavailable:  http.StatusServiceUnavailable,
+	service.KindForbidden:    http.StatusForbidden,
+	service.KindTooMany:      http.StatusTooManyRequests,
 }
 
 func newError(ctx context.Context, status int, errs ...error) huma.StatusError {

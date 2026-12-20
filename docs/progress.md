@@ -250,15 +250,19 @@ and later install v0.0.2 over it without losing anything.
   it is restored), Pages/General (about, phone access with its code, this computer), "What is new" after an update and for
   all versions, a line about backups in "Needs your attention", Pages/Login after too many wrong passwords
 - [x] Every page at phone width in the three languages: nothing moves sideways. A check in `.storybook/preview.tsx` keeps it so
-- [ ] Daily backup, rotation, backup folder (with the window of Windows to choose one), what is in a backup without restoring it
-- [ ] Restore from the list and from a file, also in the first-run wizard
-- [ ] Limit repeated wrong passwords, then listen on the home network; find the address and what is in the way (no network,
-  public network, firewall); "Phone access" in the tray
-- [ ] Start with Windows, language for new members
-- [ ] Release notes with links to pages (`internal/whatsnew`)
-- [ ] API: the shapes the screens expect are in `web/src/lib/backups.ts` and `computer.ts`
-- [ ] Connect the screens (`GeneralPage` replaces `AboutMoneta` in `router.tsx`), e2e
-- [ ] Performance check with several years of rows; a day of use from a real phone
+- [x] Daily backup, rotation, backup folder (with the window of Windows to choose one), what is in a backup without restoring it
+  (`internal/backup` list and rotation, `internal/service/backups.go`; the first one is made when the first run ends)
+- [x] Restore from the list and from a file, also in the first-run wizard (one code path: `Store.Inspect` for "look", `ReplaceWith`
+  for the restore; a copy of the budget is made first and all logins end)
+- [x] Limit repeated wrong passwords (`internal/service/throttle.go`), then listen on the home network (`cmd/moneta/phone.go`);
+  find the address and what is in the way (no network, public network, firewall); "Phone access" in the tray
+- [x] Start with Windows (the Run key of the user, also written by the installer), language for new members
+- [x] Release notes with links to pages (`internal/whatsnew`; a note is a sentence or `{text, to}`)
+- [x] API: `internal/api/backups.go`, `computer.go`; hooks in `web/src/api/backups.ts`, `computer.ts`
+- [x] Connect the screens (`BackupsRoute`, `GeneralRoute`, `NewsNotice` in `AppLayout`), e2e (`web/e2e/backups.spec.ts`)
+- [ ] Performance check with several years of rows; a day of use from a real phone. Neither was done: the first needs a
+  database of invented rows of several years, the second a phone on the home Wi-Fi (the §11 "done when" test)
+- [ ] Not built, by choice: the update wizard above "notes" (levels 2 to 4 of §9.4) and code signing (§9.5)
 
 ### M11 Tags (spec §11)
 

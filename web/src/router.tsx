@@ -1,6 +1,5 @@
 import { createRootRoute, createRoute, createRouter, redirect, type RouterHistory } from '@tanstack/react-router'
 
-import { AboutMoneta } from '@/components/AboutMoneta'
 import { AppLayout } from '@/components/AppLayout'
 import { SECTIONS } from '@/lib/nav'
 import { EmptyPage } from '@/pages/EmptyPage'
@@ -17,7 +16,9 @@ import { Transactions } from '@/pages/TransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RuleRoute } from '@/pages/RulePage'
 import { SavingsRoute } from '@/pages/SavingsPage'
+import { BackupsRoute } from '@/pages/settings/BackupsPage'
 import { Categories } from '@/pages/settings/CategoriesPage'
+import { GeneralRoute } from '@/pages/settings/GeneralPage'
 import { ImportFormats } from '@/pages/settings/ImportFormatsPage'
 import { Members } from '@/pages/settings/MembersPage'
 import { ProfilePage } from '@/pages/settings/ProfilePage'
@@ -88,14 +89,14 @@ const routeTree = root.addChildren([
         throw redirect({ to: '/settings/general', replace: true })
       },
     }),
-    createRoute({ getParentRoute: () => settings, path: '/general', component: () => <AboutMoneta /> }), // GeneralPage with M9
+    createRoute({ getParentRoute: () => settings, path: '/general', component: GeneralRoute }),
     createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
     createRoute({ getParentRoute: () => settings, path: '/rules', component: Rules }),
     settingsSection('/tags', 'tags'),
     createRoute({ getParentRoute: () => settings, path: '/import-profiles', component: ImportFormats }),
     createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
     createRoute({ getParentRoute: () => settings, path: '/profile', component: ProfilePage }),
-    settingsSection('/backups', 'backups'),
+    createRoute({ getParentRoute: () => settings, path: '/backups', component: BackupsRoute }),
   ]),
 ])
 

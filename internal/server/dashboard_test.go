@@ -68,6 +68,7 @@ func forecastPath(account int64) string { return fmt.Sprintf("/api/accounts/%d/f
 
 func TestDashboardWithoutRecurringPayments(t *testing.T) {
 	w := newDebtWorld(t)
+	w.app.backedUp()
 	raw := w.c.do(http.MethodGet, "/api/dashboard", nil).want(http.StatusOK).Body.String()
 	if strings.Contains(raw, "null") || strings.Contains(raw, "forecast") {
 		t.Fatalf("nothing is known yet, yet: %s", raw)
@@ -170,6 +171,7 @@ func TestDashboardLeavesOutAnAccountThatDoesNotCount(t *testing.T) {
 
 func TestDashboardOfAnotherHousehold(t *testing.T) {
 	w := newDebtWorld(t)
+	w.app.backedUp()
 	w.pay(fifth(-1), 500_00, "Employer", "the money that is there")
 	rent := seriesFields("Rent", 300_00)
 	rent["account"] = w.account
