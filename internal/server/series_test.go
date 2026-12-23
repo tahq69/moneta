@@ -193,8 +193,15 @@ func withWords(body obj, words string) obj {
 func TestSeriesSuggestionsAreAcceptedOrDismissed(t *testing.T) {
 	w := newDebtWorld(t)
 	c := w.c
-	w.monthlyPayments(5, 9_99, "Fit Club")
-	w.monthlyPayments(5, 14_50, "Streaming Plus")
+	// Only what still comes is suggested, so the newest payment is the last 5th that has been.
+	last := 0
+	if time.Now().Day() < 5 {
+		last = -1
+	}
+	for i := last - 4; i <= last; i++ {
+		w.pay(fifth(i), -9_99, "Fit Club", "monthly")
+		w.pay(fifth(i), -14_50, "Streaming Plus", "monthly")
+	}
 	w.pay(fifth(-1), -3_00, "Corner Shop", "bread") // one payment is no pattern
 
 	o := c.seriesOverview("")

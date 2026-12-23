@@ -137,14 +137,15 @@ type News struct {
 	Unseen   int                // the first Unseen releases are new to this person
 }
 
-// News lists the releases. A developer build has no version to compare, so nothing is new there.
+// News lists the releases. A developer build has no version to compare, so nothing is new there;
+// one made after a release is called "0.0.1-3-gabc1234", which would count as older than 0.0.1.
 func (c *Computer) News(user db.User) (News, error) {
 	all, err := whatsnew.Since("")
 	if err != nil {
 		return News{}, err
 	}
 	n := News{Releases: all}
-	if semver.IsValid("v" + c.version) {
+	if v := "v" + c.version; semver.IsValid(v) && semver.Prerelease(v) == "" {
 		unseen, err := whatsnew.Since(user.LastSeenVersion)
 		if err != nil {
 			return News{}, err
