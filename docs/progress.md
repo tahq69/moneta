@@ -8,7 +8,8 @@ when a decision is in question, not at the start of a session.
 
 **M0 Foundation**: everything is built, and `task smoke` installs 0.0.1, updates it to 0.0.2 from
 inside the app and finds the data again. What is left needs a public GitHub repository (spec §12
-question 14): the CI and release workflows have never run on GitHub, and no version is published.
+question 14): the first release runs (`v0.0.1`, `v0.0.2`) stopped in the setup, before any build: no pnpm version was
+given, and 0.0.2 has no release notes. pnpm is pinned now and CI also runs on `dev`; no version is published.
 Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
 
 **M1 People and accounts**: the first-run wizard, Settings → Members and the page of accounts work on the server,
@@ -105,7 +106,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [x] Installer (Inno Setup, per user, en/lv/ru) and `checksums.txt`: `task release`
 - [x] Update check (GitHub Releases API, at most daily) and install with SHA-256 verification; Settings → General and a notice above the page
 - [x] Installer smoke test: `task smoke`, also in CI
-- [ ] Release workflow run on GitHub: written (`.github/workflows/release.yml`), never run. It also updates the previous release to the new one before it publishes
+- [ ] Release workflow run on GitHub: written (`.github/workflows/release.yml`), has not passed yet: the first runs stopped in the setup. It also updates the previous release to the new one before it publishes
 - [ ] 0.0.1 installed by hand from GitHub and updated to 0.0.2 (the wizard's look, the tray menu and the SmartScreen warning can only be checked by a person)
 - [x] Playwright e2e against the built .exe (first slice)
 

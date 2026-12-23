@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 jobs:
@@ -13,9 +13,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6.1.1
         with:
-          package_json_file: web/package.json
+          version: 12.17.0 # the one this action brings along: switching versions breaks pnpm on Windows
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
