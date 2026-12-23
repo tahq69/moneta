@@ -211,7 +211,7 @@ leaves an empty database and the wizard starts again.
 | label | **Optional**, short, only needed when two accounts would otherwise look the same (e.g. "car", "•1234") |
 | opening balance | Set by the first import if the statement has one; editable. For cash, people count or guess it |
 | since | Only for cash: the day of the opening balance. Moneta follows the cash from that day on (§5.5) |
-| tax refund | Only for investment: a pension fund, life insurance, or neither (§7.11) |
+| tax refund | Only for investment: a pension fund, life insurance, or neither (spec-v1.1.md §7.11) |
 | archived | Hidden from pickers and totals, history kept |
 | statement keys | **Hidden, learned automatically** (see below) |
 
@@ -512,7 +512,7 @@ Shows the number of transactions and rules using each category. Delete asks wher
 transactions and rules. A category with others inside cannot be deleted until those are moved or deleted.
 
 **New**: a colour, one of the eight `--series-*`. A category inside another one has the colour of its parent.
-For spending, "Tax refund": what its payments count as there (§7.11).
+For spending, "Tax refund": what its payments count as there (spec-v1.1.md §7.11, release 1.1).
 
 **Changed**: the default categories come with English, Latvian and Russian names (§10.4). For the
 user's own categories one name is enough; names in the other languages are optional, and where
@@ -684,16 +684,7 @@ Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
 
 ### 6.14 Tax refund report
 
-**New**, see §7.11.
-
-- Reports has a row for each year: about how much comes back, "so far" or "can be handed in now", how many questions.
-- The page of a year: about how much comes back and why; for each person how much of the two limits is used, and what is
-  over them; the payments by kind. Choosing a person shows only theirs. The year and the person are in the address.
-- **Questions**: what Moneta cannot know (whom it was for, does it count), by payee, with "One by one".
-- A payment opens a sheet with what it counts as and for whom. The same sheet is behind "Tax refund" in the "…" of a
-  payment in Transactions.
-- "How to get it back": the steps in the system of the tax office (EDS), what counts and what does not, the limits.
-- "Save as a file": the same payments and totals as CSV.
+Moved to release 1.1: see [spec-v1.1.md](spec-v1.1.md) §6.14.
 
 ---
 
@@ -1005,40 +996,7 @@ are classified by hand. Suggestions find the patterns among them.
 
 ### 7.11 Latvian tax refund report
 
-**New** (from v1's planned work). Once a year, collect the expenses that reduce income tax in the
-annual declaration (EDS), per person, so filing takes minutes.
-
-- **What counts**: a category says what its payments are: `health`, `learning`, `donation`, `pension`, `life`, `ask` (only
-  some of them count) or nothing. Seed it for the default categories through the versioned defaults: Doctors `health`,
-  Children `ask`. Not Pharmacy: medicines do not count.
-- **One payment** can say something else than its category, by hand: the kind and the person, or "does not count".
-  An answer about a payee is also used for later payments to the same payee.
-- Pay-ins to pension and life-insurance pots count too: they are savings transfers (§7.4), so the
-  report reads them from the pots, counted for the **pot's owner** (a child's pot: for the person who paid). An
-  investment account says whether it is a pension fund, life insurance or neither. A payment is never counted both as a
-  transfer and as a pay-in.
-- **Person**: the one the payment was *for*, because the limit is theirs. At first this is the account's owner; for a
-  payment from a shared account the report asks. A payment without an answer is not counted.
-- **Limits** are data of a year that comes with the app (year, limit of the first group, limit of the second, rate).
-  **Check the current limits and rules on vid.gov.lv before shipping; never hard-code
-  numbers from memory.** When the year has none yet, those of the year before are used and the report says so.
-- Refunds (positive rows in a counted category) reduce the total. Years by booked date.
-- UI: §6.14. Export as CSV with the same totals (a relative link).
-
-The rules for 2025, from the [guide of the tax office](https://www.vid.gov.lv/lv/media/33101/download) (version of
-5 January 2026):
-
-- Health, education and donations together: €600 a year for each person, and not more than 50% of the income. Donations are
-  used first. What is over it for health and education counts in the next three years, the oldest first; donations do not.
-- Pension funds (third level) and life insurance with savings together: €4,000 a year, and not more than 10% of the income.
-- 25.5% of that comes back, but never more than the income tax that was paid.
-- Health: doctors, dentists, vaccinations, a health policy. Not medicines, vitamins, glasses and contact lenses.
-  Education: higher and professional, courses for work, licensed hobby classes up to 18 years. Not kindergarten and school.
-- Children, a spouse, parents and grandparents can be in a declaration, each with an own limit; every payment only once.
-  Donations, pension funds and life insurance: only what people paid themselves.
-- The declaration can be handed in from 1 March of the next year, for three years.
-
-Moneta does not know the income before tax, so the limits by percent are said in words, and the result is "about".
+Moved to release 1.1: see [spec-v1.1.md](spec-v1.1.md) §7.11.
 
 ### 7.12 Counted cash
 
@@ -1648,7 +1606,7 @@ scope can change. The size is a rough guess (S / M / L).
 | 3. Price changes in recurring payments | §6.9, §7.6 | M7 |
 | 4. Tags | §7.9, §6.13 | M11 |
 | 5. Rule suggestions | §7.10, §6.6 | M8 |
-| 6. Latvian tax refund report | §7.11, §6.14 | M12 |
+| 6. Latvian tax refund report | [spec-v1.1.md](spec-v1.1.md) §7.11, §6.14 | release 1.1 |
 
 ### M0 Foundation (M)
 
@@ -1803,19 +1761,6 @@ start + events add up to the last day's balance. Rule suggestions: 3 rows set by
 **Done when** the app survives a backup, a restore on another PC, and a day of use from a phone
 on the home Wi-Fi.
 
-### M10 (optional) Move data from v1 (M)
-
-Can be done any time after M7.
-
-- Option A: re-import the original statement files (they are kept) and rebuild rules with the
-  wizard. Simple, loses manual categories.
-- Option B: a one-off import (e.g. "Restore from v1 database" in the first-run wizard, or a
-  `moneta import-v1 <file>` command) that reads the v1 SQLite database and copies households, users,
-  accounts (owner, bank, type; drops name and IBAN, maybe keeps the old name as the label when
-  needed), categories, rules (as ordinary rules), transactions with their categories and lock
-  flags, transfers, mirrors, debts and schedules, and payoff settings. Recurring overrides
-  become series suggestions.
-
 ### M11 Tags (M)
 
 - Tags, transaction tags, rule `add_tags`, bulk tagging, filter, Settings → Tags, tag report
@@ -1825,20 +1770,6 @@ Can be done any time after M7.
 
 Tests: CRUD and household isolation; a rule's tag applied on import and on "apply"; the report
 leaves out transfers and adds up.
-
-### M12 Tax refund report (M)
-
-Builds on persons (M1), savings (M5) and optionally tags (M11).
-
-- What a category, an account and a payment count as (seeded for categories), for whom, limits by year, report and CSV
-  (§6.14, §7.11).
-
-**Done when** next year's declaration can be filled from the report.
-
-Tests: pay-ins to a pension pot count for the pot's owner, and only once; a category without a kind is
-left out; a choice for one payment wins over its category; refunds reduce the total; limits apply per person and per year;
-donations use the limit first; what is over it counts in the next three years and then is gone; the CSV totals match
-the screen.
 
 ### M13 (optional) Bank connection (L)
 
@@ -1884,11 +1815,11 @@ database, backup or log; a connection of another household gives 404.
    fields)?
 8. **Rule order vs priority numbers**: is a drag-ordered list fine, or is "specific rules beat
    general ones" wanted automatically?
-9. **Move data from v1** (M10): re-import, or a migration script?
+9. **Move data from v1**: *dropped 2026-12-23.* Not needed: v1 data is not moved (M10 was removed).
 10. **Forecast scope**: *assumed 2026-12-16, confirm later.* The household total, or one account; not per person.
 11. **Price-change threshold**: is "at least €0.50 and 3%" right?
 12. **Tax report**: *answered 2026-12-17 by the rules of the tax office.* A child has an own limit, and one parent declares it,
-    once. Donations are in scope (§7.11).
+    once. Donations are in scope (spec-v1.1.md §7.11).
 13. **Tags vs categories**: should "Children" stay a category, or become a tag across
     categories (clothes, doctors, school)?
 14. **Public repository**: the update check and free signing (SignPath) need a public repo with

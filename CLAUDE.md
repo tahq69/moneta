@@ -7,7 +7,8 @@ the money goes, plan savings.
 
 ## Sources of truth
 
-- **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M13. Read the sections
+- **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M13 (without M10, dropped, and M12, moved to
+  [docs/spec-v1.1.md](docs/spec-v1.1.md), the plan for release 1.1). Read the sections
   a task touches before writing code (each milestone in §11 lists them). It is a living
   document: when the build changes the plan, update the spec in the same change.
 - **[docs/progress.md](docs/progress.md)**: where the build is now (milestone checklist), open questions and

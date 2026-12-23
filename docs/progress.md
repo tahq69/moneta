@@ -55,14 +55,14 @@ on the menu, the header and all existing pages; the screens of M1 (accounts, mem
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
 makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
 plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one), M8 (dashboard,
-the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost), M12 (tax refund), and cash (payments written down by hand, counting it, withdrawals; M3 and M5). They take their data as props and are not in the app yet: their
+the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost), M12 (tax refund; for release 1.1), and cash (payments written down by hand, counting it, withdrawals; M3 and M5). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
 the functions behind the pages, beginning with M1; or the screens of the last, optional milestone (M13 bank
 connection).
 
 ## Milestones
 
-Status: ☐ not started · ◐ in progress · ☑ done
+Status: ☐ not started · ◐ in progress · ☑ done. M10 (moving data from v1) was dropped: it is not needed.
 
 | | Milestone | Size | Status |
 | --- | --- | --- | --- |
@@ -76,9 +76,8 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M7 | Recurring series | M | ◐ |
 | M8 | Dashboard and forecast | M | ◐ |
 | M9 | Backups, phone access, polish | M | ◐ |
-| M10 | (optional) Move data from v1 | M | ☐ |
 | M11 | Tags | M | ☑ |
-| M12 | Tax refund report | M | ◐ |
+| M12 | Tax refund report | M | moved to release 1.1 ([spec-v1.1.md](spec-v1.1.md)) |
 | M13 | (optional) Bank connection | L | ☐ |
 
 ### M0 Foundation (spec §11)
@@ -281,17 +280,6 @@ and later install v0.0.2 over it without losing anything.
 - [x] API (`internal/api/tags.go`, `tags` on payments, `tag` filter) and hooks (`web/src/api/tags.ts`); the screens are
   connected (`TagsRoute`, `ReportsRoute`, `TagReportRoute`, Transactions, Rules, Rule)
 - [x] Tests (`internal/server/tags_test.go`), e2e (`web/e2e/tags.spec.ts`)
-
-### M12 Tax refund report (spec §11)
-
-- [x] Screens in Storybook on invented data: Pages/Tax refund (what comes back, the limits of each person, the payments by
-  kind, questions, how to get it back, the file), and a row for each year in Pages/Reports
-- [x] "Tax refund" on the pages that exist: in a category, in an investment account, in the "…" and the sheet of a payment
-- [x] The rules read in the guide of the tax office for 2025 (spec §7.11 has them and the address)
-- [ ] The limits of the years as data, **checked on vid.gov.lv**; those of 2026 were not found in an official source yet
-- [ ] What a category, an account and a payment count as, and for whom, in the database; the kinds of the default categories
-- [ ] The report and its CSV file, API: the shapes the screens expect are in `web/src/lib/tax.ts`
-- [ ] Connect the screens, e2e
 
 ## Decisions
 
