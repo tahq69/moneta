@@ -29,8 +29,8 @@ the money goes, plan savings.
 | `task fmt` | gofumpt + goimports |
 | `task build` | `bin/moneta.exe` (GUI subsystem, UI embedded); `task build:console` keeps a console |
 | `task e2e` | Playwright (Edge, desktop + phone size) against `bin/moneta-console.exe` |
-| `task check` | Generated types up to date, lint, test, build, e2e. **Must pass before a commit** |
-| `task smoke` | Installs, updates and uninstalls "Moneta Test" with real installers. Run it when the installer, update, start or quit code changes; CI always does |
+| `task check` | Generated types up to date, lint, test, build, e2e. **Must pass before a commit**: CI on a push has no stories, e2e or installer (only a release runs them) |
+| `task smoke` | Installs, updates and uninstalls "Moneta Test" with real installers. Run it when the installer, update, start or quit code changes; a release always does |
 | `task release VERSION=1.2.3 REPOSITORY=owner/name` | Installer + `checksums.txt` in `bin/release`; normally only the release workflow runs it |
 
 Single Go test: `go test ./internal/server -run TestHealth`. Single web test:

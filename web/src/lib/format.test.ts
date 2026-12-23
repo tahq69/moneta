@@ -91,7 +91,8 @@ it('writes the size of a file', () => {
 
 describe('formatPeriod', () => {
   it('does not repeat what both days share', () => {
-    expect(plain(formatPeriod('2026-10-01', '2026-10-31', 'en'))).toBe('1–31 Oct 2026')
+    // Newer versions of Node and the browsers put thin spaces around the dash.
+    expect(plain(formatPeriod('2026-10-01', '2026-10-31', 'en'))).toMatch(/^1\s?–\s?31 Oct 2026$/)
     expect(formatPeriod('2026-10-30', '2026-10-30', 'en')).toBe('30 Oct 2026')
   })
 })
