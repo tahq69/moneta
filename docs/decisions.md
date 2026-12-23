@@ -211,6 +211,7 @@ the owner's confirmation.
 | 2026-12-20 | Choosing another backup folder copies the backups that exist into it and keeps new ones there; a folder that cannot be reached sends them to the folder of Moneta until it is back. Backups are named in UTC (`moneta-YYYYMMDD-HHMMSS-<reason>.db`) | Spec §6.11; the name is also what rotation and the list read |
 | 2026-12-20 | "Start with Windows" is the `Run` key of the user (`HKCU`), written by Settings and by the installer's task alike, instead of a shortcut in the Startup folder | One thing for both to switch, and the uninstaller removes it; nothing was released before, so there is nothing to migrate |
 | 2026-12-20 | A release note is a sentence or `{text, to}` in `internal/whatsnew/notes/<version>.json` (`{date, notes: {en, lv, ru}}`); the `whatsnew.json` of a release stays the plain sentences by language (`node installer/release-notes.mjs <version> --asset`), so older apps can still read it | The screens show a link to a page; the update check reads only text |
+| 2026-12-23 | CI on a push checks generated code, lint, Go and web unit tests and the build; stories, end-to-end tests and the installer run in `task check` / `task smoke` on the PC and in the release workflow | Owner decision. The full run takes over 13 minutes on GitHub and repeats what was just run before the commit |
 
 ## Notes for later milestones
 

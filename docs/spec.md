@@ -1437,7 +1437,7 @@ wizard only covers choices.
 
 **Daily work** (`task dev`): the Go server with live reload (e.g. `air`) on port 8080 and Vite's
 dev server on 5173, which forwards `/api` to Go. Open `http://localhost:5173`. `task check` runs
-everything CI runs.
+every test; CI runs the quick part of it on a push (no stories, end-to-end tests or installer), a release all of it.
 
 **Storybook** (`task storybook`) shows every component, block and page on its own with made-up data.
 New pages are designed there first, before the functions behind them exist.

@@ -1,3 +1,5 @@
+# A quick check of every push on a clean computer. The stories, the end-to-end tests and the
+# installer are checked by `task check` before a commit, and all of it again by the release workflow.
 name: CI
 
 on:
@@ -5,29 +7,86 @@ on:
     branches: [main, dev]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  check:
+  # Also checks the generated code and builds the program, which need Go and the web tools.
+  go:
+    name: 🐹 Go and build
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - name: 📥 Get the code
+        uses: actions/checkout@v4
+      - name: 🐹 Install Go
+        uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: pnpm/action-setup@v6.1.1
+          cache: false # it saves nothing when a check fails; the steps below do
+      - name: ♻️ Restore the Go cache
+        uses: actions/cache/restore@v4
+        id: go-cache
+        with:
+          path: &go-cache-path |
+            ~\AppData\Local\go-build
+            ~\go\pkg\mod
+          key: go-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'tools/go.sum') }}
+          restore-keys: go-${{ runner.os }}-
+      - name: 📦 Install pnpm
+        uses: pnpm/action-setup@v6.1.1
         with:
           version: 12.17.0 # the one this action brings along: switching versions breaks pnpm on Windows
-      - uses: actions/setup-node@v4
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
+      - name: 🟢 Install Node
+        uses: actions/setup-node@v4
         with:
           node-version: lts/*
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-      - uses: go-task/setup-task@v1
-      - run: task setup
-      - run: task check
-      - run: task smoke
-      - uses: actions/upload-artifact@v4
-        if: failure()
+      - name: 🔧 Install Task
+        uses: go-task/setup-task@v1
+      - name: ⬇️ Download dependencies
+        run: task setup
+      - name: 🧬 Check the generated code
+        run: task gen:verify
+      # One failure does not hide the next one, and the cache gets what all of them compiled.
+      - name: 🧹 Lint Go
+        run: task lint:go
+        if: ${{ !cancelled() }}
+      - name: 🧪 Test Go
+        run: task test:go
+        if: ${{ !cancelled() }}
+      - name: 🏗️ Build the app
+        run: task build
+        if: ${{ !cancelled() }}
+      - name: 💾 Save the Go cache
+        uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.go-cache.outputs.cache-hit != 'true' }}
         with:
-          name: playwright-report
-          path: web/playwright-report
-          if-no-files-found: ignore
+          path: *go-cache-path
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
+
+  web:
+    name: 🌐 Web app
+    runs-on: windows-latest
+    steps:
+      - name: 📥 Get the code
+        uses: actions/checkout@v4
+      - name: 📦 Install pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.17.0 # as above
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
+      - name: 🟢 Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: 🔧 Install Task
+        uses: go-task/setup-task@v1
+      - name: ⬇️ Download dependencies
+        run: pnpm --dir web install
+      - name: 🧹 Lint and type check the web app
+        run: task lint:web
+      - name: 🧪 Test the web app
+        run: task test:unit
+        if: ${{ !cancelled() }}

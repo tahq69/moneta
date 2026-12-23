@@ -141,8 +141,18 @@ tasks:
   test:
     desc: Go and web unit tests, and every Storybook story in light and dark (in Edge)
     cmds:
-      - node scripts/quiet.mjs go-test go test ./...
+      - task: test:go
       - node scripts/quiet.mjs web-test pnpm --dir web test
+
+  test:go:
+    desc: Go tests only
+    cmds:
+      - node scripts/quiet.mjs go-test go test ./...
+
+  test:unit:
+    desc: Web unit tests only, without the stories
+    cmds:
+      - node scripts/quiet.mjs web-unit pnpm --dir web test --project unit
 
   e2e:
     desc: End-to-end tests against the built program, in Edge at desktop and phone size
@@ -153,8 +163,18 @@ tasks:
   lint:
     desc: go vet, golangci-lint, web lint and type check
     cmds:
+      - task: lint:go
+      - task: lint:web
+
+  lint:go:
+    desc: go vet and golangci-lint
+    cmds:
       - go vet ./...
       - "{{.GOTOOL}} golangci-lint run ./..."
+
+  lint:web:
+    desc: Web lint and type check
+    cmds:
       - pnpm --dir web lint
       - pnpm --dir web typecheck
 
@@ -164,7 +184,7 @@ tasks:
       - "{{.GOTOOL}} golangci-lint fmt ./..."
 
   check:
-    desc: Everything CI runs (generated code, lint, tests, build, e2e). Must pass before a commit.
+    desc: Generated code, lint, all tests, build, e2e. Must pass before a commit; on GitHub only a release runs all of it.
     cmds:
       - task: gen:verify
       - task: lint

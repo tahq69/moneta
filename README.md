@@ -15,7 +15,7 @@ pnpm, and [Task](https://taskfile.dev).
 task setup     # install dependencies
 task dev       # API on :8080 with live reload + UI on http://localhost:5173
 task storybook # every component, block and page with fake data, on http://localhost:6006
-task check     # lint, tests, build and end-to-end tests, as in CI
+task check     # lint, tests, build and end-to-end tests; CI runs the quick part of it
 task build     # bin/moneta.exe with the UI built in
 task smoke     # build test installers, install, update and uninstall them
 ```
