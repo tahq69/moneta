@@ -9,6 +9,7 @@ import { useCategoryList } from '@/api/categories'
 import { useDebtActions, useDebts } from '@/api/debts'
 import { useRuleActions, useRuleNames, useRules } from '@/api/rules'
 import { useSeriesActions, useSeriesOverview } from '@/api/series'
+import { useTagActions, useTags } from '@/api/tags'
 import { fromApi, useTransaction, useTransactionActions } from '@/api/transactions'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
@@ -82,11 +83,11 @@ type Data = {
   recent: number[]
   debts: Debt[]
   allSeries: Series[]
-  /** Missing until tags exist (M11): rules then give none. */
+  /** The tags a rule can add. */
   allTags?: Tag[]
   accounts: Account[]
   people: Person[]
-  /** What rules can do so far; all of it when missing. Transfers come with M5, debts M6, recurring M7, tags M11. */
+  /** What rules can do so far; all of it when missing. Missing: all of them. */
   results?: ResultKind[]
 }
 type Actions = {
@@ -108,7 +109,7 @@ type Props = Actions & {
 }
 
 /** Categories, transfers and debts so far; the other results come with their milestones. */
-const READY: ResultKind[] = ['category', 'transfer', 'debt', 'series']
+const READY: ResultKind[] = ['category', 'transfer', 'debt', 'series', 'tags']
 
 /**
  * The page of a rule on the server: /rules/new (from a payment: ?payment=1&category=2) or /rules/$id. Saving goes back
@@ -117,7 +118,7 @@ const READY: ResultKind[] = ['category', 'transfer', 'debt', 'series']
 export function RuleRoute() {
   const { id } = useParams({ strict: false })
   const { t } = useTranslation()
-  const search: { payment?: unknown; category?: unknown; debt?: unknown; series?: unknown } = useSearch({ strict: false })
+  const search: { payment?: unknown; category?: unknown; debt?: unknown; series?: unknown; tag?: unknown } = useSearch({ strict: false })
   const paymentID = Number(search.payment) || undefined
   const navigate = useNavigate()
   const { history } = useRouter()
@@ -134,27 +135,45 @@ export function RuleRoute() {
   const debtActions = useDebtActions()
   const recurring = useSeriesOverview()
   const seriesActions = useSeriesActions()
-  const queries = [rules, categories, accounts, people, debts, recurring, ...(paymentID ? [one] : [])]
+  const tags = useTags()
+  const tagActions = useTagActions()
+  const queries = [rules, categories, accounts, people, debts, recurring, tags, ...(paymentID ? [one] : [])]
   const failed = queries.find((q) => q.error)?.error
   const rule = id === undefined ? undefined : rules.data?.find((r) => r.id === Number(id))
   const payment = one.data && fromApi(one.data, ruleOf)
   const category = Number(search.category) || undefined
   // From the page of a debt (?debt=1): its payments are what the rule is for.
   const startDebt = debts.data?.debts.find((d) => d.id === Number(search.debt))
+  const only = async (x: Transaction, { category: to, transfer: target, debt, series }: Result): Promise<Pick<Done, 'undo'>> => {
+    if (typeof series === 'number') return seriesActions.mark(x, series, false)
+    if (target !== undefined) return transfer(x, target)
+    if (debt) {
+      const own = debt.to === 'reference' ? debtInText(debts.data?.debts ?? [], x) : debts.data?.debts.find((d) => d.id === debt.to)
+      if (!own) throw new Error(t('rules.groups.unknown'))
+      const cents = Math.abs(x.amount)
+      const interest = debt.part === 'interest' ? cents : debt.part === 'both' ? Math.min(monthlyInterest(own), cents) : 0
+      return debtActions.markPayment(x.id, { id: own.id, interest })
+    }
+    await choose(x, to)
+    return { undo: () => choose({ ...x, category: to }, x.category) }
+  }
   if (rules.data && id !== undefined && !rule) return <NotFoundPage />
   return (
     <RulePage
       data={
-        rules.data && categories.data && accounts.data && people.data && debts.data && recurring.data && (!paymentID || payment)
+        rules.data && categories.data && accounts.data && people.data && debts.data && recurring.data && tags.data && (!paymentID || payment)
           ? {
               payment,
               rule,
               category,
               debt: startDebt && { to: startDebt.id, part: usualPart(startDebt) },
               series: Number(search.series) || undefined,
+              // From the sheet of a tag (?tag=1): the rule adds it.
+              tags: Number(search.tag) ? [Number(search.tag)] : undefined,
               ...categories.data,
               debts: debts.data.debts,
               allSeries: recurring.data.series,
+              allTags: tags.data,
               accounts: accounts.data,
               people: people.data,
               results: READY,
@@ -165,18 +184,18 @@ export function RuleRoute() {
       onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
       onPreview={(draft) => actions.preview(draft, (rid) => ruleOf(rid) ?? '', rule, payment)}
       onSave={(draft, extras) => actions.save(draft, extras, rule)}
-      onOnly={async (x, { category: to, transfer: target, debt, series }) => {
-        if (typeof series === 'number') return seriesActions.mark(x, series, false)
-        if (target !== undefined) return { changed: 1, ...(await transfer(x, target)) }
-        if (debt) {
-          const own = debt.to === 'reference' ? debtInText(debts.data?.debts ?? [], x) : debts.data?.debts.find((d) => d.id === debt.to)
-          if (!own) throw new Error(t('rules.groups.unknown'))
-          const cents = Math.abs(x.amount)
-          const interest = debt.part === 'interest' ? cents : debt.part === 'both' ? Math.min(monthlyInterest(own), cents) : 0
-          return { changed: 1, ...(await debtActions.markPayment(x.id, { id: own.id, interest })) }
+      onNewTag={tagActions.create}
+      onOnly={async (x, result) => {
+        // Tags come with the result, or alone; the way back takes both back.
+        const tagged = result.tags?.length ? await tagActions.set([x.id], result.tags, true) : undefined
+        const first = kindOf(result) === 'tags' ? undefined : await only(x, result)
+        return {
+          changed: 1,
+          undo: async () => {
+            await first?.undo?.()
+            await tagged?.undo()
+          },
         }
-        await choose(x, to)
-        return { changed: 1, undo: () => choose({ ...x, category: to }, x.category) }
       }}
       onBack={() => (canGoBack ? history.back() : void navigate({ to: payment ? '/transactions' : '/settings/rules' }))}
     />

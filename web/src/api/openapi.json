@@ -301,6 +301,27 @@
         },
         "type": "object"
       },
+      "Archive-tagRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Archive-tagRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archived"
+        ],
+        "type": "object"
+      },
       "ArchiveAccountInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2753,6 +2774,25 @@
         ],
         "type": "object"
       },
+      "MonthAmount": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Cents, positive: spent less what came back",
+            "format": "int64",
+            "type": "integer"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "amount"
+        ],
+        "type": "object"
+      },
       "MonthSummary": {
         "additionalProperties": false,
         "properties": {
@@ -3470,6 +3510,15 @@
             "$ref": "#/components/schemas/SeriesTo",
             "description": "The payments that fit are payments of this recurring payment; they keep their category"
           },
+          "tags": {
+            "description": "Tags that the payments that fit get, with any of the results or alone",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
           "transfer": {
             "$ref": "#/components/schemas/TransferTo",
             "description": "The payments that fit are transfers to this account, instead of getting a category"
@@ -3506,6 +3555,14 @@
           "pattern": {
             "$ref": "#/components/schemas/Pattern",
             "description": "A rule about recurring payments: how often its payments seem to come; missing: too few to tell"
+          },
+          "tagged": {
+            "description": "The payments that get a tag from the rule, when it gives something else too",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -3805,6 +3862,15 @@
             "$ref": "#/components/schemas/SeriesTo",
             "description": "The payments that fit are payments of this recurring payment; they keep their category"
           },
+          "tags": {
+            "description": "Tags that the payments that fit get, with any of the results or alone",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
           "transfer": {
             "$ref": "#/components/schemas/TransferTo",
             "description": "The payments that fit are transfers to this account, instead of getting a category"
@@ -3990,6 +4056,15 @@
           "series": {
             "$ref": "#/components/schemas/SeriesTo",
             "description": "The payments that fit are payments of this recurring payment; they keep their category"
+          },
+          "tags": {
+            "description": "Tags that the payments that fit get, with any of the results or alone",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "type": "array"
           },
           "transfer": {
             "$ref": "#/components/schemas/TransferTo",
@@ -5232,6 +5307,275 @@
         ],
         "type": "object"
       },
+      "Tag": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Tag.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "archived": {
+            "description": "Not offered any more; its payments and its report stay",
+            "type": "boolean"
+          },
+          "color": {
+            "description": "A step of the palette",
+            "format": "int64",
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "cost": {
+            "description": "Cents: what was spent less what came back",
+            "format": "int64",
+            "type": "integer"
+          },
+          "from": {
+            "description": "The day of its first payment",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "payments": {
+            "description": "How many payments have it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rules": {
+            "description": "How many rules add it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "description": "The day of its last payment",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "payments",
+          "rules",
+          "cost"
+        ],
+        "type": "object"
+      },
+      "Tag-paymentsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Tag-paymentsRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "payments": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 100000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags",
+          "payments",
+          "on"
+        ],
+        "type": "object"
+      },
+      "TagFields": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TagFields.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "color": {
+            "description": "A step of the palette",
+            "format": "int64",
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "TagLink": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "enum": [
+              "manual",
+              "rule"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rule": {
+            "description": "The rule that put it there",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "by"
+        ],
+        "type": "object"
+      },
+      "TagReport": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TagReport.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "back": {
+            "description": "Cents, positive: refunds and returned deposits",
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "description": "How many payments are counted",
+            "format": "int64",
+            "type": "integer"
+          },
+          "from": {
+            "description": "The first payment in the period",
+            "format": "date",
+            "type": "string"
+          },
+          "months": {
+            "description": "Every month from the first payment to the last",
+            "items": {
+              "$ref": "#/components/schemas/MonthAmount"
+            },
+            "type": "array"
+          },
+          "parts": {
+            "description": "By category, the largest first",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "type": "array"
+          },
+          "payments": {
+            "description": "The newest first; transfers are there but not counted",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "type": "array"
+          },
+          "spent": {
+            "description": "Cents, positive",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/Tag"
+          },
+          "to": {
+            "description": "The last payment in the period",
+            "format": "date",
+            "type": "string"
+          },
+          "years": {
+            "description": "The years that have payments, the newest first",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tag",
+          "years",
+          "spent",
+          "back",
+          "count",
+          "parts",
+          "months",
+          "payments"
+        ],
+        "type": "object"
+      },
+      "TagsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TagsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags"
+        ],
+        "type": "object"
+      },
       "Transaction": {
         "additionalProperties": false,
         "properties": {
@@ -5340,6 +5684,13 @@
             "description": "The rule that joined it",
             "format": "int64",
             "type": "integer"
+          },
+          "tags": {
+            "description": "What the payment is tagged with, and who put each tag there",
+            "items": {
+              "$ref": "#/components/schemas/TagLink"
+            },
+            "type": "array"
           },
           "time": {
             "description": "When it was paid, in the bank's local time, if the statement says",
@@ -9484,6 +9835,322 @@
         ]
       }
     },
+    "/api/tag-payments": {
+      "put": {
+        "operationId": "tag-payments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tag-paymentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put tags on payments, or take them off. A tag that is taken off is not added by a rule again",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "operationId": "list-tags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The tags of the household, with how much each is used and what it cost",
+        "tags": [
+          "tags"
+        ]
+      },
+      "post": {
+        "operationId": "create-tag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a tag",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/api/tags/{id}": {
+      "delete": {
+        "operationId": "delete-tag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a tag; its payments stay. It can be undone",
+        "tags": [
+          "tags"
+        ]
+      },
+      "put": {
+        "operationId": "update-tag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the name and the colour of a tag",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/api/tags/{id}/archived": {
+      "put": {
+        "operationId": "archive-tag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Archive-tagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop offering a tag, or offer it again",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/api/tags/{id}/report": {
+      "get": {
+        "operationId": "get-tag-report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A year or the days in between; missing: all the time",
+            "explode": false,
+            "in": "query",
+            "name": "period",
+            "schema": {
+              "description": "A year or the days in between; missing: all the time",
+              "pattern": "^(\\d{4}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this month of the period",
+            "explode": false,
+            "in": "query",
+            "name": "month",
+            "schema": {
+              "description": "Only this month of the period",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A category with the ones inside it, the payments of debts, or none",
+            "explode": false,
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "description": "A category with the ones inside it, the payments of debts, or none",
+              "pattern": "^(none|debts|[1-9][0-9]*)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What a tag cost, for the whole time, a year or some days",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
     "/api/transactions": {
       "get": {
         "operationId": "list-transactions",
@@ -9548,6 +10215,17 @@
             "name": "series",
             "schema": {
               "description": "Only payments of this recurring payment",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only payments with this tag",
+            "explode": false,
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "description": "Only payments with this tag",
               "format": "int64",
               "type": "integer"
             }

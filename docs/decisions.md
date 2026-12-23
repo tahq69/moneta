@@ -124,6 +124,7 @@ the owner's confirmation.
 | 2026-12-17 | What a tag cost = what was spent less what came back (a returned deposit, a refund). Both are shown (assumed, confirm later) | A deposit that came back did not cost anything |
 | 2026-12-17 | Transfers can have a tag, but the report does not count them; payments of debts count | Spec §7.9; the same as everywhere else |
 | 2026-12-17 | A rule can do nothing but add tags. Such a rule never competes with others, so its place in the list does not matter (assumed, confirm later) | "Everything from the music school is for Mia", whatever the category is |
+| 2026-12-23 | M11: one table `transaction_tags` with a state per payment and tag: `manual`, `rule` or `removed` (taken off by hand, so no rule adds it again). Tags do not follow the other side of a transfer; the lines Moneta adds cannot be tagged. Deleting a rule keeps its tags as if people had put them, as for categories. Deleting a tag keeps the payments and is undoable | Spec §7.9. One row per pair makes provenance, "taken off" and undo one mechanism |
 | 2026-12-17 | Tags of a rule also reach payments that were sorted by hand. A tag that people take away is not added again by a rule (assumed, confirm later) | The choice by hand was about the category; taking a tag away is a choice too |
 | 2026-12-17 | Rules of recurring payments add no tags (assumed, confirm later) | They have a page of their own with what they cost |
 | 2026-12-17 | "Choose several" in Transactions is for tags only, and only for what is on the page; a button chooses a whole day (assumed, confirm later) | Nobody should change a payment without seeing it; a trip is a few whole days |
@@ -218,8 +219,8 @@ the owner's confirmation.
   day. The real one uses "Started Date" (see Decisions).
 - `TransactionsPage` offers an action only when it gets its handler: recurring payments (M7), tags (M11)
   and the tax refund (M12). The Transactions route passes only what exists.
-- M7, M11: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers `READY` results (categories, transfers and debts) and no
-  tags; the service knows `action = 'category'`, `'transfer'` and `'debt'` (the table allows the others). Add each result
+- M7: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers `READY` results; the service knows `action = 'category'`,
+  `'transfer'`, `'debt'`, `'series'` and `'tags'`. Add each result
   there, in `decide`/`byRule` of `internal/service/rules.go`, in `state` of `classify.go` when it is a kind of its own, and
   in the packs. Tags of the rules list come from `Rules` in `RulesPage.tsx`.
 - M8 (done): suggestions of rules, the payments that may be transfers and the withdrawals are in "Needs your attention".

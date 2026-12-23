@@ -44,6 +44,7 @@
   "error.nothing_to_import": "Šajā izrakstā nav jaunu maksājumu. Izvēlieties izrakstu ar citām dienām.",
   "error.statement_into_cash": "Izrakstus nevar ielasīt skaidras naudas kontā: skaidru naudu pieraksta ar roku. Izvēlieties šī izraksta bankas kontu.",
   "error.category_name_taken": "Citai kategorijai šeit jau ir šāds nosaukums. Izvēlieties citu nosaukumu.",
+  "error.tag_name_taken": "Citai birkai jau ir šāds nosaukums. Izvēlieties citu nosaukumu.",
   "error.category_has_children": "Šajā kategorijā ir citas kategorijas. Vispirms pārvietojiet vai izdzēsiet tās.",
   "error.category_in_use": "Šai kategorijai ir maksājumi vai noteikumi. Izvēlieties, kur tie paliks, un tad izdzēsiet to.",
   "error.rule_incomplete": "Norādiet, kādus maksājumus noteikums meklē un kas ar tiem notiek.",

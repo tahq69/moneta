@@ -75,6 +75,7 @@ type RuleFields struct {
 	Transfer   *TransferTo `json:"transfer,omitempty" doc:"The payments that fit are transfers to this account, instead of getting a category"`
 	Debt       *DebtTo     `json:"debt,omitempty" doc:"The payments that fit pay this debt, instead of getting a category"`
 	Series     *SeriesTo   `json:"series,omitempty" doc:"The payments that fit are payments of this recurring payment; they keep their category"`
+	Tags       []int64     `json:"tags,omitempty" nullable:"false" maxItems:"20" doc:"Tags that the payments that fit get, with any of the results or alone"`
 }
 
 // SeriesTo is the recurring payment that payments belong to.
@@ -84,7 +85,7 @@ type SeriesTo struct {
 }
 
 func (f RuleFields) draft() service.RuleDraft {
-	d := service.RuleDraft{Name: f.Name, Conditions: fromConditions(f.Conditions), Category: f.Category}
+	d := service.RuleDraft{Name: f.Name, Conditions: fromConditions(f.Conditions), Category: f.Category, Tags: f.Tags}
 	if f.Transfer != nil {
 		d.Transfer = &f.Transfer.Account
 	}
@@ -108,7 +109,7 @@ type Rule struct {
 
 func toRule(ctx context.Context, r service.Rule) Rule {
 	out := Rule{
-		RuleFields: RuleFields{Name: r.Name, Conditions: toConditions(r.Conditions), Category: r.CategoryID.Int64},
+		RuleFields: RuleFields{Name: r.Name, Conditions: toConditions(r.Conditions), Category: r.CategoryID.Int64, Tags: r.Tags},
 		ID:         r.ID, On: r.Enabled, Payments: r.Payments, Last: r.Last,
 	}
 	if r.Action == "transfer" {
@@ -166,6 +167,7 @@ type PreviewOutput struct {
 		Checked int      `json:"checked" doc:"How many of the newest payments were looked at"`
 		Matches []Match  `json:"matches" nullable:"false"`
 		Pattern *Pattern `json:"pattern,omitempty" doc:"A rule about recurring payments: how often its payments seem to come; missing: too few to tell"`
+		Tagged  []int64  `json:"tagged,omitempty" nullable:"false" doc:"The payments that get a tag from the rule, when it gives something else too"`
 	}
 }
 
@@ -311,6 +313,7 @@ func registerRules(a huma.API, d Deps) {
 		out := &PreviewOutput{}
 		out.Body.Checked = p.Checked
 		out.Body.Pattern = toPattern(p.Pattern)
+		out.Body.Tagged = p.Tagged
 		out.Body.Matches = make([]Match, len(p.Matches))
 		for i, m := range p.Matches {
 			out.Body.Matches[i] = toMatch(m)

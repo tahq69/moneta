@@ -1,8 +1,8 @@
 import { plain } from '@/lib/categories'
 import { moveMonth, type Part, type Transaction } from '@/lib/transactions'
 
-// What the pages of tags show (docs/spec.md §6.13, §7.9). The pages get these as props; when the API of M11
-// exists, its generated types replace the ones here. The server adds up the report.
+// What the pages of tags show (docs/spec.md §6.13, §7.9). The pages get these as props; the hooks of `@/api/tags`
+// read them from the API. The server adds up the report.
 
 export type TagFields = {
   name: string

@@ -1,6 +1,8 @@
+import { useNavigate } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useTagActions, useTags } from '@/api/tags'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
 import { TagMark } from '@/components/Mark'
@@ -18,7 +20,25 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Tags). M11 connects it to the API and to its place in router.tsx.
+export function TagsRoute() {
+  const navigate = useNavigate()
+  const tags = useTags()
+  const actions = useTagActions()
+  return (
+    <TagsPage
+      tags={tags.data}
+      error={tags.error?.message}
+      onRetry={() => void tags.refetch()}
+      onSave={actions.save}
+      onArchive={actions.archive}
+      onDelete={actions.remove}
+      onMakeRule={({ id }) => void navigate({ to: '/rules/new', search: { tag: id } as never })}
+      onOpenReport={({ id }) => void navigate({ to: '/reports/tags/$id', params: { id: String(id) } })}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Tags); TagsRoute connects it to the API.
 export function TagsPage({ tags, error, onRetry, ...actions }: Props) {
   const { t } = useTranslation()
   return (

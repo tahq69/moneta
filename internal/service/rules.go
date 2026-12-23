@@ -40,17 +40,20 @@ const (
 	actionTransfer = "transfer"
 	actionDebt     = "debt"
 	actionSeries   = "series"
+	actionTags     = "tags"
 	sourceRule     = "rule"
 	sourceManual   = "manual"
 	maxRuleName    = 80
+	maxRuleTags    = 20
 )
 
 // Rule is a rule with how much it does.
 type Rule struct {
 	db.Rule
 	Conditions []rules.Condition
-	Payments   int64  // how many payments it sorted
-	Last       string // the day of the newest of them
+	Payments   int64   // how many payments it sorted
+	Last       string  // the day of the newest of them
+	Tags       []int64 // the tags it adds
 }
 
 // RuleDraft is a rule as people make it: it gives a category, makes the payments transfers to an
@@ -62,6 +65,7 @@ type RuleDraft struct {
 	Transfer   *int64
 	Debt       *DebtResult
 	Series     *SeriesResult
+	Tags       []int64 // added to what fits, with any result or alone
 }
 
 // SeriesResult is the recurring payment the payments of a rule belong to (ID 0: a new one, called
@@ -87,6 +91,8 @@ func (d RuleDraft) action() string {
 		return actionDebt
 	case d.Transfer != nil:
 		return actionTransfer
+	case d.Category == 0 && len(d.Tags) > 0:
+		return actionTags
 	}
 	return actionCategory
 }
@@ -108,7 +114,9 @@ func (d RuleDraft) clean(result bool) (RuleDraft, error) {
 			given++
 		}
 	}
-	if given > 1 || (d.Debt != nil && !slices.Contains(debtParts, d.Debt.Part)) {
+	slices.Sort(d.Tags)
+	d.Tags = slices.Compact(d.Tags)
+	if given > 1 || len(d.Tags) > maxRuleTags || (d.Debt != nil && !slices.Contains(debtParts, d.Debt.Part)) {
 		return d, ErrInvalidInput
 	}
 	if d.Series != nil {
@@ -126,7 +134,7 @@ func (d RuleDraft) clean(result bool) (RuleDraft, error) {
 		}
 		d.Series = &series
 	}
-	if result && given == 0 {
+	if result && given == 0 && len(d.Tags) == 0 {
 		return d, ErrRuleIncomplete
 	}
 	return d, nil
@@ -138,6 +146,9 @@ var debtParts = []string{"principal", "interest", "both"}
 // checkResult checks that what a draft gives belongs to the household: its category, or the
 // account it sends money to, which may be no loan (paying one back is a debt payment).
 func checkResult(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft) error {
+	if err := checkTags(ctx, q, householdID, d.Tags); err != nil {
+		return err
+	}
 	if d.Category != 0 {
 		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: d.Category, HouseholdID: householdID}); err != nil {
 			return notFound(err)
@@ -183,6 +194,8 @@ func (d RuleDraft) gives() given {
 		}
 	case d.Transfer != nil:
 		return given{transfer: sql.NullInt64{Int64: *d.Transfer, Valid: *d.Transfer != 0}}
+	case d.action() == actionTags:
+		return given{}
 	}
 	return given{category: sql.NullInt64{Int64: d.Category, Valid: true}}
 }
@@ -230,6 +243,8 @@ type Preview struct {
 	Matches []Match
 	// For a rule about recurring payments: how often its payments seem to come. Nil: too few to tell.
 	Pattern *recurring.Pattern
+	// The payments that get a tag from the rule, when it gives something else too.
+	Tagged []int64
 }
 
 // Done is what a change did, and how to undo it.
@@ -282,6 +297,8 @@ type undoData struct {
 	Debt      *debtUndo   `json:"debt,omitempty"`
 	// Which payments belonged to which recurring payment, and the recurring payments as they were.
 	Links  []linkChange `json:"links,omitempty"`
+	Tags   []tagChange  `json:"tags,omitempty"`
+	Tag    *tagUndo     `json:"tag,omitempty"` // a tag that was deleted
 	Series *seriesUndo  `json:"series,omitempty"`
 	// A suggestion of a rule that people said no to: the undo offers it again.
 	RuleDismissal string `json:"ruleDismissal,omitempty"`
@@ -302,6 +319,7 @@ type engineRule struct {
 	rules.Rule
 	row  db.Rule
 	book *debtBook
+	tags []int64 // the tags it adds
 }
 
 func toEngine(list []db.Rule, book *debtBook) ([]engineRule, error) {
@@ -311,7 +329,7 @@ func toEngine(list []db.Rule, book *debtBook) ([]engineRule, error) {
 		if err := json.Unmarshal([]byte(r.Conditions), &conditions); err != nil {
 			return nil, fmt.Errorf("reading the conditions of rule %d: %w", r.ID, err)
 		}
-		out = append(out, engineRule{Rule: rules.Rule{ID: r.ID, On: r.Enabled, Conditions: conditions}, row: r, book: book})
+		out = append(out, engineRule{Rule: rules.Rule{ID: r.ID, On: r.Enabled, Conditions: conditions}, row: r, book: book, tags: tagsOf(r)})
 	}
 	return out, nil
 }
@@ -397,9 +415,19 @@ func rulesWithUse(ctx context.Context, q *db.Queries, householdID int64) ([]Rule
 	if err != nil {
 		return nil, fmt.Errorf("counting what rules did: %w", err)
 	}
+	tagUse, err := q.RuleTagUse(ctx, householdID)
+	if err != nil {
+		return nil, fmt.Errorf("counting what rules tagged: %w", err)
+	}
 	var out []Rule
 	for _, r := range list {
-		rule := Rule{Rule: r.row, Conditions: r.Conditions}
+		rule := Rule{Rule: r.row, Conditions: r.Conditions, Tags: r.tags}
+		for _, u := range tagUse {
+			if u.RuleID.Int64 == r.ID {
+				rule.Payments += u.Payments
+				rule.Last = max(rule.Last, u.LastDay)
+			}
+		}
 		for _, u := range use {
 			if u.RuleID == r.ID {
 				rule.Payments, rule.Last = u.Payments, u.LastDay
@@ -422,6 +450,8 @@ type plan struct {
 	rows    map[int64]db.ListTransactionsBetweenRow
 	checked int
 	book    *debtBook
+	// What the draft does with the tags of the payments it looks at.
+	tagChanges []tagChange
 }
 
 func makePlan(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft, old *db.Rule, limit, include int64) (plan, error) {
@@ -471,6 +501,9 @@ func makePlan(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft
 			continue
 		}
 		p.rows[r.ID] = r
+		if d.action() == actionTags {
+			continue
+		}
 		match := Match{Transaction: Transaction{ListTransactionsBetweenRow: r}}
 		if d.Series != nil {
 			if group, rule, ok := seriesGroup(d, old, earlier, r); ok {
@@ -506,6 +539,17 @@ func makePlan(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft
 			}
 		}
 		p.matches = append(p.matches, match)
+	}
+	if len(d.Tags) > 0 || (old != nil && len(tagsOf(*old)) > 0) {
+		book, err := loadTags(ctx, q, householdID)
+		if err != nil {
+			return p, err
+		}
+		with, id := d.withDraft(p.list, old, p.place)
+		p.tagChanges = ownTagChanges(tagChangesOf(with, list, book, nil), id)
+		if d.action() == actionTags {
+			p.matches = tagMatches(d, id, p.tagChanges, list)
+		}
 	}
 	return p, nil
 }
@@ -555,6 +599,9 @@ func (s *Rules) Preview(ctx context.Context, user db.User, d RuleDraft, old, pay
 			return err
 		}
 		out = Preview{Checked: p.checked, Matches: p.matches}
+		if d.action() != actionTags {
+			out.Tagged = taggedBy(p.tagChanges)
+		}
 		if d.Series != nil {
 			out.Pattern = patternOfMatches(p.matches, s.now().Format(time.DateOnly))
 		}
@@ -645,6 +692,10 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 	if old != nil && (old.Action == actionSeries) != (d.Series != nil) {
 		return done, ErrInvalidInput
 	}
+	// Nor from a rule that only adds tags to one that gives more, and back.
+	if old != nil && (old.Action == actionTags) != (d.action() == actionTags) {
+		return done, ErrInvalidInput
+	}
 	if err := checkResult(ctx, q, householdID, d); err != nil {
 		return done, err
 	}
@@ -674,15 +725,16 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 		rule, err = q.CreateRule(ctx, db.CreateRuleParams{
 			HouseholdID: householdID, Enabled: true, Name: d.Name, Conditions: string(conditions),
 			Action: d.action(), CategoryID: g.category, TransferTo: g.transfer,
-			DebtID: g.debt, DebtByReference: g.byReference, DebtPart: g.part, SeriesID: g.series,
+			DebtID: g.debt, DebtByReference: g.byReference, DebtPart: g.part, SeriesID: g.series, Tags: tagsJSON(d.Tags),
 		})
 	} else {
 		rule = *old
 		rule.Name, rule.Conditions, rule.Action, rule.CategoryID, rule.TransferTo = d.Name, string(conditions), d.action(), g.category, g.transfer
 		rule.DebtID, rule.DebtByReference, rule.DebtPart, rule.SeriesID = g.debt, g.byReference, g.part, g.series
+		rule.Tags = tagsJSON(d.Tags)
 		err = q.UpdateRule(ctx, db.UpdateRuleParams{
 			Name: d.Name, Conditions: string(conditions), Action: d.action(), CategoryID: g.category, TransferTo: g.transfer,
-			DebtID: g.debt, DebtByReference: g.byReference, DebtPart: g.part, SeriesID: g.series,
+			DebtID: g.debt, DebtByReference: g.byReference, DebtPart: g.part, SeriesID: g.series, Tags: tagsJSON(d.Tags),
 			ID: old.ID, HouseholdID: householdID,
 		})
 	}
@@ -709,9 +761,14 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 	withoutSelf := slices.Delete(slices.Clone(after), place, place+1)
 
 	done.Rule = rule.ID
+	tagCh := tagChangesFor(p.tagChanges, rule.ID, e.Except)
 	if d.Series != nil {
 		links := seriesLinks(p, e, &self, withoutSelf, also)
-		done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Links: links, Series: snap})
+		done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Links: links, Series: snap, Tags: tagCh})
+		return done, err
+	}
+	if d.action() == actionTags {
+		done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Tags: tagCh})
 		return done, err
 	}
 	at := now().UTC().Format(classifiedFormat)
@@ -734,7 +791,7 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 			changes = append(changes, rowChange{ID: r.ID, Before: was, After: next})
 		}
 	}
-	done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Rows: changes})
+	done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Rows: changes, Tags: tagCh})
 	return done, err
 }
 
@@ -785,12 +842,18 @@ func finish(ctx context.Context, q *db.Queries, householdID int64, u undoData) (
 	if err := applyLinks(ctx, q, householdID, u.Links); err != nil {
 		return 0, 0, err
 	}
+	if err := applyTags(ctx, q, u.Tags); err != nil {
+		return 0, 0, err
+	}
 	for _, c := range u.Rows {
 		if c.Before.gives(c.After) {
 			changed++
 		}
 	}
 	changed += len(u.Links)
+	if changed == 0 {
+		changed = paymentsOf(u.Tags)
+	}
 	data, err := json.Marshal(u)
 	if err != nil {
 		return 0, 0, fmt.Errorf("writing the undo: %w", err)
@@ -831,6 +894,18 @@ func (s *Rules) Undo(ctx context.Context, user db.User, id int64) error {
 			if r, ok := now[c.ID]; ok && stateOf(r).same(c.After) {
 				back = append(back, rowChange{ID: c.ID, Before: c.After, After: c.Before})
 			}
+		}
+		if u.Tag != nil {
+			if err := putTag(ctx, q, user.HouseholdID, *u.Tag, now); err != nil {
+				return err
+			}
+		}
+		book, err := loadTags(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
+		if err := applyTags(ctx, q, undoTags(u.Tags, book)); err != nil {
+			return err
 		}
 		if u.Debt != nil {
 			if err := putDebt(ctx, q, user.HouseholdID, *u.Debt); err != nil {
@@ -928,7 +1003,7 @@ func putRules(ctx context.Context, q *db.Queries, householdID int64, was []db.Ru
 			ID: r.ID, HouseholdID: householdID, Position: r.Position, Enabled: r.Enabled, Name: r.Name,
 			Conditions: r.Conditions, Action: r.Action, CategoryID: r.CategoryID, TransferTo: r.TransferTo, Pack: r.Pack,
 			SeedKey: r.SeedKey, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-			DebtID: r.DebtID, DebtByReference: r.DebtByReference, DebtPart: r.DebtPart, SeriesID: r.SeriesID,
+			DebtID: r.DebtID, DebtByReference: r.DebtByReference, DebtPart: r.DebtPart, SeriesID: r.SeriesID, Tags: r.Tags,
 		}); err != nil {
 			return fmt.Errorf("putting a rule back: %w", err)
 		}
@@ -947,6 +1022,9 @@ func dropRule(ctx context.Context, q *db.Queries, householdID, id int64) error {
 		SeriesRuleID: sql.NullInt64{Int64: id, Valid: true}, HouseholdID: householdID,
 	}); err != nil {
 		return fmt.Errorf("keeping the payments of a rule about recurring payments: %w", err)
+	}
+	if err := q.KeepRuleTags(ctx, db.KeepRuleTagsParams{RuleID: sql.NullInt64{Int64: id, Valid: true}, HouseholdID: householdID}); err != nil {
+		return fmt.Errorf("keeping the tags of a rule: %w", err)
 	}
 	n, err := q.DeleteRule(ctx, db.DeleteRuleParams{ID: id, HouseholdID: householdID})
 	if err != nil {
@@ -1032,6 +1110,11 @@ func (s *Rules) Delete(ctx context.Context, user db.User, id int64, clear bool) 
 			}
 			u.Links = append(u.Links, linkChange{ID: r.ID, Before: linkOf(r), After: next})
 		}
+		book, err := loadTags(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
+		u.Tags = tagsOfDeleted(id, others, all, book, clear)
 		// The rows are written before the rule goes: none may point to it then.
 		if done.Changed, done.Undo, err = finish(ctx, q, user.HouseholdID, u); err != nil {
 			return err
@@ -1087,10 +1170,20 @@ func (s *Rules) CheckAll(ctx context.Context, user db.User) ([]RuleChanges, erro
 			byID[r.ID] = r
 		}
 		changes := changesOfAll(list, all, s.stamp())
+		book, err := loadTags(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
+		tagCh := tagChangesOf(list, all, book, nil)
 		for _, rule := range list {
 			var own []Transaction
+			for _, c := range tagCh {
+				if c.After.State == tagRule && c.After.Rule == rule.ID {
+					own = append(own, Transaction{ListTransactionsBetweenRow: byID[c.ID]})
+				}
+			}
 			for _, c := range changes {
-				if c.After.Rule.Int64 == rule.ID && c.Before.gives(c.After) {
+				if c.After.Rule.Int64 == rule.ID && c.Before.gives(c.After) && !slices.ContainsFunc(own, func(t Transaction) bool { return t.ID == c.ID }) {
 					own = append(own, Transaction{ListTransactionsBetweenRow: byID[c.ID]})
 				}
 			}
@@ -1115,7 +1208,11 @@ func (s *Rules) ApplyAll(ctx context.Context, user db.User) (Done, error) {
 		if err != nil {
 			return err
 		}
-		done.Changed, done.Undo, err = finish(ctx, q, user.HouseholdID, undoData{Rows: changesOfAll(list, all, s.stamp())})
+		book, err := loadTags(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
+		done.Changed, done.Undo, err = finish(ctx, q, user.HouseholdID, undoData{Rows: changesOfAll(list, all, s.stamp()), Tags: tagChangesOf(list, all, book, nil)})
 		return err
 	})
 	return done, err
@@ -1192,6 +1289,13 @@ func classifyNew(ctx context.Context, q *db.Queries, householdID int64, at strin
 		}
 	}
 	if err := applyLinks(ctx, q, householdID, links); err != nil {
+		return err
+	}
+	book, err := loadTags(ctx, q, householdID)
+	if err != nil {
+		return err
+	}
+	if err := applyTags(ctx, q, tagChangesOf(list, all, book, isNew)); err != nil {
 		return err
 	}
 	var changes []rowChange

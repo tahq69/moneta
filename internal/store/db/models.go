@@ -175,6 +175,7 @@ type Rule struct {
 	DebtByReference bool
 	DebtPart        sql.NullString
 	SeriesID        sql.NullInt64
+	Tags            string
 }
 
 type RulesDismissed struct {
@@ -214,6 +215,15 @@ type Session struct {
 	ExpiresAt int64
 }
 
+type Tag struct {
+	ID          int64
+	HouseholdID int64
+	Name        string
+	Color       int64
+	Archived    bool
+	CreatedAt   string
+}
+
 type Transaction struct {
 	ID                 int64
 	HouseholdID        int64
@@ -244,6 +254,13 @@ type Transaction struct {
 	SeriesID           sql.NullInt64
 	SeriesSource       sql.NullString
 	SeriesRuleID       sql.NullInt64
+}
+
+type TransactionTag struct {
+	TransactionID int64
+	TagID         int64
+	State         string
+	RuleID        sql.NullInt64
 }
 
 type Transfer struct {

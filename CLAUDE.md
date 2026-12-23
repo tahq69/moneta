@@ -56,6 +56,7 @@ internal/service/    business logic: auth.go (first run, logins), people.go, acc
                      classify.go (what a payment is: state, apply, settle), transfers.go (marks, answers, savings,
                      counts), debts.go (debts, plan, schedule), debtrules.go (which debt a rule gives),
                      series.go (recurring payments: month, suggestions, links of payments, rules about them),
+                     tags.go (tags, marks of payments, what rules add, the report of a tag),
                      dashboard.go (the forecast and "Needs your attention" put together from the other services),
                      suggestions.go (rules people would make: what is chosen by hand again and again),
                      backups.go (list, make, look, restore, folder, the daily job), computer.go (phone access, start with

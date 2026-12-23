@@ -19,6 +19,8 @@ const ACCOUNTS = ['accounts'] as const
 const RULES = ['rules'] as const
 /** The same as in ./savings. */
 const SAVINGS = ['savings'] as const
+/** The same as in ./tags, which imports this file: tags show what their payments cost. */
+const TAGS = ['tags'] as const
 
 const byOf = (by: Schemas['Transaction']['by'], rule: number | undefined, ruleOf: (id: number) => string | undefined): Transaction['by'] => {
   switch (by) {
@@ -39,7 +41,7 @@ const byOf = (by: Schemas['Transaction']['by'], rule: number | undefined, ruleOf
  * @param ruleOf the name of a rule; empty while the rules are not loaded.
  */
 export const fromApi = (
-  { raw, by, rule, transfer, seriesBy, seriesRule, ...transaction }: Schemas['Transaction'],
+  { raw, by, rule, transfer, seriesBy, seriesRule, tags, ...transaction }: Schemas['Transaction'],
   ruleOf: (id: number) => string | undefined = () => undefined,
 ): Transaction => ({
   ...transaction,
@@ -52,10 +54,14 @@ export const fromApi = (
         ? { source: 'rule', id: seriesRule, rule: ruleOf(seriesRule) ?? '' }
         : undefined,
   transfer: transfer && { with: transfer.account ?? 'outside', other: transfer.other },
+  tags: tags?.map(({ id, by, rule: tagRule }) => ({
+    id,
+    by: by === 'rule' && tagRule ? { source: 'rule' as const, id: tagRule, rule: ruleOf(tagRule) ?? '' } : { source: 'manual' as const },
+  })),
 })
 
-/** What the server can filter by. Recurring payments and tags come with their milestones. */
-const queryOf = ({ month, account, category, kind, rule, debt, series, search }: Filters) => ({
+/** What the server can filter by. */
+const queryOf = ({ month, account, category, kind, rule, debt, series, tag, search }: Filters) => ({
   month,
   account,
   category: category === undefined ? undefined : String(category),
@@ -63,11 +69,12 @@ const queryOf = ({ month, account, category, kind, rule, debt, series, search }:
   rule,
   debt,
   series,
+  tag,
   search,
 })
 
 /** What paid back debts is no category, but the pages name it 'debts'. */
-const partFromApi = ({ amount, category, debts, inside }: Schemas['Part']): Part => ({
+export const partFromApi = ({ amount, category, debts, inside }: Schemas['Part']): Part => ({
   amount,
   category: debts ? 'debts' : category,
   inside: inside?.map(partFromApi),
@@ -133,9 +140,9 @@ export function useTransactionActions(saveAccount: (fields: AccountFields) => Pr
   }
   // The categories know how many payments they have and which ones were chosen last, rules how many they sorted.
   const update = ({ id }: Transaction, body: Schemas['TransactionFields']) =>
-    changed(unwrap(api.PUT('/api/transactions/{id}', { params: { path: { id } }, body })), [TRANSACTIONS, CATEGORIES, RULES, ACCOUNTS, SAVINGS])
+    changed(unwrap(api.PUT('/api/transactions/{id}', { params: { path: { id } }, body })), [TRANSACTIONS, CATEGORIES, RULES, ACCOUNTS, SAVINGS, TAGS])
   // Transfers change balances (Moneta adds sides in accounts without statements) and the savings.
-  const everything = [TRANSACTIONS, CATEGORIES, ACCOUNTS, RULES, SAVINGS] as const
+  const everything = [TRANSACTIONS, CATEGORIES, ACCOUNTS, RULES, SAVINGS, TAGS] as const
   const cash = <T>(call: Promise<T>) => changed(call, everything)
   /** A change that the server can undo. */
   const done = async (call: Promise<Schemas['DoneBody']>): Promise<Undoable> => {

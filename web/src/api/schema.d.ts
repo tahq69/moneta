@@ -1240,6 +1240,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tag-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put tags on payments, or take them off. A tag that is taken off is not added by a rule again */
+        put: operations["tag-payments"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tags of the household, with how much each is used and what it cost */
+        get: operations["list-tags"];
+        put?: never;
+        /** Make a tag */
+        post: operations["create-tag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the name and the colour of a tag */
+        put: operations["update-tag"];
+        post?: never;
+        /** Delete a tag; its payments stay. It can be undone */
+        delete: operations["delete-tag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{id}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Stop offering a tag, or offer it again */
+        put: operations["archive-tag"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a tag cost, for the whole time, a year or some days */
+        get: operations["get-tag-report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -1649,6 +1736,15 @@ export interface components {
              * @description The payment on the other side; missing: it is no transfer
              */
             other?: number;
+        };
+        "Archive-tagRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Archive-tagRequest.json
+             */
+            readonly $schema?: string;
+            archived: boolean;
         };
         ArchiveAccountInputBody: {
             /**
@@ -2799,6 +2895,14 @@ export interface components {
             sideKind?: "added" | "waiting";
             transaction: components["schemas"]["Transaction"];
         };
+        MonthAmount: {
+            /**
+             * Format: int64
+             * @description Cents, positive: spent less what came back
+             */
+            amount: number;
+            month: string;
+        };
         MonthSummary: {
             /** Format: int64 */
             income: number;
@@ -3121,6 +3225,8 @@ export interface components {
             rule?: number;
             /** @description The payments that fit are payments of this recurring payment; they keep their category */
             series?: components["schemas"]["SeriesTo"];
+            /** @description Tags that the payments that fit get, with any of the results or alone */
+            tags?: number[];
             /** @description The payments that fit are transfers to this account, instead of getting a category */
             transfer?: components["schemas"]["TransferTo"];
         };
@@ -3139,6 +3245,8 @@ export interface components {
             matches: components["schemas"]["Match"][];
             /** @description A rule about recurring payments: how often its payments seem to come; missing: too few to tell */
             pattern?: components["schemas"]["Pattern"];
+            /** @description The payments that get a tag from the rule, when it gives something else too */
+            tagged?: number[];
         };
         RawCell: {
             name: string;
@@ -3282,6 +3390,8 @@ export interface components {
             payments: number;
             /** @description The payments that fit are payments of this recurring payment; they keep their category */
             series?: components["schemas"]["SeriesTo"];
+            /** @description Tags that the payments that fit get, with any of the results or alone */
+            tags?: number[];
             /** @description The payments that fit are transfers to this account, instead of getting a category */
             transfer?: components["schemas"]["TransferTo"];
         };
@@ -3360,6 +3470,8 @@ export interface components {
             name?: string;
             /** @description The payments that fit are payments of this recurring payment; they keep their category */
             series?: components["schemas"]["SeriesTo"];
+            /** @description Tags that the payments that fit get, with any of the results or alone */
+            tags?: number[];
             /** @description The payments that fit are transfers to this account, instead of getting a category */
             transfer?: components["schemas"]["TransferTo"];
         };
@@ -3874,6 +3986,136 @@ export interface components {
              */
             why: "key" | "last";
         };
+        Tag: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Tag.json
+             */
+            readonly $schema?: string;
+            /** @description Not offered any more; its payments and its report stay */
+            archived?: boolean;
+            /**
+             * Format: int64
+             * @description A step of the palette
+             */
+            color: number;
+            /**
+             * Format: int64
+             * @description Cents: what was spent less what came back
+             */
+            cost: number;
+            /**
+             * Format: date
+             * @description The day of its first payment
+             */
+            from?: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /**
+             * Format: int64
+             * @description How many payments have it
+             */
+            payments: number;
+            /**
+             * Format: int64
+             * @description How many rules add it
+             */
+            rules: number;
+            /**
+             * Format: date
+             * @description The day of its last payment
+             */
+            to?: string;
+        };
+        "Tag-paymentsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Tag-paymentsRequest.json
+             */
+            readonly $schema?: string;
+            on: boolean;
+            payments: number[];
+            tags: number[];
+        };
+        TagFields: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TagFields.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description A step of the palette
+             */
+            color: number;
+            name: string;
+        };
+        TagLink: {
+            /** @enum {string} */
+            by: "manual" | "rule";
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description The rule that put it there
+             */
+            rule?: number;
+        };
+        TagReport: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TagReport.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Cents, positive: refunds and returned deposits
+             */
+            back: number;
+            /**
+             * Format: int64
+             * @description How many payments are counted
+             */
+            count: number;
+            /**
+             * Format: date
+             * @description The first payment in the period
+             */
+            from?: string;
+            /** @description Every month from the first payment to the last */
+            months: components["schemas"]["MonthAmount"][];
+            /** @description By category, the largest first */
+            parts: components["schemas"]["Part"][];
+            /** @description The newest first; transfers are there but not counted */
+            payments: components["schemas"]["Transaction"][];
+            /**
+             * Format: int64
+             * @description Cents, positive
+             */
+            spent: number;
+            tag: components["schemas"]["Tag"];
+            /**
+             * Format: date
+             * @description The last payment in the period
+             */
+            to?: string;
+            /** @description The years that have payments, the newest first */
+            years: number[];
+        };
+        TagsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TagsOutputBody.json
+             */
+            readonly $schema?: string;
+            tags: components["schemas"]["Tag"][];
+        };
         Transaction: {
             /**
              * Format: uri
@@ -3945,6 +4187,8 @@ export interface components {
              * @description The rule that joined it
              */
             seriesRule?: number;
+            /** @description What the payment is tagged with, and who put each tag there */
+            tags?: components["schemas"]["TagLink"][];
             /** @description When it was paid, in the bank's local time, if the statement says */
             time?: string;
             /** @description It went to or came from an own account, so it has no category */
@@ -7149,6 +7393,236 @@ export interface operations {
             };
         };
     };
+    "tag-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Tag-paymentsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagFields"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tag"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagFields"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "archive-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Archive-tagRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-tag-report": {
+        parameters: {
+            query?: {
+                /** @description A year or the days in between; missing: all the time */
+                period?: string;
+                /** @description Only this month of the period */
+                month?: string;
+                /** @description A category with the ones inside it, the payments of debts, or none */
+                category?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-transactions": {
         parameters: {
             query?: {
@@ -7163,6 +7637,8 @@ export interface operations {
                 debt?: number;
                 /** @description Only payments of this recurring payment */
                 series?: number;
+                /** @description Only payments with this tag */
+                tag?: number;
                 kind?: "out" | "in" | "transfer" | "debt";
                 search?: string;
                 offset?: number;

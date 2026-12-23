@@ -36,6 +36,7 @@ type matchBody struct {
 type previewBody struct {
 	Checked int
 	Matches []matchBody
+	Tagged  []int64
 }
 
 type doneBody struct {

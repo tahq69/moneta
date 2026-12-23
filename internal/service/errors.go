@@ -45,6 +45,7 @@ var (
 	ErrNothingToImport      = &Error{KindInvalid, "error.nothing_to_import"}
 	ErrStatementIntoCash    = &Error{KindInvalid, "error.statement_into_cash"}
 	ErrCategoryNameTaken    = &Error{KindConflict, "error.category_name_taken"}
+	ErrTagNameTaken         = &Error{KindConflict, "error.tag_name_taken"}
 	ErrCategoryHasChildren  = &Error{KindConflict, "error.category_has_children"}
 	ErrCategoryInUse        = &Error{KindConflict, "error.category_in_use"}
 	ErrNotCash              = &Error{KindInvalid, "error.not_cash"}

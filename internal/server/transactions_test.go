@@ -40,6 +40,7 @@ type transactionBody struct {
 	Note        string
 	File        string
 	Raw         []rawCell
+	Tags        []tagLinkBody
 }
 
 type partBody struct {

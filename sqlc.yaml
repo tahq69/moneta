@@ -35,6 +35,8 @@ sql:
             go_type: bool
           - column: rules.debt_by_reference
             go_type: bool
+          - column: tags.archived
+            go_type: bool
           - column: series.varies
             go_type: bool
           - column: series.payday

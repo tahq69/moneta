@@ -8,6 +8,7 @@ import { useAccounts, usePeople } from '@/api/accounts'
 import { useCategoryList } from '@/api/categories'
 import { useDebts } from '@/api/debts'
 import { usePacks, useRuleActions, useRuleNames, useRules, useRuleSuggestions } from '@/api/rules'
+import { useTags } from '@/api/tags'
 import { ApplyRulesSheet } from '@/components/ApplyRulesSheet'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -82,7 +83,7 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-/** Settings → Rules on the server. Tags come with M11. */
+/** Settings → Rules on the server. */
 export function Rules() {
   const navigate = useNavigate()
   const rules = useRules()
@@ -94,19 +95,20 @@ export function Rules() {
   const actions = useRuleActions()
   const debts = useDebts()
   const suggestions = useRuleSuggestions()
-  const queries = [rules, packs, categories, accounts, people, debts, suggestions]
+  const tags = useTags()
+  const queries = [rules, packs, categories, accounts, people, debts, suggestions, tags]
   const failed = queries.find((q) => q.error)?.error
   return (
     <RulesPage
       data={
-        rules.data && packs.data && categories.data && accounts.data && people.data && debts.data && suggestions.data
+        rules.data && packs.data && categories.data && accounts.data && people.data && debts.data && suggestions.data && tags.data
           ? {
               rules: rules.data,
               packs: packs.data,
               suggestions: suggestions.data,
               categories: categories.data.categories,
               debts: debts.data.debts,
-              tags: [],
+              tags: tags.data,
               accounts: accounts.data,
               people: people.data,
             }

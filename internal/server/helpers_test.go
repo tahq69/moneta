@@ -118,7 +118,7 @@ func newTestApp(t *testing.T) *testApp {
 	handler := New(Config{
 		UI: ui,
 		Deps: api.Deps{
-			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Dashboard: service.NewDashboard(s, transactions, debts, series, transfers, rules, backups), Updates: updates,
+			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Tags: service.NewTags(s), Dashboard: service.NewDashboard(s, transactions, debts, series, transfers, rules, backups), Updates: updates,
 			Backups: backups, Computer: computer,
 			Sessions: session.New(s.Queries, []byte("test secret")),
 		},

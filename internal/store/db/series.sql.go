@@ -255,7 +255,7 @@ func (q *Queries) ListSeries(ctx context.Context, householdID int64) ([]Series, 
 }
 
 const listSeriesRules = `-- name: ListSeriesRules :many
-SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id FROM rules WHERE household_id = ? AND action = 'series' ORDER BY position, id
+SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id, tags FROM rules WHERE household_id = ? AND action = 'series' ORDER BY position, id
 `
 
 func (q *Queries) ListSeriesRules(ctx context.Context, householdID int64) ([]Rule, error) {
@@ -285,6 +285,7 @@ func (q *Queries) ListSeriesRules(ctx context.Context, householdID int64) ([]Rul
 			&i.DebtByReference,
 			&i.DebtPart,
 			&i.SeriesID,
+			&i.Tags,
 		); err != nil {
 			return nil, err
 		}

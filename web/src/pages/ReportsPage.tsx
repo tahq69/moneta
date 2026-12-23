@@ -1,7 +1,9 @@
+import { useNavigate } from '@tanstack/react-router'
 import { ArchiveIcon, CircleHelpIcon, ReceiptEuroIcon, TagIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useTags } from '@/api/tags'
 import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Mark, TagMark } from '@/components/Mark'
@@ -29,8 +31,23 @@ type Props = CostActions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Reports). M11 connects it to the API and to its place in router.tsx, M12 the
-// tax refund.
+export function ReportsRoute() {
+  const navigate = useNavigate()
+  const tags = useTags()
+  return (
+    <ReportsPage
+      tags={tags.data}
+      error={tags.error?.message}
+      onRetry={() => void tags.refetch()}
+      onOpenTag={({ id }) => void navigate({ to: '/reports/tags/$id', params: { id: String(id) } })}
+      onOpenTags={() => void navigate({ to: '/settings/tags' })}
+      onOpenPayments={() => void navigate({ to: '/transactions' })}
+      onOpenTax={() => {}}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Reports); ReportsRoute connects it to the API. M12 brings the tax refund.
 export function ReportsPage({ tags, taxes, error, onRetry, onOpenTax, ...actions }: Props) {
   const { t } = useTranslation()
   return (

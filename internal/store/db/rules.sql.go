@@ -60,9 +60,9 @@ func (q *Queries) CountRulesByCategory(ctx context.Context, householdID int64) (
 
 const createRule = `-- name: CreateRule :one
 INSERT INTO rules (household_id, position, enabled, name, conditions, action, category_id, transfer_to, pack, seed_key,
-                   debt_id, debt_by_reference, debt_part, series_id)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id
+                   debt_id, debt_by_reference, debt_part, series_id, tags)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+RETURNING id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id, tags
 `
 
 type CreateRuleParams struct {
@@ -80,6 +80,7 @@ type CreateRuleParams struct {
 	DebtByReference bool
 	DebtPart        sql.NullString
 	SeriesID        sql.NullInt64
+	Tags            string
 }
 
 func (q *Queries) CreateRule(ctx context.Context, arg CreateRuleParams) (Rule, error) {
@@ -98,6 +99,7 @@ func (q *Queries) CreateRule(ctx context.Context, arg CreateRuleParams) (Rule, e
 		arg.DebtByReference,
 		arg.DebtPart,
 		arg.SeriesID,
+		arg.Tags,
 	)
 	var i Rule
 	err := row.Scan(
@@ -118,6 +120,7 @@ func (q *Queries) CreateRule(ctx context.Context, arg CreateRuleParams) (Rule, e
 		&i.DebtByReference,
 		&i.DebtPart,
 		&i.SeriesID,
+		&i.Tags,
 	)
 	return i, err
 }
@@ -180,7 +183,7 @@ func (q *Queries) DeleteUndos(ctx context.Context, householdID int64) error {
 }
 
 const getRule = `-- name: GetRule :one
-SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id FROM rules WHERE id = ? AND household_id = ?
+SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id, tags FROM rules WHERE id = ? AND household_id = ?
 `
 
 type GetRuleParams struct {
@@ -209,6 +212,7 @@ func (q *Queries) GetRule(ctx context.Context, arg GetRuleParams) (Rule, error) 
 		&i.DebtByReference,
 		&i.DebtPart,
 		&i.SeriesID,
+		&i.Tags,
 	)
 	return i, err
 }
@@ -246,7 +250,7 @@ func (q *Queries) KeepRulePayments(ctx context.Context, arg KeepRulePaymentsPara
 }
 
 const listDebtRules = `-- name: ListDebtRules :many
-SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id FROM rules WHERE household_id = ? AND action = 'debt' ORDER BY position, id
+SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id, tags FROM rules WHERE household_id = ? AND action = 'debt' ORDER BY position, id
 `
 
 // Rules about a debt that goes are deleted with it; the service keeps their payments.
@@ -277,6 +281,7 @@ func (q *Queries) ListDebtRules(ctx context.Context, householdID int64) ([]Rule,
 			&i.DebtByReference,
 			&i.DebtPart,
 			&i.SeriesID,
+			&i.Tags,
 		); err != nil {
 			return nil, err
 		}
@@ -324,7 +329,7 @@ func (q *Queries) ListPackRulesSeen(ctx context.Context, householdID int64) ([]L
 }
 
 const listRules = `-- name: ListRules :many
-SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id FROM rules WHERE household_id = ? ORDER BY position, id
+SELECT id, household_id, position, enabled, name, conditions, "action", category_id, pack, seed_key, created_at, updated_at, transfer_to, debt_id, debt_by_reference, debt_part, series_id, tags FROM rules WHERE household_id = ? ORDER BY position, id
 `
 
 // Rules in their order: the first one that fits decides (spec section 7.1).
@@ -355,6 +360,7 @@ func (q *Queries) ListRules(ctx context.Context, householdID int64) ([]Rule, err
 			&i.DebtByReference,
 			&i.DebtPart,
 			&i.SeriesID,
+			&i.Tags,
 		); err != nil {
 			return nil, err
 		}
@@ -416,13 +422,14 @@ func (q *Queries) MoveCategoryRules(ctx context.Context, arg MoveCategoryRulesPa
 
 const putRule = `-- name: PutRule :exec
 INSERT INTO rules (id, household_id, position, enabled, name, conditions, action, category_id, transfer_to, pack,
-                   seed_key, created_at, updated_at, debt_id, debt_by_reference, debt_part, series_id)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   seed_key, created_at, updated_at, debt_id, debt_by_reference, debt_part, series_id, tags)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     position = excluded.position, enabled = excluded.enabled, name = excluded.name,
     conditions = excluded.conditions, action = excluded.action, category_id = excluded.category_id,
     transfer_to = excluded.transfer_to, updated_at = excluded.updated_at, debt_id = excluded.debt_id,
-    debt_by_reference = excluded.debt_by_reference, debt_part = excluded.debt_part, series_id = excluded.series_id
+    debt_by_reference = excluded.debt_by_reference, debt_part = excluded.debt_part, series_id = excluded.series_id,
+    tags = excluded.tags
 `
 
 type PutRuleParams struct {
@@ -443,6 +450,7 @@ type PutRuleParams struct {
 	DebtByReference bool
 	DebtPart        sql.NullString
 	SeriesID        sql.NullInt64
+	Tags            string
 }
 
 // Undo puts a rule back as it was, with its id, so the payments it sorted point to it again.
@@ -465,6 +473,7 @@ func (q *Queries) PutRule(ctx context.Context, arg PutRuleParams) error {
 		arg.DebtByReference,
 		arg.DebtPart,
 		arg.SeriesID,
+		arg.Tags,
 	)
 	return err
 }
@@ -569,7 +578,7 @@ func (q *Queries) SetRulePosition(ctx context.Context, arg SetRulePositionParams
 
 const updateRule = `-- name: UpdateRule :exec
 UPDATE rules SET name = ?, conditions = ?, action = ?, category_id = ?, transfer_to = ?,
-                 debt_id = ?, debt_by_reference = ?, debt_part = ?, series_id = ?,
+                 debt_id = ?, debt_by_reference = ?, debt_part = ?, series_id = ?, tags = ?,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE id = ? AND household_id = ?
 `
@@ -584,6 +593,7 @@ type UpdateRuleParams struct {
 	DebtByReference bool
 	DebtPart        sql.NullString
 	SeriesID        sql.NullInt64
+	Tags            string
 	ID              int64
 	HouseholdID     int64
 }
@@ -599,6 +609,7 @@ func (q *Queries) UpdateRule(ctx context.Context, arg UpdateRuleParams) error {
 		arg.DebtByReference,
 		arg.DebtPart,
 		arg.SeriesID,
+		arg.Tags,
 		arg.ID,
 		arg.HouseholdID,
 	)

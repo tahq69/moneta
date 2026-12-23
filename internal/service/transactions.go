@@ -54,6 +54,7 @@ type Filters struct {
 	Rule     int64 // only payments this rule sorted
 	Debt     int64 // only payments of this debt
 	Series   int64 // only payments of this recurring payment
+	Tag      int64 // only payments with this tag
 	Kind     string
 	Search   string
 	Offset   int
@@ -62,7 +63,8 @@ type Filters struct {
 // Transaction is a payment as the pages show it.
 type Transaction struct {
 	db.ListTransactionsBetweenRow
-	Raw [][2]string // the line of the statement: names of columns and what they hold
+	Raw  [][2]string // the line of the statement: names of columns and what they hold
+	Tags []TagLink   // set by the lists and by Get
 }
 
 // Part is a part of what was spent in a month. Category 0: without a category, unless it is the
@@ -133,7 +135,11 @@ func (s *Transactions) List(ctx context.Context, user db.User, f Filters) (Page,
 			return fmt.Errorf("listing categories: %w", err)
 		}
 		page.Summary = Summarize(rows, categories)
-		fits := filter(rows, categories, f)
+		book, err := loadTags(ctx, q, user.HouseholdID)
+		if err != nil {
+			return err
+		}
+		fits := filter(rows, categories, f, book)
 		page.Count = int64(len(fits))
 		for _, r := range fits {
 			page.Sum += r.Amount - r.Fee
@@ -145,6 +151,7 @@ func (s *Transactions) List(ctx context.Context, user db.User, f Filters) (Page,
 		for _, r := range fits[min(f.Offset, end):end] {
 			page.Transactions = append(page.Transactions, Transaction{ListTransactionsBetweenRow: r, Raw: readRaw(r.Raw.String)})
 		}
+		book.attach(page.Transactions)
 		if page.Checks, err = checksOf(ctx, q, user.HouseholdID, rows, from, to); err != nil {
 			return err
 		}
@@ -276,6 +283,11 @@ func (s *Transactions) Get(ctx context.Context, user db.User, id int64) (Transac
 	err := s.store.Tx(ctx, func(q *db.Queries) error {
 		r, err := rowOf(ctx, q, user.HouseholdID, id)
 		out = Transaction{ListTransactionsBetweenRow: r, Raw: readRaw(r.Raw.String)}
+		if err != nil {
+			return err
+		}
+		book, err := loadTags(ctx, q, user.HouseholdID)
+		out.Tags = book.of(r.ID)
 		return err
 	})
 	return out, err
@@ -303,7 +315,7 @@ func rowOf(ctx context.Context, q *db.Queries, householdID, id int64) (db.ListTr
 
 // filter keeps the payments that fit. Without an account a transfer with both sides is one
 // line, the side the money left, and a side that Moneta added shows only in its account.
-func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Filters) []db.ListTransactionsBetweenRow {
+func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Filters, book tagBook) []db.ListTransactionsBetweenRow {
 	parentOf := map[int64]int64{}
 	for _, c := range categories {
 		parentOf[c.ID] = c.ParentID.Int64
@@ -319,6 +331,7 @@ func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Fi
 			f.Rule != 0 && r.ClassifiedByRuleID.Int64 != f.Rule,
 			f.Debt != 0 && r.DebtID.Int64 != f.Debt,
 			f.Series != 0 && r.SeriesID.Int64 != f.Series,
+			f.Tag != 0 && !book[r.ID][f.Tag].on(),
 			f.Category != 0 && (r.TransferID.Valid || r.DebtID.Valid || category != f.Category && parentOf[category] != f.Category),
 			f.Kind == "out" && (r.Amount >= 0 || r.TransferID.Valid),
 			f.Kind == "in" && (r.Amount <= 0 || r.TransferID.Valid),

@@ -36,6 +36,7 @@ type Transaction struct {
 	Note        string        `json:"note,omitempty"`
 	File        string        `json:"file,omitempty" doc:"The statement it came with"`
 	Raw         []RawCell     `json:"raw,omitempty" nullable:"false" doc:"The line of the statement"`
+	Tags        []TagLink     `json:"tags,omitempty" nullable:"false" doc:"What the payment is tagged with, and who put each tag there"`
 }
 
 // TransferSide is the other side of a transfer.
@@ -74,6 +75,9 @@ func toTransaction(t service.Transaction) Transaction {
 	}
 	if t.Counted.Valid {
 		out.Counted = &t.Counted.Int64
+	}
+	if len(t.Tags) > 0 {
+		out.Tags = toTagLinks(t.Tags)
 	}
 	for _, cell := range t.Raw {
 		out.Raw = append(out.Raw, RawCell{Name: cell[0], Value: cell[1]})
@@ -114,6 +118,7 @@ type TransactionsInput struct {
 	Rule     int64  `query:"rule" doc:"Only payments this rule sorted"`
 	Debt     int64  `query:"debt" doc:"Only payments of this debt"`
 	Series   int64  `query:"series" doc:"Only payments of this recurring payment"`
+	Tag      int64  `query:"tag" doc:"Only payments with this tag"`
 	Kind     string `query:"kind" enum:"out,in,transfer,debt"`
 	Search   string `query:"search" maxLength:"100"`
 	Offset   int    `query:"offset" minimum:"0"`
@@ -215,7 +220,7 @@ func registerTransactions(a huma.API, d Deps) {
 		Tags:        tags,
 	}, func(ctx context.Context, in *TransactionsInput) (*TransactionsOutput, error) {
 		f := service.Filters{
-			Month: in.Month, Account: in.Account, Rule: in.Rule, Debt: in.Debt, Series: in.Series, Kind: in.Kind, Search: in.Search, Offset: in.Offset,
+			Month: in.Month, Account: in.Account, Rule: in.Rule, Debt: in.Debt, Series: in.Series, Tag: in.Tag, Kind: in.Kind, Search: in.Search, Offset: in.Offset,
 		}
 		if in.Category == "none" {
 			f.None = true

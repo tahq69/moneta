@@ -44,6 +44,7 @@
   "error.nothing_to_import": "There are no new payments in this statement. Choose a statement with other days.",
   "error.statement_into_cash": "Statements cannot be imported into a cash account: cash is written down by hand. Choose the bank account of this statement.",
   "error.category_name_taken": "Another category here already has this name. Choose another name.",
+  "error.tag_name_taken": "Another tag already has this name. Choose another name.",
   "error.category_has_children": "This category has others inside it. Move or delete them first.",
   "error.category_in_use": "This category has payments or rules. Choose where they go, then delete it.",
   "error.rule_incomplete": "Say which payments the rule looks for and what happens with them.",

@@ -1,6 +1,12 @@
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowLeftIcon, PencilIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useAccounts, usePeople } from '@/api/accounts'
+import { useCategoryList } from '@/api/categories'
+import { useDebts } from '@/api/debts'
+import { useRuleNames } from '@/api/rules'
+import { useTagActions, useTagReport, useTags } from '@/api/tags'
 import { Columns } from '@/components/Columns'
 import { DateField } from '@/components/DateField'
 import { ListRow } from '@/components/ListRow'
@@ -18,7 +24,7 @@ import { type Account, accountName, type Person } from '@/lib/accounts'
 import { type Category, useCategories } from '@/lib/categories'
 import type { Debt } from '@/lib/debts'
 import { formatDate, formatMoney, formatMonth, formatPeriod } from '@/lib/format'
-import { daysOf, periodOf, type ReportFilters, type Tag, tagColor, type TagReport, yearOf } from '@/lib/tags'
+import { daysOf, periodOf, readReportFilters, type ReportFilters, type Tag, tagColor, type TagReport, yearOf } from '@/lib/tags'
 import { paymentName, type Transaction } from '@/lib/transactions'
 import { useTint } from '@/lib/useTint'
 
@@ -46,7 +52,52 @@ type Props = Actions & {
   onRetry: () => void
 }
 
-// Designed in Storybook (Pages/Tag report). M11 connects it to the API and gives it a place in router.tsx.
+export function TagReportRoute() {
+  const { id: text } = useParams({ strict: false })
+  const id = Number(text)
+  const navigate = useNavigate()
+  const filters = readReportFilters(useSearch({ strict: false }))
+  const ruleOf = useRuleNames()
+  const report = useTagReport(id, filters, ruleOf)
+  const tags = useTags()
+  const categories = useCategoryList()
+  const debts = useDebts()
+  const accounts = useAccounts()
+  const people = usePeople()
+  const actions = useTagActions()
+  const queries = [report, tags, categories, debts, accounts, people]
+  // A tag that was just deleted answers 404 while the page leaves: what is on screen stays.
+  const failed = queries.find((q) => q.error && !q.data)?.error
+  return (
+    <TagReportPage
+      filters={filters}
+      data={
+        report.data && tags.data && categories.data && debts.data && accounts.data && people.data
+          ? {
+              report: report.data,
+              tags: tags.data,
+              categories: categories.data.categories,
+              debts: debts.data.debts,
+              accounts: accounts.data,
+              people: people.data,
+            }
+          : undefined
+      }
+      error={failed?.message}
+      onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
+      onBack={() => void navigate({ to: '/reports' })}
+      onFilters={(next) => void navigate({ to: '/reports/tags/$id', params: { id: String(id) }, search: next as never })}
+      onOpenPayment={({ date }) => void navigate({ to: '/transactions', search: { month: date.slice(0, 7), tag: id } as never })}
+      onOpenPayments={() => void navigate({ to: '/transactions', search: { month: 'all', tag: id } as never })}
+      onSave={actions.save}
+      onArchive={actions.archive}
+      onDelete={actions.remove}
+      onMakeRule={({ id: tag }) => void navigate({ to: '/rules/new', search: { tag } as never })}
+    />
+  )
+}
+
+// Designed in Storybook (Pages/Tag report); TagReportRoute connects it to the API.
 export function TagReportPage({ data, error, onRetry, ...props }: Props) {
   if (error) return <LoadFailed message={error} onRetry={onRetry} />
   if (!data) return <Loading />

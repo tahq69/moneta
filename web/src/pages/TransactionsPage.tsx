@@ -9,6 +9,7 @@ import { useCategoryList } from '@/api/categories'
 import { useDebtActions, useDebts } from '@/api/debts'
 import { useSeriesActions, useSeriesOverview } from '@/api/series'
 import { useRuleActions, useRuleNames } from '@/api/rules'
+import { useTagActions, useTags } from '@/api/tags'
 import { useTransactionActions, useTransactions } from '@/api/transactions'
 import { CategoryPicker } from '@/components/CategoryPicker'
 import { Columns } from '@/components/Columns'
@@ -95,7 +96,7 @@ type Data = {
   withdrawals?: Transaction[]
   /** The name of the rule in the filters. */
   rule?: string
-  /** Missing until their milestones (M11, M6, M7). */
+  /** Missing in stories that do not need them. */
   tags?: Tag[]
   debts?: Debt[]
   series?: Series[]
@@ -113,7 +114,7 @@ type Basics = {
   /** What people write down themselves. */
   cash: Omit<CashTools, 'categories' | 'recent'>
 }
-/** What later milestones bring; what is missing is not offered. Rules M4, transfers and cash M5, debts M6, recurring M7, tags M11, tax M12. */
+/** What later milestones bring; what is missing is not offered. Rules M4, transfers and cash M5, debts M6, recurring M7, tags M11, tax M12 (not connected yet). */
 type Later = {
   /** Opens the page that makes a rule from this payment. Only when people ask for it: choosing a category never does. */
   onMakeRule: (transaction: Transaction) => void
@@ -173,7 +174,9 @@ export function Transactions() {
   const debtActions = useDebtActions()
   const recurring = useSeriesOverview()
   const seriesActions = useSeriesActions()
-  const queries = [list, categories, accounts, people, debts, recurring]
+  const tags = useTags()
+  const tagActions = useTagActions()
+  const queries = [list, categories, accounts, people, debts, recurring, tags]
   const failed = queries.find((q) => q.error)?.error
   return (
     <TransactionsPage
@@ -184,8 +187,10 @@ export function Transactions() {
         accounts.data &&
         people.data &&
         debts.data &&
-        recurring.data && {
+        recurring.data &&
+        tags.data && {
           ...list.list,
+          tags: tags.data,
           ...categories.data,
           rule: ruleOf(filters.rule),
           accounts: accounts.data,
@@ -216,6 +221,9 @@ export function Transactions() {
       onSeries={seriesActions.mark}
       onNotSeries={seriesActions.unmark}
       onOpenSeries={(id) => void navigate({ to: '/recurring/$id', params: { id: String(id) } })}
+      onTag={(payments, tag, on) => tagActions.set(payments, [tag], on)}
+      onNewTag={tagActions.create}
+      onOpenTag={(tag) => void navigate({ to: '/reports/tags/$id', params: { id: String(tag) } })}
       onOpenDebt={(debt) =>
         void (debt === undefined ? navigate({ to: '/debts' }) : navigate({ to: '/debts/$id', params: { id: String(debt) } }))
       }

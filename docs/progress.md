@@ -77,7 +77,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 | M8 | Dashboard and forecast | M | ◐ |
 | M9 | Backups, phone access, polish | M | ◐ |
 | M10 | (optional) Move data from v1 | M | ☐ |
-| M11 | Tags | M | ◐ |
+| M11 | Tags | M | ☑ |
 | M12 | Tax refund report | M | ◐ |
 | M13 | (optional) Bank connection | L | ☐ |
 
@@ -271,10 +271,16 @@ and later install v0.0.2 over it without losing anything.
   by month, for all time, a year or any days), Pages/Tags in Settings (new, name, colour, archive, delete)
 - [x] Tags on the pages that exist: chips and a filter in Transactions, tags for one payment or for several at once,
   in the sheet of a payment, and in rules (beside a category, or as the only thing a rule does)
-- [ ] Tags and tags of payments in the database, with who added them and which ones were taken away by hand
-- [ ] `add_tags` in the rules engine: on import, on "apply", in the preview
-- [ ] The report, API: the shapes the screens expect are in `web/src/lib/tags.ts`
-- [ ] Connect the screens, e2e
+- [x] Migration (`00010_tags.sql`): `tags`, `transaction_tags` (one row per payment and tag, state `manual` | `rule` |
+  `removed`, the rule), `rules.tags`; queries `tags.sql`
+- [x] `internal/service/tags.go`: tags, marks by hand (taking one off is remembered), `tagChangesOf` (what the rules give,
+  one code path for import, cash, "apply all", the preview and saving), the report (spent less what came back, transfers
+  left out, payments of debts counted). Undo goes through `finish` (`undoData.Tags`, `undoData.Tag` for a deleted tag)
+- [x] Rules: a rule adds tags beside its result or alone (`action = 'tags'`); preview says which payments get them
+  (`Preview.Tagged`); deleting a rule keeps its tags as if people had put them
+- [x] API (`internal/api/tags.go`, `tags` on payments, `tag` filter) and hooks (`web/src/api/tags.ts`); the screens are
+  connected (`TagsRoute`, `ReportsRoute`, `TagReportRoute`, Transactions, Rules, Rule)
+- [x] Tests (`internal/server/tags_test.go`), e2e (`web/e2e/tags.spec.ts`)
 
 ### M12 Tax refund report (spec §11)
 

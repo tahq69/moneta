@@ -1,8 +1,6 @@
 import { createRootRoute, createRoute, createRouter, redirect, type RouterHistory } from '@tanstack/react-router'
 
 import { AppLayout } from '@/components/AppLayout'
-import { SECTIONS } from '@/lib/nav'
-import { EmptyPage } from '@/pages/EmptyPage'
 import { Accounts } from '@/pages/AccountsPage'
 import { DashboardRoute } from '@/pages/DashboardPage'
 import { DebtRoute } from '@/pages/DebtPage'
@@ -23,6 +21,9 @@ import { ImportFormats } from '@/pages/settings/ImportFormatsPage'
 import { Members } from '@/pages/settings/MembersPage'
 import { ProfilePage } from '@/pages/settings/ProfilePage'
 import { Rules } from '@/pages/settings/RulesPage'
+import { TagsRoute } from '@/pages/settings/TagsPage'
+import { ReportsRoute } from '@/pages/ReportsPage'
+import { TagReportRoute } from '@/pages/TagReportPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 
 declare module '@tanstack/react-router' {
@@ -37,28 +38,12 @@ declare module '@tanstack/react-router' {
 
 const root = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage })
 
-/** A section without its page yet; `name` is its key in both `nav.*` and `empty.*`. */
-const section = <Path extends string>(path: Path, name: string) =>
-  createRoute({
-    getParentRoute: () => root,
-    path,
-    component: () => <EmptyPage text={`empty.${name}`} icon={SECTIONS.find((s) => s.to === path)?.icon} />,
-    staticData: { title: `nav.${name}` },
-  })
-
 const settings = createRoute({
   getParentRoute: () => root,
   path: '/settings',
   component: SettingsLayout,
   staticData: { title: 'nav.settings' },
 })
-
-const settingsSection = <Path extends string>(path: Path, name: string) =>
-  createRoute({
-    getParentRoute: () => settings,
-    path,
-    component: () => <EmptyPage text={`empty.${name}`} />,
-  })
 
 const routeTree = root.addChildren([
   createRoute({ getParentRoute: () => root, path: '/', component: DashboardRoute, staticData: { title: 'nav.dashboard' } }),
@@ -75,7 +60,8 @@ const routeTree = root.addChildren([
   createRoute({ getParentRoute: () => root, path: '/savings', component: SavingsRoute, staticData: { title: 'nav.savings' } }),
   createRoute({ getParentRoute: () => root, path: '/recurring', component: RecurringRoute, staticData: { title: 'nav.recurring' } }),
   createRoute({ getParentRoute: () => root, path: '/recurring/$id', component: SeriesRoute, staticData: { title: 'nav.recurring' } }),
-  section('/reports', 'reports'),
+  createRoute({ getParentRoute: () => root, path: '/reports', component: ReportsRoute, staticData: { title: 'nav.reports' } }),
+  createRoute({ getParentRoute: () => root, path: '/reports/tags/$id', component: TagReportRoute, staticData: { title: 'nav.reports' } }),
   createRoute({ getParentRoute: () => root, path: '/accounts', component: Accounts, staticData: { title: 'nav.accounts' } }),
   createRoute({ getParentRoute: () => root, path: '/import', component: Import, staticData: { title: 'nav.import' } }),
   // A rule: new (from a payment: ?payment=1&category=2) or changed.
@@ -92,7 +78,7 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => settings, path: '/general', component: GeneralRoute }),
     createRoute({ getParentRoute: () => settings, path: '/categories', component: Categories }),
     createRoute({ getParentRoute: () => settings, path: '/rules', component: Rules }),
-    settingsSection('/tags', 'tags'),
+    createRoute({ getParentRoute: () => settings, path: '/tags', component: TagsRoute }),
     createRoute({ getParentRoute: () => settings, path: '/import-profiles', component: ImportFormats }),
     createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
     createRoute({ getParentRoute: () => settings, path: '/profile', component: ProfilePage }),
