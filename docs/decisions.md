@@ -20,7 +20,7 @@ the owner's confirmation.
 | 2026-12-15 | Router: TanStack Router with routes in code (`web/src/router.tsx`) | Typed links; no file generator needed for a small number of pages |
 | 2026-12-15 | Sessions: scs with our own small store instead of its SQLite store; the database keeps an HMAC of the cookie's token, keyed with `secret.key` | A copied database or backup cannot be used to log in, and it avoids a cleanup goroutine and one dependency |
 | 2026-12-15 | The PC always asks for a login; a login lasts 30 days per browser (assumed, confirm later: spec §12 question 16) | The safe choice until phone access exists |
-| 2026-12-15 | Passwords: at least 8 characters, no way to recover a lost one (assumed, confirm later) | There is no e-mail or server to recover through; a second user could reset it in M1 (Members) |
+| 2026-12-15 | Passwords: at least 8 characters, no way to recover a lost one (confirmed by the owner 2026-12-24 for 0.1.0) | There is no e-mail or server to recover through; a second user could reset it in M1 (Members) |
 | 2026-12-15 | Usernames ignore case in any alphabet and contain no spaces | Easier to type on a phone |
 | 2026-12-15 | Requests through a domain name and from other web sites are refused | Any web page open in the browser can reach 127.0.0.1 |
 | 2026-12-15 | Until a real logo exists, the icon is a teal coin with an "M" (`web/public/favicon.svg`, `internal/desktop/moneta.ico`) | Replaces the Vite template logo |
@@ -223,6 +223,8 @@ the owner's confirmation.
 | 2026-12-24 | `licenses.txt` is written by the web build (`web/licenses.ts`) from what is in the bundle, the style sheets and the Go modules of the program | A list kept by hand would fall behind |
 | 2026-12-24 | Undoing a file import of a connected account forgets what the bank readings left out because of it and starts the next reading where the file did. Switching daily updates on ends the pause of an undo. Any failed reading counts as the try of the day | Payments were lost for good, the switch did nothing, and hourly retries could use up the bank's daily limit |
 | 2026-12-24 | The release workflow runs the tests in parts (code and Go, web unit, stories, end to end), each on its own runner; `task test` runs unit tests and stories one after the other. Parts follow the kind of test, not the milestone | Run together on a 4-core runner, the unit tests ran out of time while the browsers ran the stories |
+| 2026-12-24 | The license is MIT | The repository is public; without a license nobody else may use the code |
+| 2026-12-24 | Enable Banking's permission (spec §12 question 19) is settled: the owner says it is all good | The bank connection is in 0.1.0 |
 
 ## Notes for later milestones
 

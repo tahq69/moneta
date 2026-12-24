@@ -6,8 +6,8 @@ when a decision is in question, not at the start of a session.
 
 ## Current focus
 
-**Release 0.1.0** ([releases/v0.1.0.md](releases/v0.1.0.md)): the code of step 1 is prepared. Next: commit and push,
-then the trial run of the release workflow. The milestones below describe what each still lacks.
+**Release 0.1.0** ([releases/v0.1.0.md](releases/v0.1.0.md)): the trial run of the release workflow passed and the owner's checks
+are fine. Next: commit, and push the tag when the owner says go. The milestones below describe what each still lacks.
 
 **M0 Foundation**: everything is built, and `task smoke` installs 0.0.1, updates it to 0.0.2 from
 inside the app and finds the data again. What is left needs a public GitHub repository (spec §12
@@ -295,8 +295,7 @@ the milestone is taken out.
 - [x] Settings → Bank connections, its Storybook states, messages in "Needs your attention", a connected account
   refuses files
 - [x] The return page (`pages/bank`) and the workflow that publishes it; pasting its address is the backup
-- [ ] **Owner:** set the repository's Pages source to "GitHub Actions" and see that the page is online. Until then
-  Enable Banking's return address does not work
+- [x] **Owner:** set the repository's Pages source to "GitHub Actions"; the return page is online (2026-12-24)
 - [ ] Try it with real accounts (Swedbank, Revolut): the trial's program is not the app's code. Connecting Revolut by
   pasting the address works (2026-12-24, after the paste box stopped cutting it); reading payments and Swedbank are
   still to be confirmed

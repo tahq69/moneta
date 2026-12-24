@@ -1827,7 +1827,8 @@ database, backup or log; a connection of another household gives 404.
 13. **Tags vs categories**: should "Children" stay a category, or become a tag across
     categories (clothes, doctors, school)?
 14. **Public repository**: the update check and free signing (SignPath) need a public repo with
-    an open-source license. OK? The page that brings people back from their bank (§8.5) needs it too.
+    an open-source license. OK? The page that brings people back from their bank (§8.5) needs it too. *Answered
+    2026-12-24: public, MIT license.*
 15. **Code signing**: start unsigned with instructions, or set up signing before the first
     public release?
 16. **Login on the PC**: always ask for a password, or skip it while phone access is off?
@@ -1837,7 +1838,7 @@ database, backup or log; a connection of another household gives 404.
     a longer name such as "Moneta Budget" to stand apart from banks with the same name?
 19. **Enable Banking's permission** (M13): may an app like Moneta rely on the free access that each person registers for
     their own accounts, and how many accounts can one person link? Ask them in writing; the text is in
-    [open-banking.md](open-banking.md) §9.
+    [open-banking.md](open-banking.md) §9. *Answered 2026-12-24: the owner says it is all good.*
 
 ---
 
