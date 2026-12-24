@@ -26,6 +26,8 @@ type Props = {
   onSave: (fields: CategoryFields) => Promise<unknown>
   /** What used it goes to another category. Without `to` nothing used it. */
   onDelete: (category: Category, to?: number) => Promise<unknown>
+  /** Asks about the tax refund. Off until Moneta builds the report (M12, release 1.1). */
+  taxRefund?: boolean
 }
 
 /** Makes, changes or deletes a category. */
@@ -57,7 +59,7 @@ export function CategorySheet({ open, onClose, ...form }: Props & { open: boolea
 
 type FormProps = Props & { onMove: () => void }
 
-function CategoryForm({ categories, category, kind: startKind, onSave, onDelete, onMove }: FormProps) {
+function CategoryForm({ categories, category, kind: startKind, onSave, onDelete, onMove, taxRefund }: FormProps) {
   const { t, i18n } = useTranslation()
   // The name that is shown is the one to change, also when it is in another language.
   const main = category ? nameLanguage(category.names, i18n.language) : (i18n.language as Language)
@@ -159,7 +161,7 @@ function CategoryForm({ categories, category, kind: startKind, onSave, onDelete,
           onValueChange={(value) => setParentId(value || undefined)}
         />
       )}
-      {kind === 'spending' && (
+      {taxRefund && kind === 'spending' && (
         <SelectField
           label={t('tax.title')}
           hint={t(tax === 'none' ? 'tax.categoryHint' : `tax.hints.${tax}`)}

@@ -91,6 +91,9 @@ func (d *Dir) BankKeys() string { return filepath.Join(d.path, "bank-keys") }
 func (d *Dir) Logs() string     { return filepath.Join(d.path, "logs") }
 func (d *Dir) LogFile() string  { return filepath.Join(d.Logs(), "moneta.log") }
 
+// CrashFile holds why the app crashed, if it ever did.
+func (d *Dir) CrashFile() string { return filepath.Join(d.Logs(), "crash.log") }
+
 func (d *Dir) settingsFile() string { return filepath.Join(d.path, "settings.json") }
 
 // Settings returns the current settings.

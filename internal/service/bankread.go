@@ -55,7 +55,14 @@ func (s *Banks) update(ctx context.Context, householdID, id int64, take []string
 	if err == nil || dry {
 		return out, bankError(err)
 	}
-	if problem := bankProblem(err); problem != "" {
+	// Every failure is noted, also one that is not the bank's: without the time of the try the
+	// reading would be repeated every hour and use up what the bank answers in a day. Not noted:
+	// Moneta is closing, or the account was matched anew meanwhile.
+	if ctx.Err() == nil && !errors.Is(err, ErrNotFound) {
+		problem := bankProblem(err)
+		if problem == "" {
+			problem = BankFailed
+		}
 		if err := s.store.SetBankAccountFailed(ctx, db.SetBankAccountFailedParams{
 			Problem: problem, TriedAt: s.stamp(), ID: id, HouseholdID: householdID,
 		}); err != nil {

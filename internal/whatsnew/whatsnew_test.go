@@ -33,17 +33,17 @@ func TestNotesAreComplete(t *testing.T) {
 }
 
 func TestSinceSkipsWhatWasSeen(t *testing.T) {
-	for seen, want := range map[string]bool{"": true, "dev": true, "0.0.0": true, "0.0.1": false, "v0.0.1": false, "99.0.0": false} {
+	for seen, want := range map[string]bool{"": true, "dev": true, "0.0.0": true, "0.1.0": false, "v0.1.0": false, "99.0.0": false} {
 		got, err := Since(seen)
 		if err != nil {
 			t.Fatal(err)
 		}
 		found := false
 		for _, r := range got {
-			found = found || r.Version == "0.0.1"
+			found = found || r.Version == "0.1.0"
 		}
 		if found != want {
-			t.Errorf("Since(%q) contains 0.0.1: %v, want %v", seen, found, want)
+			t.Errorf("Since(%q) contains 0.1.0: %v, want %v", seen, found, want)
 		}
 	}
 }

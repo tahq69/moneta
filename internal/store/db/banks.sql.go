@@ -66,6 +66,23 @@ func (q *Queries) DeleteHeldBankPayment(ctx context.Context, arg DeleteHeldBankP
 	return err
 }
 
+const deleteHeldBankPaymentsFrom = `-- name: DeleteHeldBankPaymentsFrom :exec
+DELETE FROM bank_held
+WHERE bank_held.household_id = ?1 AND booked_on >= ?2
+    AND bank_account_id IN (SELECT a.id FROM bank_accounts a WHERE a.account_id = ?3)
+`
+
+type DeleteHeldBankPaymentsFromParams struct {
+	HouseholdID int64
+	Day         string
+	AccountID   sql.NullInt64
+}
+
+func (q *Queries) DeleteHeldBankPaymentsFrom(ctx context.Context, arg DeleteHeldBankPaymentsFromParams) error {
+	_, err := q.db.ExecContext(ctx, deleteHeldBankPaymentsFrom, arg.HouseholdID, arg.Day, arg.AccountID)
+	return err
+}
+
 const getBankAccess = `-- name: GetBankAccess :one
 
 SELECT user_id, household_id, app_id FROM bank_access WHERE user_id = ? AND household_id = ?
@@ -586,6 +603,24 @@ func (q *Queries) PauseBankAccount(ctx context.Context, arg PauseBankAccountPara
 	return err
 }
 
+const rewindBankAccount = `-- name: RewindBankAccount :exec
+UPDATE bank_accounts SET read_through = CAST(min(read_through, CAST(?1 AS TEXT)) AS TEXT)
+WHERE account_id = ?2 AND household_id = ?3 AND read_through IS NOT NULL
+`
+
+type RewindBankAccountParams struct {
+	Day         string
+	AccountID   sql.NullInt64
+	HouseholdID int64
+}
+
+// A file was undone: what it had of a connected account was left out of the readings, so the
+// next one starts where the file did and compares anew.
+func (q *Queries) RewindBankAccount(ctx context.Context, arg RewindBankAccountParams) error {
+	_, err := q.db.ExecContext(ctx, rewindBankAccount, arg.Day, arg.AccountID, arg.HouseholdID)
+	return err
+}
+
 const saveBankAccount = `-- name: SaveBankAccount :exec
 INSERT INTO bank_accounts (household_id, connection_id, uid, hash, iban, name, currency)
 VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -669,7 +704,8 @@ func (q *Queries) SetBankAccess(ctx context.Context, arg SetBankAccessParams) er
 }
 
 const setBankAccountAuto = `-- name: SetBankAccountAuto :exec
-UPDATE bank_accounts SET auto = ? WHERE id = ? AND household_id = ?
+UPDATE bank_accounts SET auto = ?1, paused = CASE WHEN CAST(?1 AS INTEGER) = 1 THEN 0 ELSE paused END
+WHERE id = ?2 AND household_id = ?3
 `
 
 type SetBankAccountAutoParams struct {
@@ -678,6 +714,7 @@ type SetBankAccountAutoParams struct {
 	HouseholdID int64
 }
 
+// Switching the updates on also ends the pause of an undo.
 func (q *Queries) SetBankAccountAuto(ctx context.Context, arg SetBankAccountAutoParams) error {
 	_, err := q.db.ExecContext(ctx, setBankAccountAuto, arg.Auto, arg.ID, arg.HouseholdID)
 	return err

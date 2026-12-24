@@ -48,8 +48,10 @@ ON CONFLICT (connection_id, hash) DO UPDATE SET uid = excluded.uid, iban = exclu
 UPDATE bank_accounts SET account_id = ?, started = 0, paused = 0, read_through = NULL, updated_at = NULL, problem = ''
 WHERE id = ? AND household_id = ?;
 
+-- Switching the updates on also ends the pause of an undo.
 -- name: SetBankAccountAuto :exec
-UPDATE bank_accounts SET auto = ? WHERE id = ? AND household_id = ?;
+UPDATE bank_accounts SET auto = @auto, paused = CASE WHEN CAST(@auto AS INTEGER) = 1 THEN 0 ELSE paused END
+WHERE id = @id AND household_id = @household_id;
 
 -- name: SetBankAccountRead :exec
 UPDATE bank_accounts SET started = 1, paused = 0, problem = '', read_through = ?, updated_at = ?, tried_at = ?
@@ -62,6 +64,17 @@ UPDATE bank_accounts SET problem = ?, tried_at = ? WHERE id = ? AND household_id
 -- name: PauseBankAccount :exec
 UPDATE bank_accounts SET paused = 1, read_through = CAST(min(coalesce(read_through, CAST(@day AS TEXT)), CAST(@day AS TEXT)) AS TEXT)
 WHERE id = @id AND household_id = @household_id;
+
+-- A file was undone: what it had of a connected account was left out of the readings, so the
+-- next one starts where the file did and compares anew.
+-- name: RewindBankAccount :exec
+UPDATE bank_accounts SET read_through = CAST(min(read_through, CAST(@day AS TEXT)) AS TEXT)
+WHERE account_id = @account_id AND household_id = @household_id AND read_through IS NOT NULL;
+
+-- name: DeleteHeldBankPaymentsFrom :exec
+DELETE FROM bank_held
+WHERE bank_held.household_id = @household_id AND booked_on >= @day
+    AND bank_account_id IN (SELECT a.id FROM bank_accounts a WHERE a.account_id = @account_id);
 
 -- The accounts whose daily reading is due, of all households of this PC.
 -- name: ListDueBankAccounts :many

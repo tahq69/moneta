@@ -9,6 +9,7 @@ import { AboutMoneta } from '@/components/AboutMoneta'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PanelSection } from '@/components/PanelSection'
 import { PhoneAccess } from '@/components/PhoneAccess'
+import { ReportProblem } from '@/components/ReportProblem'
 import { SelectField } from '@/components/SelectField'
 import { SwitchField } from '@/components/SwitchField'
 import { WhatsNewSheet } from '@/components/WhatsNewSheet'
@@ -106,6 +107,14 @@ export function GeneralPage({ data, error, onRetry, onSave, onPhone, onOpenFolde
           </div>
         </PanelSection>
       )}
+      <ReportProblem here={here} />
+      <PanelSection title={t('licenses.title')} description={t('licenses.description')}>
+        <Button asChild variant="link" className="self-start px-0">
+          <a href="/licenses.txt" target="_blank" rel="noreferrer">
+            {t('licenses.open')}
+          </a>
+        </Button>
+      </PanelSection>
       <WhatsNewSheet open={news} onClose={() => setNews(false)} releases={data?.releases ?? []} onOpen={onOpen} />
     </>
   )

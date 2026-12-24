@@ -1,0 +1,115 @@
+name: Something is not working
+description: Report a problem with Moneta.
+title: "Problem: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everything you write here can be seen by anyone on the internet.**
+        Do not write names, account numbers or amounts of money.
+
+        Write in English, Latvian or Russian. Var rakstīt arī latviski. Можно писать и по-русски.
+
+        Did you find a security weakness, a way to get at somebody's data? Please do not describe it here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Tell us what you saw. If Moneta showed a message, copy its text here.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do just before?
+      description: Step by step, so that we can try the same.
+      placeholder: |
+        1. I opened...
+        2. I pressed...
+        3. Then...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Moneta version
+      description: >-
+        In Moneta: Settings, General, "About Moneta". If Moneta does not open, look in Windows: Settings, Apps,
+        Installed apps.
+      placeholder: "For example: 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: On the computer with Moneta, press the Windows key and R together, type winver and press Enter.
+      placeholder: "For example: Windows 11, version 24H2"
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where did it happen?
+      options:
+        - On the computer where Moneta is installed
+        - On a phone
+        - On another computer or tablet
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Which browser?
+      placeholder: "For example: Edge, Chrome, Safari"
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language of Moneta
+      options:
+        - English
+        - Latviešu
+        - Русский
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Pictures of the screen
+      description: >-
+        Drag pictures into this box. **Cover names, account numbers and amounts first.**
+        In Windows, the Windows key, Shift and S together take a picture of a part of the screen.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: |
+        The log is a file where Moneta notes what went wrong. It is on the computer where Moneta is installed.
+
+        **If Moneta is running:** find its icon near the clock (it may be behind the small arrow), press the right
+        mouse button on it, choose "Open data folder" (Atvērt datu mapi, Открыть папку с данными), then open `logs`.
+
+        **If Moneta does not open:** press the Windows key and R together, paste `%LOCALAPPDATA%\Moneta\logs` and
+        press Enter.
+
+        Take the file `moneta` or `moneta.log`. If Moneta closed by itself, take `crash` or `crash.log` too. Open each
+        with Notepad first and read through it. Moneta is made to keep names, amounts and account numbers out of them,
+        but they can hold names of folders and addresses of your home network. Remove what you do not want to show.
+
+        Then drag the file into this box. Send only these files, nothing else from the data folder.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you send
+      options:
+        - label: >-
+            I did not attach my budget, backups, bank statements or key files, I looked through the log if I attached
+            it, and I know that anyone can see this report.
+          required: true

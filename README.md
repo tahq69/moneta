@@ -8,7 +8,29 @@ Optional: payments can also arrive from your bank by themselves (Settings, Bank 
 [Enable Banking](https://enablebanking.com), a licensed company; each adult registers there for free with their own
 accounts. It only reads.
 
-> Status: early development (milestones M0–M4: accounts, import, categories and rules). Not ready for use yet.
+It does: accounts of the whole family, import of bank statements, categories and rules, transfers and savings,
+debts with a payoff plan, recurring payments, a forecast until payday, tags, backups, and use from a phone at home.
+
+## Install
+
+1. Download `Moneta-Setup-<version>.exe` from the [latest release](https://github.com/tahq69/moneta/releases/latest)
+   and open it.
+2. The file is not signed yet, so Windows may say "Windows protected your PC": choose **More info**, then
+   **Run anyway**.
+3. Moneta opens in your browser and asks for your name and a password. Write the password down: it cannot be recovered.
+
+Updates are offered inside the app. Your data is backed up before each one.
+
+## Report a problem
+
+Write at [GitHub Issues](https://github.com/tahq69/moneta/issues), in English, Latvian or Russian, and attach the log:
+
+- Moneta runs: right-click its icon near the clock, choose "Open data folder", open `logs` and take `moneta.log`
+  (and `crash.log` if Moneta closed by itself).
+- Moneta does not start: press Windows+R, paste `%LOCALAPPDATA%\Moneta\logs` and press Enter.
+
+Issues are public. Never attach your budget, backups, bank statements or key files, and read through a log before
+you send it.
 
 ## For developers
 

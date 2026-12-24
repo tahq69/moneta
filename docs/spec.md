@@ -1292,6 +1292,7 @@ with logs in the console. The repo's `./data` is git-ignored.
 moneta.db (+ moneta.db-wal, moneta.db-shm)   the database
 backups\moneta-YYYYMMDD-HHMMSS-<reason>.db   snapshots (auto, manual, pre-update, pre-restore)
 logs\moneta.log                              rotating log, no personal data
+logs\crash.log                               why the app crashed, if it did
 secret.key                                   session secret, created on first start
 settings.json                                port, phone access, backup folder, last update check and its result
 bank-keys\                                   keys of the bank connections, encrypted for this Windows user (M13)
@@ -1330,7 +1331,10 @@ Safety rules:
 - The database stores its schema version. An older app that finds a newer schema refuses to
   start and says "Please install the latest version" (no downgrades).
 - If a migration fails, the app restores the `pre-update` backup and shows the error with
-  "Send this to the developer" text (no personal data in it).
+  the address for reports (GitHub Issues) and the text to include (no personal data in it).
+- The database is checked at every start. When it is damaged, the app says so and offers the
+  latest good backup in a Windows question; the damaged file is kept and nothing changes without
+  a yes. Settings → General tells how to report a problem and shows the licenses of the libraries.
 - A downloaded installer that fails its checksum is deleted and never run.
 
 **Update wizard: "What's new"** (optional; build it when updates start to need it, but keep the

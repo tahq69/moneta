@@ -178,6 +178,11 @@ tasks:
       - pnpm --dir web lint
       - pnpm --dir web typecheck
 
+  vuln:
+    desc: Fail on a known security problem in Go code the app uses (needs the network)
+    cmds:
+      - "{{.GOTOOL}} govulncheck ./..."
+
   fmt:
     desc: Format Go code
     cmds:

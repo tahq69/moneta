@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
+import { licenses } from './licenses.ts'
 
 // Every story is a test, in both themes: it must render, pass its play function and the
 // accessibility check.
@@ -28,7 +29,7 @@ const stories = (theme: 'light' | 'dark') => ({
 
 // Go serves /api on :8080 in dev (`task dev`); Vite forwards to it.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), licenses()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },

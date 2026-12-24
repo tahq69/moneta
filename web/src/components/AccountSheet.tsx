@@ -46,6 +46,8 @@ type Props = {
   onPay?: (account: Account) => void
   /** For cash: says how much there really is. */
   onCount?: (account: Account) => void
+  /** Asks about the tax refund. Off until Moneta builds the report (M12, release 1.1). */
+  taxRefund?: boolean
 }
 
 /** Makes or changes an account. Its name is put together from the choices and shown while they change. */
@@ -94,7 +96,7 @@ function KnownNames({ names, onForget }: { names: KnownName[]; onForget: (name: 
 
 function AccountForm(props: Props) {
   const { people, accounts, account, bank: suggested, type: begin = 'checking' } = props
-  const { onSave, onArchive, onDelete, onForget, onPay, onCount } = props
+  const { onSave, onArchive, onDelete, onForget, onPay, onCount, taxRefund } = props
   const { t, i18n } = useTranslation()
   const [now] = useState(() => localDay(new Date().toISOString()))
   const today = props.today ?? now
@@ -227,7 +229,7 @@ function AccountForm(props: Props) {
       {!isCash && bank === OTHER && (
         <TextField label={t('accounts.bankName')} maxLength={40} value={otherBank} onValueChange={setOtherBank} />
       )}
-      {type === 'investment' && (
+      {taxRefund && type === 'investment' && (
         <SelectField
           label={t('tax.title')}
           hint={t(tax === 'none' ? 'tax.accountHint' : `tax.hints.${tax}`)}

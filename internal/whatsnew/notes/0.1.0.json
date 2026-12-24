@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-24",
+  "notes": {
+    "en": [
+      "The first version of Moneta, a budget for the whole family that stays on your own computer.",
+      { "text": "Import your bank statements, or connect your bank to receive payments by themselves.", "to": "/import" },
+      "Sort payments into categories once and make rules, so that Moneta does it next time.",
+      { "text": "Plan how to pay off your debts and see when you will be free of them.", "to": "/debts" },
+      "Follow savings and recurring payments, and see how much is free until payday.",
+      "Use it from your phone at home, and keep backups of everything."
+    ],
+    "lv": [
+      "Pirmā Moneta versija: ģimenes budžets, kas paliek jūsu pašu datorā.",
+      { "text": "Importējiet bankas izrakstus vai pievienojiet banku, lai maksājumi parādās paši.", "to": "/import" },
+      "Vienreiz sakārtojiet maksājumus kategorijās un izveidojiet noteikumus, lai nākamreiz to izdara Moneta.",
+      { "text": "Plānojiet parādu atmaksu un redziet, kad būsiet no tiem brīvi.", "to": "/debts" },
+      "Sekojiet uzkrājumiem un regulārajiem maksājumiem un redziet, cik brīvas naudas ir līdz algai.",
+      "Lietojiet mājās arī tālrunī un glabājiet visa rezerves kopijas."
+    ],
+    "ru": [
+      "Первая версия Moneta: семейный бюджет, который остаётся на вашем компьютере.",
+      { "text": "Импортируйте выписки из банка или подключите банк, чтобы платежи появлялись сами.", "to": "/import" },
+      "Один раз разложите платежи по категориям и создайте правила, и дальше Moneta сделает это сама.",
+      { "text": "Спланируйте погашение долгов и увидьте, когда вы от них освободитесь.", "to": "/debts" },
+      "Следите за накоплениями и регулярными платежами и смотрите, сколько свободных денег до зарплаты.",
+      "Пользуйтесь дома и с телефона и храните резервные копии всего."
+    ]
+  }
+}

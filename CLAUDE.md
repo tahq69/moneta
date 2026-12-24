@@ -28,6 +28,7 @@ the money goes, plan savings.
 | `task test` | `go test ./...` + Vitest, incl. every story in light and dark (in Edge) |
 | `task lint` | go vet, golangci-lint, oxlint, tsc |
 | `task fmt` | gofumpt + goimports |
+| `task vuln` | govulncheck (needs the network); the release workflow runs it |
 | `task build` | `bin/moneta.exe` (GUI subsystem, UI embedded); `task build:console` keeps a console |
 | `task e2e` | Playwright (Edge, desktop + phone size) against `bin/moneta-console.exe` |
 | `task check` | Generated types up to date, lint, test, build, e2e. **Must pass before a commit**: CI on a push has no stories, e2e or installer (only a release runs them) |
@@ -86,7 +87,8 @@ internal/update/     update check (GitHub Releases), checked download of the ins
 internal/importer/   statement parser, pure functions, no database; golden files in testdata/, schedules of lenders (schedule.go)
 internal/packs/      ready-made statement formats, categories and rules (rules/*.json) as JSON data, embedded. A
                      ready-made rule's key never changes: households remember it
-web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary
+web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary; web/licenses.ts writes
+                     licenses.txt of what ships into the build
 web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the stories
 testdata/            invented statements (fake old-version databases to come)
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
@@ -264,6 +266,8 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
 - `internal/store/queries/*.sql` must be plain ASCII, comments too: sqlc silently cuts the end
   off a query after a non-ASCII character (a test checks this).
 - Tests that run the program need `--dev` (no tray, no browser, exact `--addr`).
+- A damaged database (`store.ErrDamaged`) is replaced only from `cmd/moneta/recover.go`, after a yes. Crashes are in
+  `logs/crash.log`.
 - `web/dist/.gitkeep` must exist for `//go:embed all:dist` to compile; `pnpm build` recreates
   it after Vite empties the folder. Without a built UI the server answers 503 with a hint.
 - `go vet ./...` and the linter walk into `web/`, because `web/embed.go` is a Go package. Keep

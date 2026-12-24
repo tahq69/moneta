@@ -217,6 +217,11 @@ the owner's confirmation.
 | 2026-12-23 | M13 is built without waiting for Enable Banking’s answer (spec §12 question 19) | Owner decision; if they say no, the milestone is taken out |
 | 2026-12-23 | The return page is `https://tahq69.github.io/moneta/bank/`, published from `pages/` on a push to `dev` (assumed, confirm later) | Every person registers this address, so it should not change after the first release |
 | 2026-12-23 | The key of a person is a file encrypted by Windows (DPAPI) in `bank-keys`, not in the database | A backup, which may lie on a shared drive, never opens a bank; after a restore on another computer the key is added again |
+| 2026-12-24 | Before 0.1.0 the eleven migrations became `00001_schema.sql`, with the same schema. Databases and backups made before do not open; none had to be kept. From 0.1.0 migrations are append-only | Owner decision; a released migration can never change |
+| 2026-12-24 | The database is read once at every start (`PRAGMA quick_check`), so damage in the middle is found too. A damaged one is only replaced after a yes in a Windows question, by the newest backup that passes the check; the damaged file is kept as `moneta.db.damaged-<time>` | The restore page is in the app, which cannot open. A household's file is small, so the check takes a moment |
+| 2026-12-24 | Crashes go to `logs/crash.log` (`debug.SetCrashOutput`); the home folder is written as `~` in the log and in start errors | People attach these to public reports |
+| 2026-12-24 | `licenses.txt` is written by the web build (`web/licenses.ts`) from what is in the bundle, the style sheets and the Go modules of the program | A list kept by hand would fall behind |
+| 2026-12-24 | Undoing a file import of a connected account forgets what the bank readings left out because of it and starts the next reading where the file did. Switching daily updates on ends the pause of an undo. Any failed reading counts as the try of the day | Payments were lost for good, the switch did nothing, and hourly retries could use up the bank's daily limit |
 
 ## Notes for later milestones
 

@@ -82,6 +82,19 @@
     "save": "Saglabāt",
     "saved": "Saglabāts."
   },
+  "report": {
+    "title": "Ziņot par problēmu",
+    "description": "Pastāstiet, ja kaut kas nedarbojas, kā vajadzētu.",
+    "log": "Nospiediet augstāk “Atvērt mapi” vai “Atvērt datu mapi” Moneta ikonas izvēlnē pie pulksteņa. Atveriet mapi logs un pievienojiet ziņojumam failu moneta. Ja Moneta ir avarējusi, pievienojiet arī failu crash.",
+    "logOnPc": "Žurnāli ir datorā, kurā ir Moneta. Atveriet tur šo lapu, lai redzētu, kā tos atrast.",
+    "public": "Ziņojumi ir publiski: tos internetā var izlasīt ikviens. Nekad nepievienojiet budžetu, rezerves kopijas, bankas izrakstus vai atslēgu failus, un pirms sūtīšanas izlasiet žurnālu.",
+    "open": "Uzrakstīt ziņojumu GitHub"
+  },
+  "licenses": {
+    "title": "Licences",
+    "description": "Moneta ir veidota ar citu cilvēku atvērtā pirmkoda bibliotēkām.",
+    "open": "Lasīt to licences"
+  },
   "notFound": {
     "title": "Šādas lapas nav",
     "description": "Adrese, iespējams, ir nepareiza vai novecojusi.",
@@ -1981,6 +1994,7 @@
       "key": "Ļaujiet tai izveidot atslēgu. Lejupielāžu mapē saglabāsies fails ar galotni .pem.",
       "link": "Izmantojiet \"Activate by linking accounts\" un piekrītiet savā bankā.",
       "here": "Izvēlieties šo failu zemāk.",
+      "delete": "Kad Moneta ir saglabājusi atslēgu, izdzēsiet šo failu no mapes Lejupielādes un iztukšojiet atkritni. Ikviens, kam ir šis fails, varētu lasīt jūsu bankas vēsturi.",
       "copy": "Kopēt atgriešanās adresi",
       "copied": "Nokopēts",
       "open": "Atvērt Enable Banking",

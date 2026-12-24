@@ -338,3 +338,134 @@ func TestBanksOfAnotherHousehold(t *testing.T) {
 		other.do(http.MethodPost, fmt.Sprintf("/api/banks/held/%d/%s", held, action), nil).want(http.StatusNotFound)
 	}
 }
+
+// Payments that a file brought first are left out of the bank's readings; when the file is
+// undone they come from the bank.
+func TestBankBringsBackWhatAnUndoneFileHad(t *testing.T) {
+	app := newTestApp(t)
+	c := app.setUp()
+	account := c.newAccount()
+	file := statement(t, "swedbank.csv")
+	file["format"], file["account"] = c.format("Swedbank").ID, account
+	c.do(http.MethodPost, "/api/imports", file).want(http.StatusCreated)
+	imported := c.history()[0].ID
+
+	app.bank.payments["uid-1"] = []obj{paid("e1", "2026-11-03", "1480.00", "Northwind Ltd", "Salary, October")}
+	app.bank.balance["uid-1"] = "100.00"
+	bank := c.connectBank()
+	c.match(bank.ID, account).want(http.StatusNoContent)
+	if first := c.bankReading(bank.ID, "update", obj{}); first.Added != 0 {
+		t.Fatalf("first reading = %+v", first)
+	}
+
+	c.do(http.MethodDelete, batchPath(imported), nil).want(http.StatusNoContent)
+	if again := c.bankReading(bank.ID, "update", obj{}); again.Added != 1 {
+		t.Errorf("reading after the file is undone = %+v", again)
+	}
+}
+
+// After an undo the daily updates are paused; switching them on starts them again.
+func TestBankAutoSwitchEndsPause(t *testing.T) {
+	app := newTestApp(t)
+	c := app.setUp()
+	app.bank.payments["uid-1"] = []obj{paid("e1", "2026-03-02", "-18.40", "Kiosk", "Paper")}
+	app.bank.balance["uid-1"] = "100.00"
+	bank := c.connectBank()
+	c.match(bank.ID, c.newAccount()).want(http.StatusNoContent)
+	done := c.bankReading(bank.ID, "update", obj{})
+	c.do(http.MethodDelete, batchPath(*done.Batch), nil).want(http.StatusNoContent)
+
+	c.do(http.MethodPut, fmt.Sprintf("/api/banks/accounts/%d/auto", bank.ID), obj{"auto": true}).want(http.StatusNoContent)
+	if a := c.banks().Connections[0].Accounts[0]; a.Paused {
+		t.Errorf("still paused: %+v", a)
+	}
+}
+
+// Once a day the payments arrive by themselves; after a failure the next try is a day later.
+func TestBankDailyUpdate(t *testing.T) {
+	app := newTestApp(t)
+	c := app.setUp()
+	app.bank.payments["uid-1"] = []obj{paid("e1", "2026-03-02", "-18.40", "Kiosk", "Paper")}
+	app.bank.balance["uid-1"] = "100.00"
+	bank := c.connectBank()
+	c.match(bank.ID, c.newAccount()).want(http.StatusNoContent)
+	c.bankReading(bank.ID, "update", obj{})
+
+	app.bank.payments["uid-1"] = append(app.bank.payments["uid-1"], paid("e2", "2026-03-03", "-2.00", "Kiosk", "Milk"))
+	app.exec("UPDATE bank_accounts SET tried_at = NULL")
+	app.banks.ReadDue(t.Context())
+	if n := app.queryInt("SELECT count(*) FROM transactions"); n != 2 {
+		t.Fatalf("payments after the daily update = %d, want 2", n)
+	}
+
+	app.bank.fail = unreadable
+	app.exec("UPDATE bank_accounts SET tried_at = NULL")
+	app.banks.ReadDue(t.Context())
+	if got := c.banks().Connections[0].Accounts[0].Problem; got != "failed" {
+		t.Errorf("problem = %q, want failed", got)
+	}
+	if n := app.queryInt("SELECT count(*) FROM bank_accounts WHERE tried_at IS NULL"); n != 0 {
+		t.Error("the failed try is not noted, so it would be repeated every hour")
+	}
+}
+
+// Another adult of the household can look at a connection and update it, never change it.
+func TestBankConnectionOfSomebodyElse(t *testing.T) {
+	app := newTestApp(t)
+	c := app.setUp()
+	bank := c.connectBank()
+	connection := c.banks().Connections[0].ID
+	c.do(http.MethodPost, "/api/people", obj{"name": "Jānis", "login": true, "username": "janis", "password": testPassword}).
+		want(http.StatusNoContent)
+	janis := app.client()
+	janis.login("janis", testPassword).want(http.StatusOK)
+
+	if o := janis.banks(); len(o.Connections) != 1 || o.Connections[0].Own {
+		t.Fatalf("what Jānis sees = %+v", o.Connections)
+	}
+	janis.match(bank.ID, 0).want(http.StatusNotFound)
+	janis.do(http.MethodPut, fmt.Sprintf("/api/banks/accounts/%d/auto", bank.ID), obj{"auto": false}).want(http.StatusNotFound)
+	janis.do(http.MethodDelete, fmt.Sprintf("/api/banks/connections/%d", connection), nil).want(http.StatusNotFound)
+}
+
+// Removing a person takes their bank connection and their key along.
+func TestBankConnectionOfARemovedPerson(t *testing.T) {
+	app := newTestApp(t)
+	c := app.setUp()
+	c.do(http.MethodPost, "/api/people", obj{"name": "Jānis", "login": true, "username": "janis", "password": testPassword}).
+		want(http.StatusNoContent)
+	janis := app.client()
+	janis.login("janis", testPassword).want(http.StatusOK)
+	janis.connectBank()
+
+	c.do(http.MethodDelete, personPath(c.person("Jānis").ID), nil).want(http.StatusNoContent)
+	if o := c.banks(); len(o.Connections) != 0 {
+		t.Errorf("connections left = %+v", o.Connections)
+	}
+	if len(app.bank.keys) != 0 {
+		t.Errorf("%d keys left", len(app.bank.keys))
+	}
+}
+
+// A backup holds no key: on another PC the connection says so and asks for it again.
+func TestBankAfterRestoreOnAnotherPC(t *testing.T) {
+	old := newTestApp(t)
+	c := old.setUp()
+	bank := c.connectBank()
+	c.match(bank.ID, c.newAccount()).want(http.StatusNoContent)
+
+	app := newTestApp(t)
+	browser := app.client()
+	browser.do(http.MethodPost, "/api/setup/restore", old.backupOf()).want(http.StatusNoContent)
+	browser.login("анна", testPassword).want(http.StatusOK)
+	if o := browser.banks(); !o.KeyLost || len(o.Connections) != 1 {
+		t.Fatalf("after the restore = %+v", o)
+	}
+	res := browser.do(http.MethodPost, fmt.Sprintf("/api/banks/accounts/%d/update", bank.ID), obj{})
+	if res.Code == http.StatusOK {
+		t.Error("read a bank without the key")
+	}
+	if got := browser.banks().Connections[0].Accounts[0].Problem; got != "key" {
+		t.Errorf("problem = %q, want key", got)
+	}
+}

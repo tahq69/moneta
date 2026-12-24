@@ -62,6 +62,8 @@ Name: "autostart"; Description: "{cm:StartWithWindows}"; Flags: unchecked
 
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; DestName: "moneta.exe"; Flags: ignoreversion
+; The licenses of the libraries in the program, written by the build of the web app.
+Source: "..\web\dist\licenses.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\moneta.exe"

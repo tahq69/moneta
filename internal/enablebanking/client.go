@@ -153,7 +153,7 @@ func (c *Client) call(ctx context.Context, method, path string, query url.Values
 		return nil
 	}
 	if err := json.NewDecoder(answer).Decode(out); err != nil {
-		return fmt.Errorf("reading the answer: %w", err)
+		return &Error{Status: res.StatusCode, Code: "UNREADABLE_ANSWER", Message: fmt.Sprintf("%T", err)}
 	}
 	return nil
 }

@@ -59,7 +59,11 @@ func open(ctx context.Context, file, backupDir string, schema fs.FS) (*Store, er
 	if err != nil {
 		return nil, err
 	}
-	if err := migrate(ctx, conn, file, backupDir, schema); err != nil {
+	err = checkDamage(ctx, conn)
+	if err == nil {
+		err = migrate(ctx, conn, file, backupDir, schema)
+	}
+	if err != nil {
 		return nil, errors.Join(err, conn.Close())
 	}
 	return &Store{Queries: db.New(conn), sql: conn, file: file}, nil

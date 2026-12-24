@@ -1,0 +1,23 @@
+name: An idea
+description: Something Moneta could do, or do better.
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everything you write here can be seen by anyone on the internet.**
+        Do not write names, account numbers or amounts of money.
+
+        Write in English, Latvian or Russian. Var rakstīt arī latviski. Можно писать и по-русски.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Tell us what you are trying to do, and what makes it hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Moneta help?

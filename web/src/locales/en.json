@@ -82,6 +82,19 @@
     "save": "Save",
     "saved": "Saved."
   },
+  "report": {
+    "title": "Report a problem",
+    "description": "Tell us when something does not work as it should.",
+    "log": "Press “Open the folder” above, or “Open data folder” in the menu of the Moneta icon near the clock. Open the folder logs and attach the file moneta to your report. If Moneta has crashed, attach the file crash too.",
+    "logOnPc": "The logs are on the computer with Moneta. Open this page there to see how to find them.",
+    "public": "Reports are public: anyone on the internet can read them. Never attach your budget, backups, bank statements or key files, and read through a log before you send it.",
+    "open": "Write a report on GitHub"
+  },
+  "licenses": {
+    "title": "Licenses",
+    "description": "Moneta is built with open-source libraries of other people.",
+    "open": "Read their licenses"
+  },
   "notFound": {
     "title": "This page does not exist",
     "description": "The address may be wrong or out of date.",
@@ -1910,6 +1923,7 @@
       "key": "Let it make the key. A file that ends in .pem is saved to your Downloads folder.",
       "link": "Use \"Activate by linking accounts\" and agree at your bank.",
       "here": "Choose that file below.",
+      "delete": "When Moneta has saved your key, delete that file from your Downloads folder and empty the Recycle Bin. Anyone with the file could read your bank history.",
       "copy": "Copy the return address",
       "copied": "Copied",
       "open": "Open Enable Banking",

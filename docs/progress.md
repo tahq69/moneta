@@ -6,6 +6,9 @@ when a decision is in question, not at the start of a session.
 
 ## Current focus
 
+**Release 0.1.0** ([releases/v0.1.0.md](releases/v0.1.0.md)): the code of step 1 is prepared. Next: commit and push,
+then the trial run of the release workflow. The milestones below describe what each still lacks.
+
 **M0 Foundation**: everything is built, and `task smoke` installs 0.0.1, updates it to 0.0.2 from
 inside the app and finds the data again. What is left needs a public GitHub repository (spec §12
 question 14): the first release runs (`v0.0.1`, `v0.0.2`) stopped in the setup, before any build: no pnpm version was

@@ -606,7 +606,11 @@ func (s *Imports) Undo(ctx context.Context, user db.User, id int64) error {
 		if err := q.DeleteImportBatch(ctx, db.DeleteImportBatchParams{ID: id, HouseholdID: user.HouseholdID}); err != nil {
 			return fmt.Errorf("deleting import: %w", err)
 		}
-		if batch.BankAccountID.Valid {
+		if !batch.BankAccountID.Valid {
+			if err := forgetFileMatches(ctx, q, batch); err != nil {
+				return err
+			}
+		} else {
 			// Otherwise the payments would be back tomorrow (spec §8.5).
 			if err := q.PauseBankAccount(ctx, db.PauseBankAccountParams{
 				Day: batch.DateFrom, ID: batch.BankAccountID.Int64, HouseholdID: user.HouseholdID,
@@ -618,6 +622,28 @@ func (s *Imports) Undo(ctx context.Context, user db.User, id int64) error {
 		// that has no statement any more gets back what Moneta had added there.
 		return settle(ctx, q, user.HouseholdID)
 	})
+}
+
+// forgetFileMatches makes the bank bring again what an undone file had of a connected account.
+func forgetFileMatches(ctx context.Context, q *db.Queries, batch db.ImportBatch) error {
+	account := sql.NullInt64{Int64: batch.AccountID, Valid: true}
+	// A file and the bank may book the same payment a few days apart.
+	from, err := time.Parse(time.DateOnly, batch.DateFrom)
+	if err != nil {
+		return fmt.Errorf("reading the first day of an import: %w", err)
+	}
+	day := from.AddDate(0, 0, -bankOverlapDays).Format(time.DateOnly)
+	if err := q.DeleteHeldBankPaymentsFrom(ctx, db.DeleteHeldBankPaymentsFromParams{
+		HouseholdID: batch.HouseholdID, Day: day, AccountID: account,
+	}); err != nil {
+		return fmt.Errorf("forgetting held payments: %w", err)
+	}
+	if err := q.RewindBankAccount(ctx, db.RewindBankAccountParams{
+		Day: batch.DateFrom, AccountID: account, HouseholdID: batch.HouseholdID,
+	}); err != nil {
+		return fmt.Errorf("rewinding the bank connection: %w", err)
+	}
+	return nil
 }
 
 // autoMatch finds transfers among the new payments (spec §7.2): cash taken out goes to its

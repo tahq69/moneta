@@ -133,6 +133,9 @@ func runDesktop(opt options) (err error) {
 	}
 	logFile := logging.ToFile(dir.LogFile())
 	defer func() { err = errors.Join(err, logFile.Close()) }()
+	if err := logging.Crashes(dir.CrashFile()); err != nil {
+		slog.Warn("crashes will not be recorded", "err", err)
+	}
 
 	languages := make(chan string, 1)
 	tellLanguage := func(lang string) {
@@ -142,11 +145,26 @@ func runDesktop(opt options) (err error) {
 		}
 		languages <- lang
 	}
-	a, err := startApp(context.Background(), dir, opt.addr, hooks{
-		onSetup:    tellLanguage,
-		onLanguage: tellLanguage,
-		quit:       desktop.StopTray,
-	})
+	start := func() (*app, error) {
+		return startApp(context.Background(), dir, opt.addr, hooks{
+			onSetup:    tellLanguage,
+			onLanguage: tellLanguage,
+			quit:       desktop.StopTray,
+		})
+	}
+	a, err := start()
+	if errors.Is(err, store.ErrDamaged) {
+		slog.Error("the database cannot be opened", "err", err)
+		restored, found, offerErr := offerBackup(context.Background(), dir, desktop.Language(), desktop.Ask)
+		switch {
+		case offerErr != nil:
+			return errors.Join(err, offerErr)
+		case restored:
+			a, err = start()
+		case found:
+			return nil // the person said no: nothing was changed
+		}
+	}
 	if err != nil {
 		return err
 	}
@@ -186,15 +204,19 @@ func runDesktop(opt options) (err error) {
 // startErrorText explains a failed start in plain words and says what to do next.
 func startErrorText(lang string, err error) string {
 	var migration *store.MigrationError
+	// The text goes into public reports.
+	cause := logging.HideHome(err.Error())
 	switch {
 	case errors.Is(err, store.ErrNewerSchema):
 		return i18n.T(lang, "start.newer_database")
+	case errors.Is(err, store.ErrDamaged):
+		return i18n.T(lang, "start.damaged_no_backup")
 	case errors.As(err, &migration) && migration.RestoreErr != nil:
-		return i18n.T(lang, "start.restore_failed", migration.Backup, err.Error())
+		return i18n.T(lang, "start.restore_failed", migration.Backup, cause)
 	case errors.As(err, &migration):
-		return i18n.T(lang, "start.migration_failed", err.Error())
+		return i18n.T(lang, "start.migration_failed", cause)
 	default:
-		return i18n.T(lang, "start.other", err.Error())
+		return i18n.T(lang, "start.other", cause)
 	}
 }
 

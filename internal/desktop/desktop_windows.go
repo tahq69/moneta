@@ -75,6 +75,24 @@ func ShowError(title, text string) error {
 	return nil
 }
 
+// Ask asks a question with "Yes" and "No"; "No" is chosen when people just press Enter.
+func Ask(title, text string) (bool, error) {
+	t, err := windows.UTF16PtrFromString(title)
+	if err != nil {
+		return false, err
+	}
+	body, err := windows.UTF16PtrFromString(text)
+	if err != nil {
+		return false, err
+	}
+	const idYes = 6
+	answer, err := windows.MessageBox(0, body, t, windows.MB_YESNO|windows.MB_DEFBUTTON2|windows.MB_ICONWARNING|windows.MB_SETFOREGROUND)
+	if err != nil {
+		return false, fmt.Errorf("showing a question: %w", err)
+	}
+	return answer == idYes, nil
+}
+
 // Language is the Windows display language if the app has it, else English. It is for
 // texts shown before the household's own choice is known.
 func Language() string {

@@ -31,7 +31,7 @@ import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 export type BankReturn = { code?: string; state?: string; error?: string }
 
 /** Matches the pages of the setup steps in the locales. */
-const STEPS = ['register', 'application', 'key', 'link', 'here'] as const
+const STEPS = ['register', 'application', 'key', 'link', 'here', 'delete'] as const
 // The permission of a bank is shown as ending soon from here (as in "Needs your attention").
 const SOON_DAYS = 14
 

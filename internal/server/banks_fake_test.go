@@ -27,6 +27,9 @@ func (k fakeKeys) Load(id int64) ([]byte, error) {
 	return nil, fs.ErrNotExist
 }
 
+// unreadable as fakeBank.fail: every reading answers with something that is not an answer.
+const unreadable = "unreadable"
+
 // fakeBank stands in for Enable Banking: one bank with invented accounts and payments.
 type fakeBank struct {
 	url  string
@@ -96,6 +99,8 @@ func (b *fakeBank) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodDelete:
 		b.ended = append(b.ended, parts[len(parts)-1])
 		answer(obj{"message": "OK"})
+	case b.fail == unreadable:
+		_, _ = w.Write([]byte("<html>not what was asked</html>"))
 	case b.fail != "":
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		answer(obj{"error": b.fail})
