@@ -9,6 +9,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # makes the download much faster
+# Started by Task from PowerShell 7 (as on GitHub), this inherits its module folders, and Windows PowerShell
+# cannot load those modules: Get-FileHash and others are then missing. Only its own are needed.
+$env:PSModulePath = "$PSHOME\Modules"
 
 $innoVersion = '7.1.1'
 $innoSha256 = '116cc1548c861f2f9bb9aef9b3017ed834e49804b6435853a8b6ba2e8f76ba67'
