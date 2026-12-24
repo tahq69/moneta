@@ -29,6 +29,7 @@ type Deps struct {
 	Dashboard    *service.Dashboard
 	Backups      *service.Backups
 	Computer     *service.Computer
+	Banks        *service.Banks
 	Sessions     *session.Manager
 	Updates      *update.Updater
 }
@@ -55,6 +56,7 @@ func Register(a huma.API, d Deps) {
 	registerUpdate(a, d)
 	registerBackups(a, d)
 	registerComputer(a, d)
+	registerBanks(a, d)
 }
 
 const metaPublic = "public"

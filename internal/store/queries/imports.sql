@@ -58,8 +58,8 @@ SELECT * FROM import_batches WHERE id = ? AND household_id = ?;
 
 -- name: CreateImportBatch :one
 INSERT INTO import_batches (household_id, account_id, file_name, format_name, date_from, date_to,
-                            added, known, skipped, opening_before)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            added, known, skipped, opening_before, bank_account_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING *;
 
 -- name: SetImportBatchBalances :one

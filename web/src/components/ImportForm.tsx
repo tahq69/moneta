@@ -95,12 +95,17 @@ export function ImportForm(props: Props) {
             {t(fixed ? 'imports.problemsFixedHint' : 'imports.problemsHint')}
           </Message>
         )}
+        {reading.connected && (
+          <Message tone="warning" title={t('imports.connected')}>
+            {t('imports.connectedText')}
+          </Message>
+        )}
         {reading.first && account && reading.opening !== undefined && (
           <Message title={t('imports.firstTitle')}>{t('imports.firstText', { amount: money(reading.opening) })}</Message>
         )}
         <FormError message={error} />
         <div className="flex flex-wrap items-center gap-2">
-          {added > 0 && <SubmitButton pending={pending}>{t('imports.import')}</SubmitButton>}
+          {added > 0 && !reading.connected && <SubmitButton pending={pending}>{t('imports.import')}</SubmitButton>}
           <Button type="button" variant={added ? 'ghost' : 'default'} onClick={onBack}>
             {t('file.change')}
           </Button>

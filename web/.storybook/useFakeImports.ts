@@ -53,6 +53,7 @@ export function useFakeImports({ batches: b = someBatches, formats: f = someForm
       ...readLines(cells, settings, (day, amount) => known.has(paymentKey(account, day, amount))),
       account: suggested,
       first: !accounts.find((a) => a.id === account)?.hasPayments,
+      connected: false,
     }
   }
 

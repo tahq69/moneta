@@ -15,6 +15,10 @@ export type Attention =
   | { kind: 'balance'; account: number; difference: number }
   /** There is no new backup, or their folder is not there. */
   | { kind: 'backup'; problem: 'folder' | 'late' }
+  /** The permission of a bank ends soon or has ended. */
+  | { kind: 'bank_ends'; name: string; date: string }
+  /** A bank could not be read. */
+  | { kind: 'bank_failed'; name: string }
   /** The newest payment is from long ago: the numbers on the page are old. */
   | { kind: 'old'; since: string }
   | { kind: 'unsorted'; count: number }
@@ -40,6 +44,8 @@ const ORDER: Attention['kind'][] = [
   'late',
   'balance',
   'backup',
+  'bank_ends',
+  'bank_failed',
   'old',
   'unsorted',
   'transfers',

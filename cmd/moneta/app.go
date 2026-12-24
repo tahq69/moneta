@@ -14,6 +14,7 @@ import (
 	"moneta/internal/api"
 	"moneta/internal/datadir"
 	"moneta/internal/desktop"
+	"moneta/internal/enablebanking"
 	"moneta/internal/server"
 	"moneta/internal/service"
 	"moneta/internal/session"
@@ -97,9 +98,10 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *a
 	computer.OnLanguage = h.onLanguage
 	backups.OnRestore = h.onLanguage // the restored budget may be in another language
 	transactions, debts, series, transfers, rules := service.NewTransactions(st), service.NewDebts(st), service.NewSeries(st), service.NewTransfers(st), service.NewRules(st)
+	banks := service.NewBanks(st, desktop.Vault{Dir: dir.BankKeys()}, enablebanking.DefaultBase)
 	srv := &http.Server{
 		Handler: server.New(server.Config{Deps: api.Deps{
-			Version: version, Auth: auth, Accounts: service.NewAccounts(st), Imports: service.NewImports(st), Categories: service.NewCategories(st), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Tags: service.NewTags(st), Dashboard: service.NewDashboard(st, transactions, debts, series, transfers, rules, backups), Backups: backups, Computer: computer, Sessions: session.New(st.Queries, secret), Updates: updates,
+			Version: version, Auth: auth, Accounts: service.NewAccounts(st), Imports: service.NewImports(st), Categories: service.NewCategories(st), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Tags: service.NewTags(st), Dashboard: service.NewDashboard(st, transactions, debts, series, transfers, rules, backups), Backups: backups, Computer: computer, Banks: banks, Sessions: session.New(st.Queries, secret), Updates: updates,
 		}}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
@@ -121,6 +123,7 @@ func startApp(ctx context.Context, dir *datadir.Dir, addr string, h hooks) (_ *a
 	url := "http://" + ln.Addr().String()
 	slog.Info("moneta started", "version", version, "url", url)
 	go updates.CheckDaily(checks)
+	go banks.Run(checks)
 	go backups.RunDaily(checks)
 	return &app{url: url, language: lang, failed: failed, store: st, http: srv, stopChecks: stopChecks, phone: phone, computer: computer, dir: dir}, nil
 }

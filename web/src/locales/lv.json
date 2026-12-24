@@ -30,7 +30,8 @@
     "members": "Dalībnieki",
     "profile": "Profils",
     "backups": "Rezerves kopijas",
-    "about": "Par Moneta"
+    "about": "Par Moneta",
+    "banks": "Banku savienojumi"
   },
   "empty": {
     "title": "Šeit vēl nekā nav",
@@ -369,7 +370,9 @@
     "undone_zero": "Imports atsaukts: izņemti {{count}} maksājumu.",
     "undone_one": "Imports atsaukts: izņemts {{count}} maksājums.",
     "undone_other": "Imports atsaukts: izņemti {{count}} maksājumi.",
-    "unsortedHint": "Izvēlieties to katram no tiem."
+    "unsortedHint": "Izvēlieties to katram no tiem.",
+    "connected": "Šis konts tiek nolasīts no bankas",
+    "connectedText": "Tā maksājumi pienāk paši, tāpēc šis fails ir tikai apskatei. Lai atkal izmantotu failus, atveriet Iestatījumi, Banku savienojumi."
   },
   "mapper": {
     "separator": "Kolonnas atdala",
@@ -1567,7 +1570,12 @@
     "rules_one": "Kārtulas, kas ietaupītu darbu: {{count}}",
     "rules_other": "Kārtulas, kas ietaupītu darbu: {{count}}",
     "rulesHint": "Jūs atkal un atkal izvēlaties to pašu",
-    "backup": "Apskatiet, ko darīt, lai budžets būtu drošībā"
+    "backup": "Apskatiet, ko darīt, lai budžets būtu drošībā",
+    "bankEnds": "{{bank}} atļauja beidzas {{date}}",
+    "bankEnded": "{{bank}} atļauja ir beigusies",
+    "bankEndsHint": "Savienojiet banku vēlreiz",
+    "bankFailed": "{{bank}} neizdevās nolasīt",
+    "bankFailedHint": "Apskatiet, kas notika, un mēģiniet vēlreiz"
   },
   "forecast": {
     "title": "Skats uz priekšu",
@@ -1904,5 +1912,88 @@
       "rate": "No tā jūs atgūstat {{rate}}, bet ne vairāk par samaksāto ienākuma nodokli."
     },
     "source": "Šie ir {{year}}. gada noteikumi. Ja neesat droši, jautājiet nodokļu dienestam:"
+  },
+  "banks": {
+    "description": "Maksājumi no bankas pienāk paši. Pēc izvēles: failu imports darbojas kā līdz šim.",
+    "none": "Neviena banka vēl nav savienota.",
+    "setUp": "Iestatīt manu savienojumu",
+    "connect": "Savienot banku",
+    "connectAgain": "Savienot vēlreiz",
+    "connected": "Banka ir savienota. Tagad izvēlieties, kur nonāk katrs konts.",
+    "finishing": "Savieno...",
+    "keyReady": "Jūsu atslēga ir saglabāta. Tagad savienojiet banku.",
+    "notAgreed": "Banka netika savienota, jo tur nedevāt piekrišanu.",
+    "keyLost": "Atslēga jāpievieno vēlreiz",
+    "keyLostHint": "Tā notiek pēc budžeta atjaunošanas vai pārcelšanas uz citu datoru.",
+    "onPc": "Iestatiet to datorā",
+    "onPcHint": "Atslēgas un pieteikšanos bankā var pievienot tikai datorā, kurā darbojas Moneta.",
+    "forget": "Noņemt manu atslēgu",
+    "forgetTitle": "Noņemt jūsu atslēgu?",
+    "forgetText": "Jūsu banku savienojumi beigsies. Pienākušie maksājumi paliek.",
+    "untried": "Ar Moneta vēl nav izmēģināta",
+    "account": "Konts",
+    "until": "Banka piekrita līdz {{date}}",
+    "ended": "Bankas atļauja ir beigusies",
+    "endsSoon": "Atļauja beidzas {{date}}",
+    "again": "Savienojiet banku vēlreiz, lai maksājumi turpinātu pienākt.",
+    "theirs": "Vēlreiz savienot var tikai {{name}}.",
+    "disconnect": "Pārtraukt savienojumu",
+    "disconnectTitle": "Pārtraukt savienojumu ar {{bank}}?",
+    "disconnectText": "Jauni maksājumi no tās nepienāks. Pienākušie paliek.",
+    "notRead": "Netiek nolasīts",
+    "paused": "Ikdienas atjaunošana izslēgta, jo tika atsaukts imports",
+    "firstWaits": "Apskatiet pirmo nolasījumu",
+    "updated": "{{account}}, atjaunots {{when}}",
+    "problems": {
+      "ended": "Atļauja ir beigusies",
+      "limit": "Banka šodien vairs neatbild",
+      "key": "Jūsu atslēga netika pieņemta",
+      "failed": "Pēdējā atjaunošana neizdevās"
+    },
+    "into": "Nolasīt kontā",
+    "intoHint": "Moneta konts šī bankas konta maksājumiem. Sarakstā nav? Vispirms pievienojiet to lapā Konti.",
+    "dontRead": "Šo kontu nenolasīt",
+    "useSuggested": "Izmantot ieteikto kontu",
+    "daily": "Atjaunot katru dienu",
+    "dailyHint": "Kamēr Moneta darbojas.",
+    "look": "Apskatīt pirmo nolasījumu",
+    "updateNow": "Atjaunot tagad",
+    "add": "Pievienot šos maksājumus",
+    "wouldAdd_zero": "Tiktu pievienoti {{count}} maksājumi",
+    "wouldAdd_one": "Tiktu pievienots {{count}} maksājums",
+    "wouldAdd_other": "Tiktu pievienoti {{count}} maksājumi",
+    "added_zero": "Pievienoti {{count}} maksājumi",
+    "added_one": "Pievienots {{count}} maksājums",
+    "added_other": "Pievienoti {{count}} maksājumi",
+    "similarHint": "Daži izskatās kā jau esoši maksājumi. Atzīmējiet tos, kas ir citi maksājumi.",
+    "takeIt": "Pievienot maksājumu: {{who}}",
+    "held_zero": "{{count}} maksājumu jāpārbauda",
+    "held_one": "{{count}} maksājums jāpārbauda",
+    "held_other": "{{count}} maksājumi jāpārbauda",
+    "heldHint": "Banka tos atsūtīja, bet Moneta jau ir līdzīgi.",
+    "another": "Tas ir cits: pievienot",
+    "same": "Man tas jau ir",
+    "setup": {
+      "before": "Tas aizņem apmēram 15 minūtes",
+      "beforeHint": "Enable Banking, licencēts uzņēmums Somijā, nodod jūsu maksājumus no bankas šim datoram. Tas var tikai lasīt, nevis maksāt, un nekas netiek sūtīts, pirms esat piekritis. Jūsu pašu kontiem tas ir bez maksas, un katrs pieaugušais iestata savu.",
+      "register": "Izveidojiet bezmaksas kontu Enable Banking.",
+      "application": "Tur izveidojiet lietotni. Izvēlieties \"Production\" un kā atgriešanās adresi zemāk redzamo.",
+      "key": "Ļaujiet tai izveidot atslēgu. Lejupielāžu mapē saglabāsies fails ar galotni .pem.",
+      "link": "Izmantojiet \"Activate by linking accounts\" un piekrītiet savā bankā.",
+      "here": "Izvēlieties šo failu zemāk.",
+      "copy": "Kopēt atgriešanās adresi",
+      "copied": "Nokopēts",
+      "open": "Atvērt Enable Banking",
+      "file": "Atslēgas fails (.pem)",
+      "appId": "Lietotnes ID",
+      "appIdHint": "Atstājiet tukšu, ja failam vēl ir tā sākotnējais nosaukums.",
+      "save": "Saglabāt manu atslēgu"
+    },
+    "paste": {
+      "title": "Pārlūks neatgriezās Moneta?",
+      "label": "Lapas adrese",
+      "hint": "Nokopējiet visu tās lapas adresi, kurā pārlūks apstājās, un ielīmējiet šeit.",
+      "finish": "Pabeigt savienošanu"
+    }
   }
 }

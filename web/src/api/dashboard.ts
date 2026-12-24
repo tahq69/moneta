@@ -23,6 +23,10 @@ function attentionFromApi({ kind, name, date, series, debt, account, difference,
   switch (kind) {
     case 'backup':
       return problem === 'folder' || problem === 'late' ? [{ kind, problem }] : []
+    case 'bank_ends':
+      return [{ kind, name: name ?? '', date: date ?? '' }]
+    case 'bank_failed':
+      return [{ kind, name: name ?? '' }]
     case 'late':
       return [{ kind, name: name ?? '', date: date ?? '', series, debt }]
     case 'balance':

@@ -31,5 +31,6 @@ export const SETTINGS_SECTIONS = [
   { to: '/settings/import-profiles', title: 'settings.importProfiles' },
   { to: '/settings/members', title: 'settings.members' },
   { to: '/settings/profile', title: 'settings.profile' },
+  { to: '/settings/banks', title: 'settings.banks' },
   { to: '/settings/backups', title: 'settings.backups' },
 ] as const

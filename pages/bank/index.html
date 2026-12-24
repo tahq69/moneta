@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  Enable Banking sends the browser only to https:// addresses, and Moneta runs on this PC
+  without one (spec 8.5). The bank comes back here with a one-time code, and this page sends
+  it on to Moneta. It stores nothing, loads nothing, and sends only to this PC.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+  <title>Moneta</title>
+  <style>
+    body { font: 1.1rem/1.5 system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1rem; color-scheme: light dark; }
+  </style>
+</head>
+<body>
+  <p id="going">Going back to Moneta...</p>
+  <p><a id="back" hidden>Open Moneta / Atvērt Moneta / Открыть Moneta</a></p>
+  <div id="lost" hidden>
+    <p>This page only brings you back from your bank. Open Moneta and connect the bank again.</p>
+    <p lang="lv">Šī lapa tikai atgriež jūs no bankas. Atveriet Moneta un savienojiet banku vēlreiz.</p>
+    <p lang="ru">Эта страница только возвращает вас из банка. Откройте Moneta и подключите банк снова.</p>
+  </div>
+  <script>
+    // Where Moneta is: the start of the state says the port, "l" that it is open as localhost.
+    // Anything else gives no address, so nothing is ever sent away from this PC.
+    function monetaAddress(query) {
+      var from = new URLSearchParams(query)
+      var state = /^(l?)([1-9][0-9]{0,4})\.[A-Za-z0-9_-]+$/.exec(from.get('state') || '')
+      if (!state || Number(state[2]) > 65535) return ''
+      var to = new URLSearchParams()
+      var names = ['code', 'state', 'error']
+      for (var i = 0; i < names.length; i++) {
+        if (from.get(names[i])) to.set(names[i], from.get(names[i]))
+      }
+      return 'http://' + (state[1] ? 'localhost' : '127.0.0.1') + ':' + state[2] + '/settings/banks?' + to
+    }
+
+    var address = monetaAddress(window.location.search)
+    if (address) {
+      var back = document.getElementById('back')
+      back.href = address
+      back.hidden = false
+      window.location.replace(address)
+    } else {
+      document.getElementById('going').hidden = true
+      document.getElementById('lost').hidden = false
+    }
+  </script>
+</body>
+</html>

@@ -245,6 +245,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bank connections of the household */
+        get: operations["get-bank-connections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/accounts/{id}/auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch the daily update */
+        put: operations["set-bank-auto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/accounts/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the account a bank account is read into */
+        put: operations["match-bank-account"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/accounts/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a reading would bring; nothing is saved */
+        post: operations["preview-bank-reading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/accounts/{id}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read an account now */
+        post: operations["update-bank-account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The banks that can be connected */
+        get: operations["list-banks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End a connection; the payments stay */
+        delete: operations["disconnect-bank"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/held/{id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** It is another payment: add it */
+        post: operations["add-held-payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/held/{id}/leave-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** It is in Moneta already */
+        post: operations["leave-out-held-payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add your application of Enable Banking */
+        put: operations["save-bank-key"];
+        post?: never;
+        /** Forget your key and end your connections */
+        delete: operations["delete-bank-key"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Go to a bank to agree */
+        post: operations["start-bank-login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banks/logins/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect with what the bank sent back */
+        post: operations["finish-bank-login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cash": {
         parameters: {
             query?: never;
@@ -1779,7 +1984,7 @@ export interface components {
              */
             difference?: number;
             /** @enum {string} */
-            kind: "late" | "balance" | "old" | "unsorted" | "transfers" | "cash" | "loan" | "price" | "stopped" | "savings" | "recurring" | "rules" | "backup";
+            kind: "late" | "balance" | "old" | "unsorted" | "transfers" | "cash" | "loan" | "price" | "stopped" | "savings" | "recurring" | "rules" | "backup" | "bank_ends" | "bank_failed";
             lender?: string;
             /** @description Late: the recurring payment or the debt */
             name?: string;
@@ -1855,6 +2060,131 @@ export interface components {
              * @description Today on this computer
              */
             today: string;
+        };
+        Bank: {
+            logo?: string;
+            name: string;
+            /** @description Nobody has tried it with Moneta */
+            untried: boolean;
+        };
+        BankAccount: {
+            /**
+             * Format: int64
+             * @description The account in Moneta it is read into
+             */
+            account?: number;
+            /** @description Updated once a day */
+            auto: boolean;
+            /** @description XXX: no single currency */
+            currency: string;
+            iban?: string;
+            /** Format: int64 */
+            id: number;
+            /** @description What the bank calls it */
+            name?: string;
+            /** @description An update was undone, so the daily ones stopped */
+            paused: boolean;
+            /**
+             * @description Why the last update failed
+             * @enum {string}
+             */
+            problem?: "ended" | "limit" | "key" | "failed";
+            /** @description The first reading was added */
+            started: boolean;
+            /** Format: int64 */
+            suggested?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        BankConnection: {
+            accounts: components["schemas"]["BankAccount"][];
+            bank: string;
+            /** Format: int64 */
+            daysLeft: number;
+            ended: boolean;
+            /** Format: int64 */
+            id: number;
+            /** @description Of the person who asks: only they change it */
+            own: boolean;
+            person: string;
+            /** Format: date-time */
+            validUntil: string;
+        };
+        BankLine: {
+            /**
+             * Format: int64
+             * @description Cents; negative = money out
+             */
+            amount: number;
+            /** Format: date */
+            date: string;
+            description?: string;
+            id: string;
+            /** @description Why it is left out */
+            problem?: string;
+            /** @enum {string} */
+            status: "new" | "known" | "similar" | "skipped";
+            who?: string;
+        };
+        "BankOutputStruct { URL string \"json:\\\"url\\\"\" }Body": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/BankOutputStruct { URL string "json:\"url\"" }Body.json
+             */
+            readonly $schema?: string;
+            url: string;
+        };
+        BankOverview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/BankOverview.json
+             */
+            readonly $schema?: string;
+            /** @description The application of the person who asks */
+            appId?: string;
+            connections: components["schemas"]["BankConnection"][];
+            held: components["schemas"]["HeldPayment"][];
+            /** @description The key has to be added again */
+            keyLost: boolean;
+            /** @description The address to register at Enable Banking */
+            returnPage: string;
+        };
+        BankReading: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/BankReading.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            added: number;
+            /**
+             * Format: int64
+             * @description The import that was made, to undo it
+             */
+            batch?: number;
+            /**
+             * Format: int64
+             * @description Cents: what the bank says is there
+             */
+            closing?: number;
+            /** Format: date */
+            from?: string;
+            lines: components["schemas"]["BankLine"][];
+            /**
+             * Format: int64
+             * @description Cents: the balance before the first payment, for an account without payments
+             */
+            opening?: number;
+            /**
+             * Format: int64
+             * @description Payments that are asked about
+             */
+            similar: number;
+            /** Format: date */
+            to?: string;
         };
         Batch: {
             /**
@@ -2619,6 +2949,16 @@ export interface components {
              */
             type: string;
         };
+        "Finish-bank-loginRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Finish-bank-loginRequest.json
+             */
+            readonly $schema?: string;
+            code: string;
+            state: string;
+        };
         Forecast: {
             accounts: components["schemas"]["ForecastAccount"][];
             /** @description As far as people can look ahead, by date */
@@ -2769,6 +3109,21 @@ export interface components {
              */
             version: string;
         };
+        HeldPayment: {
+            /**
+             * Format: int64
+             * @description Cents; negative = money out
+             */
+            amount: number;
+            /** Format: int64 */
+            bankAccount: number;
+            /** Format: date */
+            date: string;
+            description?: string;
+            /** Format: int64 */
+            id: number;
+            who?: string;
+        };
         ImportInputBody: {
             /**
              * Format: uri
@@ -2894,6 +3249,19 @@ export interface components {
              */
             sideKind?: "added" | "waiting";
             transaction: components["schemas"]["Transaction"];
+        };
+        "Match-bank-accountRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Match-bank-accountRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description 0: this one is not read
+             */
+            account: number;
         };
         MonthAmount: {
             /**
@@ -3302,6 +3670,8 @@ export interface components {
              * @description Cents: the balance after the last payment, if the statement says
              */
             closing?: number;
+            /** @description Payments of the account come from a bank: the file cannot be imported */
+            connected: boolean;
             fileName: string;
             /** @description The account has no payments yet: it takes the opening balance of the statement */
             first: boolean;
@@ -3443,6 +3813,19 @@ export interface components {
             readonly $schema?: string;
             /** @description In their order: the first one that fits decides */
             rules: components["schemas"]["Rule"][];
+        };
+        "Save-bank-keyRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Save-bank-keyRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Without it, the name of the file */
+            appId?: string;
+            /** @description The key file, base64 */
+            content: string;
+            fileName: string;
         };
         SaveRuleInput: {
             /**
@@ -3829,6 +4212,15 @@ export interface components {
             readonly $schema?: string;
             counted: boolean;
         };
+        "Set-bank-autoRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Set-bank-autoRequest.json
+             */
+            readonly $schema?: string;
+            auto: boolean;
+        };
         "Set-debt-closedRequest": {
             /**
              * Format: uri
@@ -3946,6 +4338,17 @@ export interface components {
             readonly $schema?: string;
             /** @description The nearest day first */
             transactions: components["schemas"]["Transaction"][];
+        };
+        "Start-bank-loginRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Start-bank-loginRequest.json
+             */
+            readonly $schema?: string;
+            bank: string;
+            /** @description The address Moneta is open at, to come back to */
+            from: string;
         };
         StatementLine: {
             /**
@@ -4283,6 +4686,16 @@ export interface components {
             /** Format: int64 */
             payments: number;
             reference: string;
+        };
+        "Update-bank-accountRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Update-bank-accountRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Similar payments of the first reading that are other ones */
+            take?: string[] | null;
         };
         UpdateOutputBody: {
             /**
@@ -4852,6 +5265,407 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-bank-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-bank-auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Set-bank-autoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "match-bank-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Match-bank-accountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "preview-bank-reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankReading"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-bank-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Update-bank-accountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankReading"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bank"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "disconnect-bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-held-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "leave-out-held-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "save-bank-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Save-bank-keyRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-bank-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "start-bank-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Start-bank-loginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankOutputStruct { URL string \"json:\\\"url\\\"\" }Body"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "finish-bank-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Finish-bank-loginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankOverview"];
+                };
             };
             /** @description Error */
             default: {

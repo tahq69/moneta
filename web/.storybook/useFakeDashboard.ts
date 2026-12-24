@@ -113,7 +113,7 @@ export function useFakeDashboard({ today, accounts, payments, debts, series, sav
     if (last && daysBetween(last, today) > OLD) items.push({ kind: 'old', since: last })
     for (const { reference, lender } of debts.overview.unknown) items.push({ kind: 'loan', reference, lender })
     const changed = (kind: 'price' | 'stopped') => series.series.filter((s) => s.change?.kind === kind).length
-    const counts: [Exclude<Attention['kind'], 'below' | 'late' | 'balance' | 'backup' | 'old' | 'loan'>, number][] = [
+    const counts: [Exclude<Attention['kind'], 'below' | 'late' | 'balance' | 'backup' | 'old' | 'loan' | 'bank_ends' | 'bank_failed'>, number][] = [
       ['unsorted', whole.summary.unsorted],
       ['transfers', whole.checks.length],
       ['cash', withdrawals],

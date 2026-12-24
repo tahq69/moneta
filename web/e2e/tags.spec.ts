@@ -26,8 +26,6 @@ test('what a tag cost is one click away in Reports', async ({ page, moneta }) =>
   expect(tagged.ok()).toBe(true)
 
   await page.goto(`${moneta.url}/reports`)
-  // A new install says what is new first.
-  await page.getByRole('button', { name: 'Got it' }).click()
   await page.getByText('Vacation').first().click()
   await expect(page).toHaveURL(new RegExp(`/reports/tags/${id}`))
   await expect(page.getByText('Seaside hotel').first()).toBeVisible()

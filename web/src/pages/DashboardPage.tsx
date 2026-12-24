@@ -79,6 +79,9 @@ export function DashboardRoute() {
       case 'late':
         if (item.series) return open('/recurring/$id', { params: { id: String(item.series) } })
         return item.debt ? open('/debts/$id', { params: { id: String(item.debt) } }) : open('/recurring')
+      case 'bank_ends':
+      case 'bank_failed':
+        return open('/settings/banks')
       case 'balance':
       case 'old':
         return open('/import')

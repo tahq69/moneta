@@ -47,9 +47,9 @@ func (q *Queries) CountAccountTransactions(ctx context.Context, arg CountAccount
 
 const createImportBatch = `-- name: CreateImportBatch :one
 INSERT INTO import_batches (household_id, account_id, file_name, format_name, date_from, date_to,
-                            added, known, skipped, opening_before)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at
+                            added, known, skipped, opening_before, bank_account_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+RETURNING id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at, bank_account_id
 `
 
 type CreateImportBatchParams struct {
@@ -63,6 +63,7 @@ type CreateImportBatchParams struct {
 	Known         int64
 	Skipped       int64
 	OpeningBefore sql.NullInt64
+	BankAccountID sql.NullInt64
 }
 
 func (q *Queries) CreateImportBatch(ctx context.Context, arg CreateImportBatchParams) (ImportBatch, error) {
@@ -77,6 +78,7 @@ func (q *Queries) CreateImportBatch(ctx context.Context, arg CreateImportBatchPa
 		arg.Known,
 		arg.Skipped,
 		arg.OpeningBefore,
+		arg.BankAccountID,
 	)
 	var i ImportBatch
 	err := row.Scan(
@@ -94,6 +96,7 @@ func (q *Queries) CreateImportBatch(ctx context.Context, arg CreateImportBatchPa
 		&i.MonetaBalance,
 		&i.OpeningBefore,
 		&i.CreatedAt,
+		&i.BankAccountID,
 	)
 	return i, err
 }
@@ -248,7 +251,7 @@ func (q *Queries) ForgetStatementKey(ctx context.Context, arg ForgetStatementKey
 }
 
 const getImportBatch = `-- name: GetImportBatch :one
-SELECT id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at FROM import_batches WHERE id = ? AND household_id = ?
+SELECT id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at, bank_account_id FROM import_batches WHERE id = ? AND household_id = ?
 `
 
 type GetImportBatchParams struct {
@@ -274,6 +277,7 @@ func (q *Queries) GetImportBatch(ctx context.Context, arg GetImportBatchParams) 
 		&i.MonetaBalance,
 		&i.OpeningBefore,
 		&i.CreatedAt,
+		&i.BankAccountID,
 	)
 	return i, err
 }
@@ -414,7 +418,7 @@ func (q *Queries) ListExternalIDs(ctx context.Context, arg ListExternalIDsParams
 
 const listImportBatches = `-- name: ListImportBatches :many
 
-SELECT id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at FROM import_batches WHERE household_id = ? ORDER BY id DESC
+SELECT id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at, bank_account_id FROM import_batches WHERE household_id = ? ORDER BY id DESC
 `
 
 // Imports
@@ -442,6 +446,7 @@ func (q *Queries) ListImportBatches(ctx context.Context, householdID int64) ([]I
 			&i.MonetaBalance,
 			&i.OpeningBefore,
 			&i.CreatedAt,
+			&i.BankAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -604,7 +609,7 @@ func (q *Queries) SetAccountOpeningBalance(ctx context.Context, arg SetAccountOp
 }
 
 const setImportBatchBalances = `-- name: SetImportBatchBalances :one
-UPDATE import_batches SET statement_balance = ?, moneta_balance = ? WHERE id = ? RETURNING id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at
+UPDATE import_batches SET statement_balance = ?, moneta_balance = ? WHERE id = ? RETURNING id, household_id, account_id, file_name, format_name, date_from, date_to, added, known, skipped, statement_balance, moneta_balance, opening_before, created_at, bank_account_id
 `
 
 type SetImportBatchBalancesParams struct {
@@ -631,6 +636,7 @@ func (q *Queries) SetImportBatchBalances(ctx context.Context, arg SetImportBatch
 		&i.MonetaBalance,
 		&i.OpeningBefore,
 		&i.CreatedAt,
+		&i.BankAccountID,
 	)
 	return i, err
 }

@@ -49,6 +49,8 @@ const (
 	AttentionRecurring = "recurring"
 	AttentionRules     = "rules"
 	AttentionBackup    = "backup"
+	AttentionBankEnds  = "bank_ends"
+	AttentionBankFails = "bank_failed"
 )
 
 // OldAfter is how many days without a new payment make the numbers on the page old.
@@ -253,6 +255,12 @@ func (s *Dashboard) attention(ctx context.Context, user db.User, today string) (
 	if problem != "" {
 		out = append(out, Attention{Kind: AttentionBackup, Problem: problem})
 	}
+
+	banks, err := bankAttention(ctx, s.store, user.HouseholdID, s.now())
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, banks...)
 
 	err = s.store.Tx(ctx, func(q *db.Queries) error {
 		batches, err := q.ListImportBatches(ctx, user.HouseholdID)

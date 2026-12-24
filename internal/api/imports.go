@@ -104,25 +104,26 @@ func (Row) Schema(huma.Registry) *huma.Schema {
 
 // Reading is what a statement means. Nothing is saved.
 type Reading struct {
-	FileName string            `json:"fileName"`
-	Format   *Format           `json:"format,omitempty" doc:"The format that was used; without it the settings are a guess"`
-	Fits     []Format          `json:"fits" nullable:"false" doc:"Every format that fits the file"`
-	Settings importer.Settings `json:"settings"`
-	Cells    []Row             `json:"cells" nullable:"false" doc:"The first lines of the file, split into cells"`
-	Lines    []StatementLine   `json:"lines" nullable:"false"`
-	From     string            `json:"from,omitempty" format:"date"`
-	To       string            `json:"to,omitempty" format:"date"`
-	Opening  *int64            `json:"opening,omitempty" doc:"Cents: the balance before the first payment, if the statement says"`
-	Closing  *int64            `json:"closing,omitempty" doc:"Cents: the balance after the last payment, if the statement says"`
-	Account  *SuggestedAccount `json:"account,omitempty"`
-	First    bool              `json:"first" doc:"The account has no payments yet: it takes the opening balance of the statement"`
+	FileName  string            `json:"fileName"`
+	Format    *Format           `json:"format,omitempty" doc:"The format that was used; without it the settings are a guess"`
+	Fits      []Format          `json:"fits" nullable:"false" doc:"Every format that fits the file"`
+	Settings  importer.Settings `json:"settings"`
+	Cells     []Row             `json:"cells" nullable:"false" doc:"The first lines of the file, split into cells"`
+	Lines     []StatementLine   `json:"lines" nullable:"false"`
+	From      string            `json:"from,omitempty" format:"date"`
+	To        string            `json:"to,omitempty" format:"date"`
+	Opening   *int64            `json:"opening,omitempty" doc:"Cents: the balance before the first payment, if the statement says"`
+	Closing   *int64            `json:"closing,omitempty" doc:"Cents: the balance after the last payment, if the statement says"`
+	Account   *SuggestedAccount `json:"account,omitempty"`
+	First     bool              `json:"first" doc:"The account has no payments yet: it takes the opening balance of the statement"`
+	Connected bool              `json:"connected" doc:"Payments of the account come from a bank: the file cannot be imported"`
 }
 
 func toReading(ctx context.Context, fileName string, r service.Reading) Reading {
 	out := Reading{
 		FileName: fileName, Fits: make([]Format, len(r.Fits)), Settings: r.Settings,
 		Cells: make([]Row, len(r.Rows)), Lines: make([]StatementLine, len(r.Result.Lines)),
-		From: r.Result.From, To: r.Result.To, Opening: r.Result.Opening, Closing: r.Result.Closing, First: r.First,
+		From: r.Result.From, To: r.Result.To, Opening: r.Result.Opening, Closing: r.Result.Closing, First: r.First, Connected: r.Connected,
 	}
 	if r.Format != nil {
 		f := toFormat(*r.Format)

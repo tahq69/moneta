@@ -30,7 +30,8 @@
     "members": "Members",
     "profile": "Profile",
     "backups": "Backups",
-    "about": "About Moneta"
+    "about": "About Moneta",
+    "banks": "Bank connections"
   },
   "empty": {
     "title": "Nothing here yet",
@@ -361,7 +362,9 @@
     "undoText_other": "{{count}} payments will be removed from Moneta. You can import the file again.",
     "undone_one": "The import is undone: {{count}} payment removed.",
     "undone_other": "The import is undone: {{count}} payments removed.",
-    "unsortedHint": "Choose one for each of them."
+    "unsortedHint": "Choose one for each of them.",
+    "connected": "This account is read from the bank",
+    "connectedText": "Its payments arrive by themselves, so this file is only for looking. To use files again, open Settings, Bank connections."
   },
   "mapper": {
     "separator": "Columns are split by",
@@ -1508,7 +1511,12 @@
     "rules_one": "{{count}} rule would save you work",
     "rules_other": "{{count}} rules would save you work",
     "rulesHint": "You choose the same again and again",
-    "backup": "See what to do, so that your budget stays safe"
+    "backup": "See what to do, so that your budget stays safe",
+    "bankEnds": "The permission of {{bank}} ends on {{date}}",
+    "bankEnded": "The permission of {{bank}} has ended",
+    "bankEndsHint": "Connect the bank again",
+    "bankFailed": "{{bank}} could not be read",
+    "bankFailedHint": "See what happened and try again"
   },
   "forecast": {
     "title": "Look ahead",
@@ -1836,5 +1844,85 @@
       "rate": "You get {{rate}} of that back, but not more than the income tax that was paid."
     },
     "source": "These are the rules for {{year}}. If you are not sure, ask the tax office:"
+  },
+  "banks": {
+    "description": "Payments arrive from your bank by themselves. Optional: importing files keeps working.",
+    "none": "No bank is connected yet.",
+    "setUp": "Set up my connection",
+    "connect": "Connect a bank",
+    "connectAgain": "Connect again",
+    "connected": "The bank is connected. Now choose where each account goes.",
+    "finishing": "Connecting...",
+    "keyReady": "Your key is saved. Now connect a bank.",
+    "notAgreed": "The bank was not connected, because you did not agree there.",
+    "keyLost": "Your key has to be added again",
+    "keyLostHint": "This happens after a budget is restored or moved to another computer.",
+    "onPc": "Set this up on the computer",
+    "onPcHint": "Keys and bank logins can be added only on the computer that runs Moneta.",
+    "forget": "Remove my key",
+    "forgetTitle": "Remove your key?",
+    "forgetText": "Your bank connections end. Payments that arrived stay.",
+    "untried": "Not tried with Moneta yet",
+    "account": "Account",
+    "until": "The bank agreed until {{date}}",
+    "ended": "The permission of the bank has ended",
+    "endsSoon": "The permission ends on {{date}}",
+    "again": "Connect the bank again to keep getting payments.",
+    "theirs": "Only {{name}} can connect it again.",
+    "disconnect": "Stop the connection",
+    "disconnectTitle": "Stop the connection with {{bank}}?",
+    "disconnectText": "No new payments arrive from it. Payments that arrived stay.",
+    "notRead": "Not read",
+    "paused": "Daily updates are off since an update was undone",
+    "firstWaits": "Look at the first reading",
+    "updated": "{{account}}, updated {{when}}",
+    "problems": {
+      "ended": "The permission has ended",
+      "limit": "The bank answers no more today",
+      "key": "Your key was not accepted",
+      "failed": "The last update failed"
+    },
+    "into": "Read into",
+    "intoHint": "The account in Moneta for the payments of this bank account. Not in the list? Add it on the Accounts page first.",
+    "dontRead": "Do not read this account",
+    "useSuggested": "Use the suggested account",
+    "daily": "Update every day",
+    "dailyHint": "While Moneta is running.",
+    "look": "Look at the first reading",
+    "updateNow": "Update now",
+    "add": "Add these payments",
+    "wouldAdd_one": "{{count}} payment would be added",
+    "wouldAdd_other": "{{count}} payments would be added",
+    "added_one": "{{count}} payment added",
+    "added_other": "{{count}} payments added",
+    "similarHint": "Some look like payments you already have. Tick the ones that are different payments.",
+    "takeIt": "Add the payment of {{who}}",
+    "held_one": "{{count}} payment to check",
+    "held_other": "{{count}} payments to check",
+    "heldHint": "The bank sent these, and Moneta has ones that look the same.",
+    "another": "It is another one: add it",
+    "same": "I have it already",
+    "setup": {
+      "before": "This takes about 15 minutes",
+      "beforeHint": "Enable Banking, a licensed company in Finland, passes your payments from your bank to this computer. It can only read, never pay, and nothing is sent before you agree. It is free for your own accounts, and every adult sets up their own.",
+      "register": "Make a free account at Enable Banking.",
+      "application": "Create an application there. Choose \"Production\" and, as the return address, the one shown below.",
+      "key": "Let it make the key. A file that ends in .pem is saved to your Downloads folder.",
+      "link": "Use \"Activate by linking accounts\" and agree at your bank.",
+      "here": "Choose that file below.",
+      "copy": "Copy the return address",
+      "copied": "Copied",
+      "open": "Open Enable Banking",
+      "file": "Key file (.pem)",
+      "appId": "Application ID",
+      "appIdHint": "Leave empty if the file still has its own name.",
+      "save": "Save my key"
+    },
+    "paste": {
+      "title": "The browser did not come back to Moneta?",
+      "label": "Address of the page",
+      "hint": "Copy the whole address of the page the browser stopped at, and paste it here.",
+      "finish": "Finish connecting"
+    }
   }
 }

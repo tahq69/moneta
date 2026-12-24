@@ -7,6 +7,7 @@ import {
   ClockAlertIcon,
   FileQuestionMarkIcon,
   HistoryIcon,
+  LandmarkIcon,
   type LucideIcon,
   PiggyBankIcon,
   ScaleIcon,
@@ -32,6 +33,8 @@ const ICONS: Record<Exclude<Attention['kind'], 'unsorted' | 'transfers'>, Lucide
   late: ClockAlertIcon,
   balance: ScaleIcon,
   backup: ShieldAlertIcon,
+  bank_ends: LandmarkIcon,
+  bank_failed: LandmarkIcon,
   old: HistoryIcon,
   cash: BanknoteIcon,
   loan: FileQuestionMarkIcon,
@@ -79,6 +82,15 @@ export function AttentionList({ items, today, accountOf, onOpen }: Props) {
           t('attention.balance', { account: accountOf(item.account) }),
           t('attention.balanceHint', { amount: money(item.difference) }),
         ]
+      case 'bank_ends':
+        return [
+          item.date > today
+            ? t('attention.bankEnds', { bank: item.name, date: formatDate(item.date, i18n.language) })
+            : t('attention.bankEnded', { bank: item.name }),
+          t('attention.bankEndsHint'),
+        ]
+      case 'bank_failed':
+        return [t('attention.bankFailed', { bank: item.name }), t('attention.bankFailedHint')]
       case 'backup':
         return [t(`backups.problems.${item.problem}`), t(`attention.backup`)]
       case 'old':

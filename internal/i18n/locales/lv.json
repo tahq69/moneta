@@ -65,5 +65,15 @@
   "import.not_a_date": "“%s” nav datums.",
   "import.no_amount": "Trūkst summas.",
   "import.not_an_amount": "“%s” nav summa.",
-  "import.other_currency": "Tas ir %s, nevis pārējo maksājumu valūtā."
+  "import.other_currency": "Tas ir %s, nevis pārējo maksājumu valūtā.",
+  "error.account_connected": "Šī konta maksājumi nāk no bankas savienojuma, tāpēc fails netiek importēts. Lai atkal izmantotu failus, atveriet Iestatījumi, Banku savienojumi un pārtrauciet šī konta nolasīšanu.",
+  "error.bank_key": "Enable Banking nepieņēma atslēgu. Pārbaudiet, vai atslēgas fails un lietotnes ID ir no jūsu pašu lietotnes un vai lietotne ir aktīva.",
+  "error.no_bank_key": "Vispirms pievienojiet savu Enable Banking atslēgu: atveriet Iestatījumi, Banku savienojumi.",
+  "error.bank_login": "Pieteikšanās bankā netika pabeigta. Sāciet to vēlreiz šajā datorā.",
+  "error.bank_no_accounts": "Banka neatdeva nevienu kontu. Vispirms piesaistiet kontus savai lietotnei Enable Banking un tad savienojiet vēlreiz.",
+  "error.bank_ended": "Bankas atļauja ir beigusies. Atveriet Iestatījumi, Banku savienojumi un savienojiet banku vēlreiz.",
+  "error.bank_limit": "Banka šodien vairs neatbild. Mēģiniet rīt.",
+  "error.bank_failed": "Banku neizdevās nolasīt. Mēģiniet vēlāk. Failus var importēt, ja pārtraucat šī konta nolasīšanu.",
+  "error.account_taken": "Šajā kontā jau tiek nolasīts cits bankas konts. Izvēlieties citu.",
+  "error.bank_address": "Enable Banking neatļauj atgriešanās adresi. Savā lietotnē tur iestatiet \"redirect URL\" tieši kā https://tahq69.github.io/moneta/bank/ un mēģiniet vēlreiz."
 }

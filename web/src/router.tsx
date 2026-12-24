@@ -16,6 +16,7 @@ import { RuleRoute } from '@/pages/RulePage'
 import { SavingsRoute } from '@/pages/SavingsPage'
 import { BackupsRoute } from '@/pages/settings/BackupsPage'
 import { Categories } from '@/pages/settings/CategoriesPage'
+import { type BankReturn, BanksRoute } from '@/pages/settings/BanksPage'
 import { GeneralRoute } from '@/pages/settings/GeneralPage'
 import { ImportFormats } from '@/pages/settings/ImportFormatsPage'
 import { Members } from '@/pages/settings/MembersPage'
@@ -83,6 +84,17 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => settings, path: '/members', component: Members }),
     createRoute({ getParentRoute: () => settings, path: '/profile', component: ProfilePage }),
     createRoute({ getParentRoute: () => settings, path: '/backups', component: BackupsRoute }),
+    createRoute({
+      getParentRoute: () => settings,
+      path: '/banks',
+      component: BanksRoute,
+      // What a bank sends back after people agreed there.
+      validateSearch: (search): BankReturn => ({
+        code: typeof search.code === 'string' ? search.code : undefined,
+        state: typeof search.state === 'string' ? search.state : undefined,
+        error: typeof search.error === 'string' ? search.error : undefined,
+      }),
+    }),
   ]),
 ])
 

@@ -66,7 +66,7 @@ func toForecast(f *forecast.Forecast) *Forecast {
 
 // Attention is something that needs people. Which fields count depends on the kind.
 type Attention struct {
-	Kind       string `json:"kind" enum:"late,balance,old,unsorted,transfers,cash,loan,price,stopped,savings,recurring,rules,backup"`
+	Kind       string `json:"kind" enum:"late,balance,old,unsorted,transfers,cash,loan,price,stopped,savings,recurring,rules,backup,bank_ends,bank_failed"`
 	Count      int    `json:"count,omitempty" doc:"Unsorted, transfers, cash, price, stopped, savings, recurring and rules: how many"`
 	Name       string `json:"name,omitempty" doc:"Late: the recurring payment or the debt"`
 	Date       string `json:"date,omitempty" format:"date" doc:"Late: the day it was due. Old: the day of the newest payment"`

@@ -384,7 +384,9 @@
               "savings",
               "recurring",
               "rules",
-              "backup"
+              "backup",
+              "bank_ends",
+              "bank_failed"
             ],
             "type": "string"
           },
@@ -574,6 +576,303 @@
           "folder",
           "folders",
           "now"
+        ],
+        "type": "object"
+      },
+      "Bank": {
+        "additionalProperties": false,
+        "properties": {
+          "logo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "untried": {
+            "description": "Nobody has tried it with Moneta",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "untried"
+        ],
+        "type": "object"
+      },
+      "BankAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "description": "The account in Moneta it is read into",
+            "format": "int64",
+            "type": "integer"
+          },
+          "auto": {
+            "description": "Updated once a day",
+            "type": "boolean"
+          },
+          "currency": {
+            "description": "XXX: no single currency",
+            "type": "string"
+          },
+          "iban": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "What the bank calls it",
+            "type": "string"
+          },
+          "paused": {
+            "description": "An update was undone, so the daily ones stopped",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Why the last update failed",
+            "enum": [
+              "ended",
+              "limit",
+              "key",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "started": {
+            "description": "The first reading was added",
+            "type": "boolean"
+          },
+          "suggested": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "currency",
+          "started",
+          "auto",
+          "paused"
+        ],
+        "type": "object"
+      },
+      "BankConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/BankAccount"
+            },
+            "type": "array"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "daysLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ended": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "own": {
+            "description": "Of the person who asks: only they change it",
+            "type": "boolean"
+          },
+          "person": {
+            "type": "string"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bank",
+          "person",
+          "own",
+          "validUntil",
+          "daysLeft",
+          "ended",
+          "accounts"
+        ],
+        "type": "object"
+      },
+      "BankLine": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Cents; negative = money out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why it is left out",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "known",
+              "similar",
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "date",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "BankOutputStruct { URL string \"json:\\\"url\\\"\" }Body": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/BankOutputStruct { URL string \"json:\\\"url\\\"\" }Body.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "BankOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/BankOverview.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "appId": {
+            "description": "The application of the person who asks",
+            "type": "string"
+          },
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/BankConnection"
+            },
+            "type": "array"
+          },
+          "held": {
+            "items": {
+              "$ref": "#/components/schemas/HeldPayment"
+            },
+            "type": "array"
+          },
+          "keyLost": {
+            "description": "The key has to be added again",
+            "type": "boolean"
+          },
+          "returnPage": {
+            "description": "The address to register at Enable Banking",
+            "type": "string"
+          }
+        },
+        "required": [
+          "keyLost",
+          "returnPage",
+          "connections",
+          "held"
+        ],
+        "type": "object"
+      },
+      "BankReading": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/BankReading.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "batch": {
+            "description": "The import that was made, to undo it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "closing": {
+            "description": "Cents: what the bank says is there",
+            "format": "int64",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BankLine"
+            },
+            "type": "array"
+          },
+          "opening": {
+            "description": "Cents: the balance before the first payment, for an account without payments",
+            "format": "int64",
+            "type": "integer"
+          },
+          "similar": {
+            "description": "Payments that are asked about",
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "added",
+          "similar"
         ],
         "type": "object"
       },
@@ -2167,6 +2466,33 @@
         },
         "type": "object"
       },
+      "Finish-bank-loginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Finish-bank-loginRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "code"
+        ],
+        "type": "object"
+      },
       "Forecast": {
         "additionalProperties": false,
         "properties": {
@@ -2497,6 +2823,41 @@
         ],
         "type": "object"
       },
+      "HeldPayment": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Cents; negative = money out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "bankAccount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "who": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bankAccount",
+          "date",
+          "amount"
+        ],
+        "type": "object"
+      },
       "ImportInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2771,6 +3132,29 @@
         "required": [
           "transaction",
           "group"
+        ],
+        "type": "object"
+      },
+      "Match-bank-accountRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Match-bank-accountRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "description": "0: this one is not read",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account"
         ],
         "type": "object"
       },
@@ -3686,6 +4070,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "connected": {
+            "description": "Payments of the account come from a bank: the file cannot be imported",
+            "type": "boolean"
+          },
           "fileName": {
             "type": "string"
           },
@@ -3733,7 +4121,8 @@
           "settings",
           "cells",
           "lines",
-          "first"
+          "first",
+          "connected"
         ],
         "type": "object"
       },
@@ -3994,6 +4383,39 @@
         },
         "required": [
           "rules"
+        ],
+        "type": "object"
+      },
+      "Save-bank-keyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Save-bank-keyRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "appId": {
+            "description": "Without it, the name of the file",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "content": {
+            "contentEncoding": "base64",
+            "description": "The key file, base64",
+            "type": "string"
+          },
+          "fileName": {
+            "maxLength": 255,
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "content"
         ],
         "type": "object"
       },
@@ -4903,6 +5325,27 @@
         ],
         "type": "object"
       },
+      "Set-bank-autoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Set-bank-autoRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "auto": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "auto"
+        ],
+        "type": "object"
+      },
       "Set-debt-closedRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5229,6 +5672,34 @@
         },
         "required": [
           "transactions"
+        ],
+        "type": "object"
+      },
+      "Start-bank-loginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Start-bank-loginRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bank": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "from": {
+            "description": "The address Moneta is open at, to come back to",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "bank",
+          "from"
         ],
         "type": "object"
       },
@@ -5886,6 +6357,32 @@
           "payments",
           "last"
         ],
+        "type": "object"
+      },
+      "Update-bank-accountRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Update-bank-accountRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "take": {
+            "description": "Similar payments of the first reading that are other ones",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "UpdateOutputBody": {
@@ -6673,6 +7170,498 @@
         "summary": "Replace the budget with a backup of the list; everybody logs in again",
         "tags": [
           "backups"
+        ]
+      }
+    },
+    "/api/banks": {
+      "get": {
+        "operationId": "get-bank-connections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The bank connections of the household",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/accounts/{id}/auto": {
+      "put": {
+        "operationId": "set-bank-auto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Set-bank-autoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Switch the daily update",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/accounts/{id}/match": {
+      "put": {
+        "operationId": "match-bank-account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Match-bank-accountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose the account a bank account is read into",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/accounts/{id}/preview": {
+      "post": {
+        "operationId": "preview-bank-reading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankReading"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What a reading would bring; nothing is saved",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/accounts/{id}/update": {
+      "post": {
+        "operationId": "update-bank-account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Update-bank-accountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankReading"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read an account now",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/available": {
+      "get": {
+        "operationId": "list-banks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Bank"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The banks that can be connected",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/connections/{id}": {
+      "delete": {
+        "operationId": "disconnect-bank",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "End a connection; the payments stay",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/held/{id}/add": {
+      "post": {
+        "operationId": "add-held-payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "It is another payment: add it",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/held/{id}/leave-out": {
+      "post": {
+        "operationId": "leave-out-held-payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "It is in Moneta already",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/key": {
+      "delete": {
+        "operationId": "delete-bank-key",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Forget your key and end your connections",
+        "tags": [
+          "banks"
+        ]
+      },
+      "put": {
+        "operationId": "save-bank-key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Save-bank-keyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add your application of Enable Banking",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/logins": {
+      "post": {
+        "operationId": "start-bank-login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Start-bank-loginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankOutputStruct { URL string \"json:\\\"url\\\"\" }Body"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Go to a bank to agree",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/banks/logins/finish": {
+      "post": {
+        "operationId": "finish-bank-login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Finish-bank-loginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Connect with what the bank sent back",
+        "tags": [
+          "banks"
         ]
       }
     },

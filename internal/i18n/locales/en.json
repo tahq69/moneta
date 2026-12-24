@@ -65,5 +65,15 @@
   "import.not_a_date": "“%s” is not a date.",
   "import.no_amount": "The amount is missing.",
   "import.not_an_amount": "“%s” is not an amount.",
-  "import.other_currency": "It is in %s, not in the currency of the other payments."
+  "import.other_currency": "It is in %s, not in the currency of the other payments.",
+  "error.account_connected": "Payments of this account come from a bank connection, so a file is not imported. To use files again, open Settings, Bank connections, and stop reading this account.",
+  "error.bank_key": "Enable Banking did not accept the key. Check that the key file and the application id are the ones of your own application, and that the application is active.",
+  "error.no_bank_key": "Add your Enable Banking key first: open Settings, Bank connections.",
+  "error.bank_login": "The login at the bank did not finish. Start it again on this computer.",
+  "error.bank_no_accounts": "The bank gave no accounts. Link your accounts to your application at Enable Banking first, then connect again.",
+  "error.bank_ended": "The permission of the bank has ended. Open Settings, Bank connections, and connect the bank again.",
+  "error.bank_limit": "The bank answers no more today. Try again tomorrow.",
+  "error.bank_failed": "The bank could not be read. Try again later. Files can still be imported after you stop reading this account.",
+  "error.account_taken": "Another bank account is already read into this account. Choose a different one.",
+  "error.bank_address": "Enable Banking does not allow the return address. In your application there, set the redirect URL to exactly https://tahq69.github.io/moneta/bank/ and try again."
 }

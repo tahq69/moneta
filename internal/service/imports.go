@@ -265,6 +265,8 @@ type Reading struct {
 	Why     string
 	// The account it is compared with has no payments yet: it takes the opening balance.
 	First bool
+	// Payments come from a bank: a file is only for looking.
+	Connected bool
 }
 
 // Read reads a statement as the page asks. The import runs the same code.
@@ -359,6 +361,9 @@ func read(ctx context.Context, q *db.Queries, householdID int64, src Source, how
 			r.Result.Lines[i].Status = importer.StatusKnown
 		}
 	}
+	if err := markFromBank(ctx, q, householdID, account, &r); err != nil {
+		return Reading{}, err
+	}
 	n, err := q.CountAccountTransactions(ctx, db.CountAccountTransactionsParams{AccountID: account, HouseholdID: householdID})
 	if err != nil {
 		return Reading{}, fmt.Errorf("counting payments: %w", err)
@@ -427,6 +432,10 @@ func (s *Imports) write(ctx context.Context, q *db.Queries, householdID int64, s
 		// Cash is written down by hand (spec section 5.5); a statement would bring it twice.
 		return db.ImportBatch{}, ErrStatementIntoCash
 	}
+	if r.Connected {
+		// One source for each account (spec §8.5).
+		return db.ImportBatch{}, ErrAccountConnected
+	}
 	counts := map[string]int64{}
 	for _, l := range r.Result.Lines {
 		counts[l.Status]++
@@ -434,55 +443,10 @@ func (s *Imports) write(ctx context.Context, q *db.Queries, householdID int64, s
 	if counts[importer.StatusNew] == 0 {
 		return db.ImportBatch{}, ErrNothingToImport
 	}
-	var openingBefore sql.NullInt64
-	if r.First && r.Result.Opening != nil {
-		openingBefore = sql.NullInt64{Int64: account.OpeningBalance, Valid: true}
-		if err := q.SetAccountOpeningBalance(ctx, db.SetAccountOpeningBalanceParams{
-			OpeningBalance: *r.Result.Opening, ID: accountID, HouseholdID: householdID,
-		}); err != nil {
-			return db.ImportBatch{}, fmt.Errorf("setting the opening balance: %w", err)
-		}
-		account.OpeningBalance = *r.Result.Opening
-	}
-	batch, err := q.CreateImportBatch(ctx, db.CreateImportBatchParams{
-		HouseholdID: householdID, AccountID: accountID, FileName: src.FileName, FormatName: r.Format.Name,
-		DateFrom: r.Result.From, DateTo: r.Result.To,
-		Added: counts[importer.StatusNew], Known: counts[importer.StatusKnown],
-		Skipped:       counts[importer.StatusSkipped] + counts[importer.StatusProblem],
-		OpeningBefore: openingBefore,
-	})
+	batch, err := addBatch(ctx, q, account, newBatch{
+		file: src.FileName, format: r.Format.Name, headers: r.Format.Headers, result: r.Result, first: r.First,
+	}, s.now())
 	if err != nil {
-		return db.ImportBatch{}, fmt.Errorf("creating batch: %w", err)
-	}
-	currency := r.Result.Currency
-	if currency == "" {
-		currency = "EUR"
-	}
-	for _, l := range r.Result.Lines {
-		if l.Status != importer.StatusNew {
-			continue
-		}
-		raw, err := json.Marshal(rawLine(r.Format.Headers, l.Cells))
-		if err != nil {
-			return db.ImportBatch{}, fmt.Errorf("writing the line: %w", err)
-		}
-		if err := q.CreateTransaction(ctx, db.CreateTransactionParams{
-			HouseholdID: householdID, AccountID: accountID, BatchID: sql.NullInt64{Int64: batch.ID, Valid: true},
-			BookedOn: l.Date, OccurredAt: sql.NullString{String: l.When, Valid: l.When != ""},
-			Amount: l.Amount, Fee: l.Fee, Currency: currency,
-			Counterparty: l.Who, Description: l.Description, Reference: l.Reference,
-			ExternalID: sql.NullString{String: l.ID, Valid: true}, Raw: sql.NullString{String: string(raw), Valid: true},
-		}); err != nil {
-			return db.ImportBatch{}, fmt.Errorf("adding a payment: %w", err)
-		}
-	}
-	// The rules sort the new payments (spec §8.4, step 4), then Moneta finds transfers (step 5).
-	isNew := func(r db.ListTransactionsBetweenRow) bool { return r.BatchID.Int64 == batch.ID }
-	at := s.now().UTC().Format(classifiedFormat)
-	if err := classifyNew(ctx, q, householdID, at, isNew); err != nil {
-		return db.ImportBatch{}, err
-	}
-	if err := autoMatch(ctx, q, householdID, at, isNew); err != nil {
 		return db.ImportBatch{}, err
 	}
 	if key := statementKey(r.Result.Key); key != "" {
@@ -499,15 +463,88 @@ func (s *Imports) write(ctx context.Context, q *db.Queries, householdID int64, s
 	}); err != nil {
 		return db.ImportBatch{}, fmt.Errorf("remembering the format: %w", err)
 	}
-	if r.Result.Closing == nil {
+	return batch, nil
+}
+
+// newBatch is what one import adds to an account, from a file or from a bank.
+type newBatch struct {
+	file, format string
+	// The names of the cells of the lines, for the detail of a payment.
+	headers []string
+	result  importer.Result
+	// The account had no payments: the opening balance of the result is set.
+	first       bool
+	bankAccount sql.NullInt64
+}
+
+// addBatch adds the new lines of a result to an account, sorts them and finds transfers
+// (spec §8.4). It is the one way payments of a statement or a bank come in.
+func addBatch(ctx context.Context, q *db.Queries, account db.Account, b newBatch, now time.Time) (db.ImportBatch, error) {
+	householdID, r := account.HouseholdID, b.result
+	counts := map[string]int64{}
+	for _, l := range r.Lines {
+		counts[l.Status]++
+	}
+	var openingBefore sql.NullInt64
+	if b.first && r.Opening != nil {
+		openingBefore = sql.NullInt64{Int64: account.OpeningBalance, Valid: true}
+		if err := q.SetAccountOpeningBalance(ctx, db.SetAccountOpeningBalanceParams{
+			OpeningBalance: *r.Opening, ID: account.ID, HouseholdID: householdID,
+		}); err != nil {
+			return db.ImportBatch{}, fmt.Errorf("setting the opening balance: %w", err)
+		}
+		account.OpeningBalance = *r.Opening
+	}
+	batch, err := q.CreateImportBatch(ctx, db.CreateImportBatchParams{
+		HouseholdID: householdID, AccountID: account.ID, FileName: b.file, FormatName: b.format,
+		DateFrom: r.From, DateTo: r.To,
+		Added: counts[importer.StatusNew], Known: counts[importer.StatusKnown],
+		Skipped:       counts[importer.StatusSkipped] + counts[importer.StatusProblem],
+		OpeningBefore: openingBefore, BankAccountID: b.bankAccount,
+	})
+	if err != nil {
+		return db.ImportBatch{}, fmt.Errorf("creating batch: %w", err)
+	}
+	currency := r.Currency
+	if currency == "" {
+		currency = "EUR"
+	}
+	for _, l := range r.Lines {
+		if l.Status != importer.StatusNew {
+			continue
+		}
+		raw, err := json.Marshal(rawLine(b.headers, l.Cells))
+		if err != nil {
+			return db.ImportBatch{}, fmt.Errorf("writing the line: %w", err)
+		}
+		if err := q.CreateTransaction(ctx, db.CreateTransactionParams{
+			HouseholdID: householdID, AccountID: account.ID, BatchID: sql.NullInt64{Int64: batch.ID, Valid: true},
+			BookedOn: l.Date, OccurredAt: sql.NullString{String: l.When, Valid: l.When != ""},
+			Amount: l.Amount, Fee: l.Fee, Currency: currency,
+			Counterparty: l.Who, Description: l.Description, Reference: l.Reference,
+			ExternalID: sql.NullString{String: l.ID, Valid: true}, Raw: sql.NullString{String: string(raw), Valid: true},
+		}); err != nil {
+			return db.ImportBatch{}, fmt.Errorf("adding a payment: %w", err)
+		}
+	}
+	// The rules sort the new payments (spec §8.4, step 4), then Moneta finds transfers (step 5).
+	isNew := func(r db.ListTransactionsBetweenRow) bool { return r.BatchID.Int64 == batch.ID }
+	at := now.UTC().Format(classifiedFormat)
+	if err := classifyNew(ctx, q, householdID, at, isNew); err != nil {
+		return db.ImportBatch{}, err
+	}
+	if err := autoMatch(ctx, q, householdID, at, isNew); err != nil {
+		return db.ImportBatch{}, err
+	}
+	if r.Closing == nil {
 		return batch, nil
 	}
-	total, err := q.AccountTotalUntil(ctx, db.AccountTotalUntilParams{AccountID: accountID, HouseholdID: householdID, BookedOn: r.Result.To})
+	total, err := q.AccountTotalUntil(ctx, db.AccountTotalUntilParams{AccountID: account.ID, HouseholdID: householdID, BookedOn: r.To})
 	if err != nil {
 		return db.ImportBatch{}, fmt.Errorf("adding up the account: %w", err)
 	}
 	batch, err = q.SetImportBatchBalances(ctx, db.SetImportBatchBalancesParams{
-		StatementBalance: sql.NullInt64{Int64: *r.Result.Closing, Valid: true},
+		StatementBalance: sql.NullInt64{Int64: *r.Closing, Valid: true},
 		MonetaBalance:    sql.NullInt64{Int64: account.OpeningBalance + total, Valid: true},
 		ID:               batch.ID,
 	})
@@ -568,6 +605,14 @@ func (s *Imports) Undo(ctx context.Context, user db.User, id int64) error {
 		}
 		if err := q.DeleteImportBatch(ctx, db.DeleteImportBatchParams{ID: id, HouseholdID: user.HouseholdID}); err != nil {
 			return fmt.Errorf("deleting import: %w", err)
+		}
+		if batch.BankAccountID.Valid {
+			// Otherwise the payments would be back tomorrow (spec §8.5).
+			if err := q.PauseBankAccount(ctx, db.PauseBankAccountParams{
+				Day: batch.DateFrom, ID: batch.BankAccountID.Int64, HouseholdID: user.HouseholdID,
+			}); err != nil {
+				return fmt.Errorf("pausing the bank connection: %w", err)
+			}
 		}
 		// Transfers lose their sides of this import: the other sides wait again, and an account
 		// that has no statement any more gets back what Moneta had added there.
@@ -713,4 +758,35 @@ func rawLine(headers, cells []string) [][2]string {
 		line = append(line, [2]string{name, cell})
 	}
 	return line
+}
+
+// markFromBank tells whether the account is read from a bank, and marks the lines of a file
+// that the bank already brought: their ids differ, so day and money are compared.
+func markFromBank(ctx context.Context, q *db.Queries, householdID, account int64, r *Reading) error {
+	_, err := q.GetBankAccountOf(ctx, db.GetBankAccountOfParams{AccountID: sql.NullInt64{Int64: account, Valid: true}, HouseholdID: householdID})
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("getting the bank account: %w", err)
+	}
+	r.Connected = err == nil
+	rows, err := q.ListKnownPayments(ctx, db.ListKnownPaymentsParams{AccountID: account, HouseholdID: householdID, BookedOn: r.Result.From})
+	if err != nil {
+		return fmt.Errorf("listing payments: %w", err)
+	}
+	var known []importer.Known
+	for _, row := range rows {
+		if row.FromBank != 0 {
+			known = append(known, knownPayment(row))
+		}
+	}
+	importer.MarkKnown(r.Result.Lines, known)
+	for i, l := range r.Result.Lines {
+		if l.Status == importer.StatusSimilar {
+			r.Result.Lines[i].Status = importer.StatusKnown
+		}
+	}
+	return nil
+}
+
+func knownPayment(r db.ListKnownPaymentsRow) importer.Known {
+	return importer.Known{Date: r.BookedOn, Amount: r.Amount, Fee: r.Fee, Who: r.Counterparty, Description: r.Description}
 }

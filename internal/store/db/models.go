@@ -39,6 +39,55 @@ type AccountStatementKey struct {
 	Shown       string
 }
 
+type BankAccess struct {
+	UserID      int64
+	HouseholdID int64
+	AppID       string
+}
+
+type BankAccount struct {
+	ID           int64
+	HouseholdID  int64
+	ConnectionID int64
+	Uid          string
+	Hash         string
+	Iban         string
+	Name         string
+	Currency     string
+	AccountID    sql.NullInt64
+	Started      bool
+	Auto         bool
+	Paused       bool
+	ReadThrough  sql.NullString
+	UpdatedAt    sql.NullString
+	TriedAt      sql.NullString
+	Problem      string
+}
+
+type BankConnection struct {
+	ID          int64
+	HouseholdID int64
+	UserID      int64
+	Bank        string
+	SessionID   string
+	ValidUntil  string
+}
+
+type BankHeld struct {
+	ID            int64
+	HouseholdID   int64
+	BankAccountID int64
+	ExternalID    string
+	BookedOn      string
+	Amount        int64
+	Currency      string
+	Counterparty  string
+	Description   string
+	Reference     string
+	Raw           string
+	LeftOut       bool
+}
+
 type CashCount struct {
 	ID            int64
 	HouseholdID   int64
@@ -135,6 +184,7 @@ type ImportBatch struct {
 	MonetaBalance    sql.NullInt64
 	OpeningBefore    sql.NullInt64
 	CreatedAt        string
+	BankAccountID    sql.NullInt64
 }
 
 type ImportFormat struct {

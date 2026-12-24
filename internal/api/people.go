@@ -104,6 +104,9 @@ func registerPeople(a huma.API, d Deps) {
 		Tags:          tags,
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, in *PersonPath) (*struct{}, error) {
-		return nil, d.Auth.RemovePerson(ctx, mustUser(ctx), in.ID)
+		if err := d.Auth.RemovePerson(ctx, mustUser(ctx), in.ID); err != nil {
+			return nil, err
+		}
+		return nil, d.Banks.Forget(in.ID)
 	})
 }

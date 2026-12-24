@@ -199,6 +199,8 @@ const PLACES: Record<Attention['kind'], To> = {
   late: { to: '/recurring' },
   balance: { to: '/import' },
   backup: { to: '/settings/backups' },
+  bank_ends: { to: '/settings/banks' },
+  bank_failed: { to: '/settings/banks' },
   old: { to: '/import' },
   unsorted: { to: '/transactions', search: { month: 'all', category: 'none' } },
   transfers: { to: '/transactions', search: { month: 'all' } },

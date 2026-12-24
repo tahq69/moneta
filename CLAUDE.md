@@ -67,6 +67,8 @@ internal/transfers/  the matcher, withdrawals to wallets, counted cash, chains o
 internal/debts/      the payoff plan, what is left, payments matched to a schedule, progress; pure functions
 internal/recurring/  what is due in a month, price changes, stopped payments, detection of suggestions; pure functions
 internal/forecast/   which expected payments count, the payday, what is free until payday; pure functions
+internal/enablebanking/ client of Enable Banking (bank connections, spec §8.5). Only reads; tests use a fake server
+pages/               GitHub Pages: the page a bank sends the browser back to; it sends only to this PC
 internal/session/    logins behind a cookie (scs + our store)
 internal/store/      Open (backup → migrate → version check), Tx; queries/*.sql → generated db/
 internal/migrations/ goose SQL files, embedded
@@ -276,6 +278,10 @@ lv and ru; this guide, the README and the spec updated where behaviour or plan c
 - Never change the `AppId` in `installer/moneta.iss`: Windows would install the next version as a
   second program.
 - Updates are off in every build without a repository (`REPOSITORY`), so also in `task dev`.
+- The return address of a bank (`service.BankReturnPage`) is registered by every person at Enable Banking: never
+  change it. A change of `pages/` is published by `.github/workflows/pages.yml`.
+- Keys of bank connections are files in `<data>/bank-keys`, encrypted by Windows for this account: never in the
+  database, a backup or a log. Payments from a bank come in through `addBatch`, like those of a statement.
 - What belongs to the computer (folder choice, phone switch, start with Windows, opening folders) is guarded in the API by
   `onlyOnPc` (`internal/api/login.go`): a request from a phone gets 403. Tests make a phone with `app.phoneClient()`.
 - Tests of the server get `fakeHost` and `fakePhone` (`helpers_test.go`) instead of Windows and the sockets. A new app has no

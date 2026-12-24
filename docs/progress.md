@@ -57,8 +57,8 @@ makes a rule from a payment, ready-made rules), M5 (transfers between own accoun
 plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one), M8 (dashboard,
 the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost), M12 (tax refund; for release 1.1), and cash (payments written down by hand, counting it, withdrawals; M3 and M5). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
-the functions behind the pages, beginning with M1; or the screens of the last, optional milestone (M13 bank
-connection).
+the functions behind the pages, beginning with M1. The optional M13 (bank connection) is built and waits for a try with
+real accounts.
 
 ## Milestones
 
@@ -78,7 +78,7 @@ Status: ☐ not started · ◐ in progress · ☑ done. M10 (moving data from v1
 | M9 | Backups, phone access, polish | M | ◐ |
 | M11 | Tags | M | ☑ |
 | M12 | Tax refund report | M | moved to release 1.1 ([spec-v1.1.md](spec-v1.1.md)) |
-| M13 | (optional) Bank connection | L | ☐ |
+| M13 | (optional) Bank connection | L | ◐ |
 
 ### M0 Foundation (spec §11)
 
@@ -281,13 +281,32 @@ and later install v0.0.2 over it without losing anything.
   connected (`TagsRoute`, `ReportsRoute`, `TagReportRoute`, Transactions, Rules, Rule)
 - [x] Tests (`internal/server/tags_test.go`), e2e (`web/e2e/tags.spec.ts`)
 
+### M13 Bank connection (spec §11, §8.5)
+
+Built before Enable Banking answered (§12 question 19): the owner lifted that condition on 2026-12-23. If they say no,
+the milestone is taken out.
+
+- [x] Client (`internal/enablebanking`), service (`internal/service/banks.go`, `bankread.go`), migration `00011_banks.sql`;
+  payments go in through the same `addBatch` as a statement, so rules, transfers and undo work alike
+- [x] Keys encrypted by Windows, outside the database and backups; only on this PC
+- [x] Settings → Bank connections, its Storybook states, messages in "Needs your attention", a connected account
+  refuses files
+- [x] The return page (`pages/bank`) and the workflow that publishes it; pasting its address is the backup
+- [ ] **Owner:** set the repository's Pages source to "GitHub Actions" and see that the page is online. Until then
+  Enable Banking's return address does not work
+- [ ] Try it with real accounts (Swedbank, Revolut): the trial's program is not the app's code. Connecting Revolut by
+  pasting the address works (2026-12-24, after the paste box stopped cutting it); reading payments and Swedbank are
+  still to be confirmed
+- [ ] Pictures in the setup guide (it is text now)
+- [ ] "Make a new account" while matching; now the guide sends people to the Accounts page first
+
 ## Decisions
 
 The decisions taken, and the notes for later milestones, are in [decisions.md](decisions.md). Read it when a decision is in question.
 
 ## Open questions still waiting for the owner
 
-Spec §12 questions 3, 4, 6–11, 13–16, 18 and 19 are still open. When the owner answers one, move it to [decisions.md](decisions.md).
+Spec §12 questions 3, 4, 6–11, 13–16, 18 and 19 are still open (19: M13 was built without waiting for it). When the owner answers one, move it to [decisions.md](decisions.md).
 
 The Latvian and Russian texts (UI, server messages, installer questions, release notes) were written
 by the agent and need a native reader's check. The standard Latvian texts of the installer are the
@@ -295,6 +314,7 @@ unofficial translation from the Inno Setup project (`installer/Latvian.isl`).
 
 ## Deviations from the spec
 
+- Bank connection (§8.5): the setup guide has no pictures, and matching offers existing accounts only (see M13).
 - The uninstaller asks whether to delete the budget too (No is preselected) instead of showing a tick
   box (§9.4): Inno Setup has no page for it. A silent uninstall keeps the data.
 - Settings has its own menu inside the page; the main menu has one "Settings" entry (§6.1 lists its

@@ -35,6 +35,8 @@ type testApp struct {
 	host    *fakeHost
 	phone   *fakePhone
 	backups *service.Backups
+	bank    *fakeBank
+	banks   *service.Banks
 }
 
 // fakeHost stands in for Windows: its folders, start with Windows and the network.
@@ -115,15 +117,17 @@ func newTestApp(t *testing.T) *testApp {
 	backups := service.NewBackups(s, dir, host)
 	computer := service.NewComputer(s, dir, host, phone, testVersion)
 	transactions, debts, series, transfers, rules := service.NewTransactions(s), service.NewDebts(s), service.NewSeries(s), service.NewTransfers(s), service.NewRules(s)
+	bank := newFakeBank(t)
+	banks := service.NewBanks(s, bank.keys, bank.url)
 	handler := New(Config{
 		UI: ui,
 		Deps: api.Deps{
 			Version: testVersion, Auth: auth, Accounts: service.NewAccounts(s), Imports: service.NewImports(s), Categories: service.NewCategories(s), Transactions: transactions, Rules: rules, Transfers: transfers, Debts: debts, Series: series, Tags: service.NewTags(s), Dashboard: service.NewDashboard(s, transactions, debts, series, transfers, rules, backups), Updates: updates,
-			Backups: backups, Computer: computer,
+			Backups: backups, Computer: computer, Banks: banks,
 			Sessions: session.New(s.Queries, []byte("test secret")),
 		},
 	})
-	return &testApp{t: t, handler: handler, store: s, file: file, updates: updates, dir: dir, host: host, phone: phone, backups: backups}
+	return &testApp{t: t, handler: handler, store: s, file: file, updates: updates, dir: dir, host: host, phone: phone, backups: backups, bank: bank, banks: banks}
 }
 
 // backedUp makes the backup that a running app has after its first minute.

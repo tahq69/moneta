@@ -85,6 +85,9 @@ func Open(path string) (*Dir, error) {
 func (d *Dir) Path() string     { return d.path }
 func (d *Dir) Database() string { return filepath.Join(d.path, "moneta.db") }
 func (d *Dir) Backups() string  { return filepath.Join(d.path, "backups") }
+
+// BankKeys holds the encrypted key files of bank connections.
+func (d *Dir) BankKeys() string { return filepath.Join(d.path, "bank-keys") }
 func (d *Dir) Logs() string     { return filepath.Join(d.path, "logs") }
 func (d *Dir) LogFile() string  { return filepath.Join(d.Logs(), "moneta.log") }
 

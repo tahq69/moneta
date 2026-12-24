@@ -41,3 +41,11 @@ sql:
             go_type: bool
           - column: series.payday
             go_type: bool
+          - column: bank_accounts.started
+            go_type: bool
+          - column: bank_accounts.auto
+            go_type: bool
+          - column: bank_accounts.paused
+            go_type: bool
+          - column: bank_held.left_out
+            go_type: bool

@@ -214,6 +214,9 @@ the owner's confirmation.
 | 2026-12-20 | A release note is a sentence or `{text, to}` in `internal/whatsnew/notes/<version>.json` (`{date, notes: {en, lv, ru}}`); the `whatsnew.json` of a release stays the plain sentences by language (`node installer/release-notes.mjs <version> --asset`), so older apps can still read it | The screens show a link to a page; the update check reads only text |
 | 2026-12-23 | CI on a push checks generated code, lint, Go and web unit tests and the build; stories, end-to-end tests and the installer run in `task check` / `task smoke` on the PC and in the release workflow | Owner decision. The full run takes over 13 minutes on GitHub and repeats what was just run before the commit |
 | 2026-12-23 | M10 (move data from v1) is dropped; v1 data is not moved. The tax refund report (M12) moves to release 1.1: its sections (§6.14, §7.11) and its milestone are in [spec-v1.1.md](spec-v1.1.md), under the same numbers. The screens and `web/src/lib/tax.ts` stay in the code | Owner decision. The report needs more work than fits the first release |
+| 2026-12-23 | M13 is built without waiting for Enable Banking’s answer (spec §12 question 19) | Owner decision; if they say no, the milestone is taken out |
+| 2026-12-23 | The return page is `https://tahq69.github.io/moneta/bank/`, published from `pages/` on a push to `dev` (assumed, confirm later) | Every person registers this address, so it should not change after the first release |
+| 2026-12-23 | The key of a person is a file encrypted by Windows (DPAPI) in `bank-keys`, not in the database | A backup, which may lie on a shared drive, never opens a bank; after a restore on another computer the key is added again |
 
 ## Notes for later milestones
 

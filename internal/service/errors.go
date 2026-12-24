@@ -73,4 +73,14 @@ var (
 	ErrBackupFailed         = &Error{KindUnavailable, "error.backup_failed"}
 	ErrPhoneFailed          = &Error{KindUnavailable, "error.phone_failed"}
 	ErrComputerFailed       = &Error{KindUnavailable, "error.computer_failed"}
+	ErrAccountConnected     = &Error{KindConflict, "error.account_connected"}
+	ErrBankKey              = &Error{KindInvalid, "error.bank_key"}
+	ErrNoBankKey            = &Error{KindConflict, "error.no_bank_key"}
+	ErrBankLogin            = &Error{KindInvalid, "error.bank_login"}
+	ErrBankNoAccounts       = &Error{KindConflict, "error.bank_no_accounts"}
+	ErrBankEnded            = &Error{KindConflict, "error.bank_ended"}
+	ErrBankLimit            = &Error{KindTooMany, "error.bank_limit"}
+	ErrBankAddress          = &Error{KindConflict, "error.bank_address"}
+	ErrBankFailed           = &Error{KindUnavailable, "error.bank_failed"}
+	ErrAccountTaken         = &Error{KindConflict, "error.account_taken"}
 )
