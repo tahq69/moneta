@@ -7,10 +7,12 @@ the money goes, plan savings.
 
 ## Sources of truth
 
-- **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M13 (without M10, dropped, and M12, moved to
-  [docs/spec-v1.1.md](docs/spec-v1.1.md), the plan for release 1.1). Read the sections
+- **[docs/spec.md](docs/spec.md)**: the product spec and milestones M0–M13 (without M10, dropped, and M12, which has
+  no release yet). Read the sections
   a task touches before writing code (each milestone in §11 lists them). It is a living
   document: when the build changes the plan, update the spec in the same change.
+- **docs/releases/**: `v<version>.md` is the work plan of a release; [vx.x.x.md](docs/releases/vx.x.x.md) has the features
+  without a release (with the tax refund, M12). Build from it only what the owner moved into a release.
 - **[docs/progress.md](docs/progress.md)**: where the build is now (milestone checklist), open questions and
   known deviations. Read it at the start of every session; update it when a task is done.
 - **[docs/decisions.md](docs/decisions.md)**: the decisions taken (incl. answers to the spec's §12 open questions)
@@ -93,7 +95,7 @@ web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the st
 testdata/            invented statements (fake old-version databases to come)
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
-docs/                spec.md, progress.md, decisions.md, open-banking.md (research behind M13)
+docs/                spec.md, progress.md, decisions.md, releases/ (plans), open-banking.md (research behind M13)
 ```
 
 Follow spec §9.1 for new packages. Packages marked "to come" are created by the milestone that

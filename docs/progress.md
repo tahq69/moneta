@@ -6,8 +6,9 @@ when a decision is in question, not at the start of a session.
 
 ## Current focus
 
-**Release 0.1.0** ([releases/v0.1.0.md](releases/v0.1.0.md)): the trial run of the release workflow passed and the owner's checks
-are fine. Next: commit, and push the tag when the owner says go. The milestones below describe what each still lacks.
+**Release 0.1.1** ([releases/v0.1.1.md](releases/v0.1.1.md)): planned, nothing built yet. Five improvements the owner asked for, and the
+first update of a published version. 0.1.0 is published (2026-12-24); what is left of it is step 6 of
+[releases/v0.1.0.md](releases/v0.1.0.md).
 
 **M0 Foundation**: everything is built, and `task smoke` installs 0.0.1, updates it to 0.0.2 from
 inside the app and finds the data again. What is left needs a public GitHub repository (spec §12
@@ -58,7 +59,7 @@ on the menu, the header and all existing pages; the screens of M1 (accounts, mem
 M2 (import, statement formats), M3 (transactions with the month summary, categories), M4 (rules, the page that
 makes a rule from a payment, ready-made rules), M5 (transfers between own accounts, savings), M6 (debts with the
 plan, the page of one debt, the schedule of a lender), M7 (recurring payments by month, the page of one), M8 (dashboard,
-the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost), M12 (tax refund; for release 1.1), and cash (payments written down by hand, counting it, withdrawals; M3 and M5). They take their data as props and are not in the app yet: their
+the days ahead, suggestions of rules), M9 (backups, phone access, "What is new"), M11 (tags, what they cost), M12 (tax refund; no release yet), and cash (payments written down by hand, counting it, withdrawals; M3 and M5). They take their data as props and are not in the app yet: their
 milestones add the API, then `router.tsx` and `App.tsx` use them. Waiting for the owner's comments on them. Next:
 the functions behind the pages, beginning with M1. The optional M13 (bank connection) is built and waits for a try with
 real accounts.
@@ -80,7 +81,7 @@ Status: ☐ not started · ◐ in progress · ☑ done. M10 (moving data from v1
 | M8 | Dashboard and forecast | M | ◐ |
 | M9 | Backups, phone access, polish | M | ◐ |
 | M11 | Tags | M | ☑ |
-| M12 | Tax refund report | M | moved to release 1.1 ([spec-v1.1.md](spec-v1.1.md)) |
+| M12 | Tax refund report | M | no release yet ([releases/vx.x.x.md](releases/vx.x.x.md)) |
 | M13 | (optional) Bank connection | L | ◐ |
 
 ### M0 Foundation (spec §11)

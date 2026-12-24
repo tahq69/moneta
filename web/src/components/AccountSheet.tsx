@@ -46,7 +46,7 @@ type Props = {
   onPay?: (account: Account) => void
   /** For cash: says how much there really is. */
   onCount?: (account: Account) => void
-  /** Asks about the tax refund. Off until Moneta builds the report (M12, release 1.1). */
+  /** Asks about the tax refund. Off until Moneta builds the report (M12). */
   taxRefund?: boolean
 }
 

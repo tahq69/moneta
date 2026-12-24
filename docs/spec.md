@@ -211,7 +211,7 @@ leaves an empty database and the wizard starts again.
 | label | **Optional**, short, only needed when two accounts would otherwise look the same (e.g. "car", "•1234") |
 | opening balance | Set by the first import if the statement has one; editable. For cash, people count or guess it |
 | since | Only for cash: the day of the opening balance. Moneta follows the cash from that day on (§5.5) |
-| tax refund | Only for investment: a pension fund, life insurance, or neither (spec-v1.1.md §7.11) |
+| tax refund | Only for investment: a pension fund, life insurance, or neither (releases/vx.x.x.md §7.11) |
 | archived | Hidden from pickers and totals, history kept |
 | statement keys | **Hidden, learned automatically** (see below) |
 
@@ -512,7 +512,7 @@ Shows the number of transactions and rules using each category. Delete asks wher
 transactions and rules. A category with others inside cannot be deleted until those are moved or deleted.
 
 **New**: a colour, one of the eight `--series-*`. A category inside another one has the colour of its parent.
-For spending, "Tax refund": what its payments count as there (spec-v1.1.md §7.11, release 1.1).
+For spending, "Tax refund": what its payments count as there (releases/vx.x.x.md §7.11, no release yet).
 
 **Changed**: the default categories come with English, Latvian and Russian names (§10.4). For the
 user's own categories one name is enough; names in the other languages are optional, and where
@@ -684,7 +684,7 @@ Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
 
 ### 6.14 Tax refund report
 
-Moved to release 1.1: see [spec-v1.1.md](spec-v1.1.md) §6.14.
+Not in a release yet: see [releases/vx.x.x.md](releases/vx.x.x.md) §6.14.
 
 ---
 
@@ -996,7 +996,7 @@ are classified by hand. Suggestions find the patterns among them.
 
 ### 7.11 Latvian tax refund report
 
-Moved to release 1.1: see [spec-v1.1.md](spec-v1.1.md) §7.11.
+Not in a release yet: see [releases/vx.x.x.md](releases/vx.x.x.md) §7.11.
 
 ### 7.12 Counted cash
 
@@ -1610,7 +1610,7 @@ scope can change. The size is a rough guess (S / M / L).
 | 3. Price changes in recurring payments | §6.9, §7.6 | M7 |
 | 4. Tags | §7.9, §6.13 | M11 |
 | 5. Rule suggestions | §7.10, §6.6 | M8 |
-| 6. Latvian tax refund report | [spec-v1.1.md](spec-v1.1.md) §7.11, §6.14 | release 1.1 |
+| 6. Latvian tax refund report | [releases/vx.x.x.md](releases/vx.x.x.md) §7.11, §6.14 | no release yet |
 
 ### M0 Foundation (M)
 
@@ -1823,7 +1823,7 @@ database, backup or log; a connection of another household gives 404.
 10. **Forecast scope**: *assumed 2026-12-16, confirm later.* The household total, or one account; not per person.
 11. **Price-change threshold**: is "at least €0.50 and 3%" right?
 12. **Tax report**: *answered 2026-12-17 by the rules of the tax office.* A child has an own limit, and one parent declares it,
-    once. Donations are in scope (spec-v1.1.md §7.11).
+    once. Donations are in scope (releases/vx.x.x.md §7.11).
 13. **Tags vs categories**: should "Children" stay a category, or become a tag across
     categories (clothes, doctors, school)?
 14. **Public repository**: the update check and free signing (SignPath) need a public repo with
@@ -1855,10 +1855,4 @@ database, backup or log; a connection of another household gives 404.
 
 ## 14. Backlog ideas
 
-v1's planned-work items now have their own sections and milestones (see §11). What is left:
-
-- **Pot valuation**: market value of investment pots next to the cash paid in (§10.3).
-- **Discretionary spending in the forecast**: the "with typical spending" line (§7.7).
-- **Planned lump sums** stored in the payoff plan, e.g. a yearly bonus (§7.5).
-- **Generate a schedule from loan terms** (§6.7).
-- **Split transactions** if not done in M6 (§7.5).
+Features without a release are in [releases/vx.x.x.md](releases/vx.x.x.md).

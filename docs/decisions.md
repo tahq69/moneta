@@ -213,7 +213,7 @@ the owner's confirmation.
 | 2026-12-20 | "Start with Windows" is the `Run` key of the user (`HKCU`), written by Settings and by the installer's task alike, instead of a shortcut in the Startup folder | One thing for both to switch, and the uninstaller removes it; nothing was released before, so there is nothing to migrate |
 | 2026-12-20 | A release note is a sentence or `{text, to}` in `internal/whatsnew/notes/<version>.json` (`{date, notes: {en, lv, ru}}`); the `whatsnew.json` of a release stays the plain sentences by language (`node installer/release-notes.mjs <version> --asset`), so older apps can still read it | The screens show a link to a page; the update check reads only text |
 | 2026-12-23 | CI on a push checks generated code, lint, Go and web unit tests and the build; stories, end-to-end tests and the installer run in `task check` / `task smoke` on the PC and in the release workflow | Owner decision. The full run takes over 13 minutes on GitHub and repeats what was just run before the commit |
-| 2026-12-23 | M10 (move data from v1) is dropped; v1 data is not moved. The tax refund report (M12) moves to release 1.1: its sections (§6.14, §7.11) and its milestone are in [spec-v1.1.md](spec-v1.1.md), under the same numbers. The screens and `web/src/lib/tax.ts` stay in the code | Owner decision. The report needs more work than fits the first release |
+| 2026-12-23 | M10 (move data from v1) is dropped; v1 data is not moved. The tax refund report (M12) moves to release 1.1: its sections (§6.14, §7.11) and its milestone are in [releases/vx.x.x.md](releases/vx.x.x.md), under the same numbers. The screens and `web/src/lib/tax.ts` stay in the code | Owner decision. The report needs more work than fits the first release |
 | 2026-12-23 | M13 is built without waiting for Enable Banking’s answer (spec §12 question 19) | Owner decision; if they say no, the milestone is taken out |
 | 2026-12-23 | The return page is `https://tahq69.github.io/moneta/bank/`, published from `pages/` on a push to `dev` (assumed, confirm later) | Every person registers this address, so it should not change after the first release |
 | 2026-12-23 | The key of a person is a file encrypted by Windows (DPAPI) in `bank-keys`, not in the database | A backup, which may lie on a shared drive, never opens a bank; after a restore on another computer the key is added again |
@@ -225,13 +225,14 @@ the owner's confirmation.
 | 2026-12-24 | The release workflow runs the tests in parts (code and Go, web unit, stories, end to end), each on its own runner; `task test` runs unit tests and stories one after the other. Parts follow the kind of test, not the milestone | Run together on a 4-core runner, the unit tests ran out of time while the browsers ran the stories |
 | 2026-12-24 | The license is MIT | The repository is public; without a license nobody else may use the code |
 | 2026-12-24 | Enable Banking's permission (spec §12 question 19) is settled: the owner says it is all good | The bank connection is in 0.1.0 |
+| 2026-12-24 | 1.1 brings only improvements to what exists, no new features. The tax refund report has no release; it and all other ideas without one are in [releases/vx.x.x.md](releases/vx.x.x.md) (was `spec-v1.1.md`) | Owner decision |
 
 ## Notes for later milestones
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the
   day. The real one uses "Started Date" (see Decisions).
 - `TransactionsPage` offers an action only when it gets its handler: recurring payments (M7), tags (M11)
-  and the tax refund (release 1.1). The Transactions route passes only what exists.
+  and the tax refund (no release yet). The Transactions route passes only what exists.
 - M7: `RuleRoute` (`web/src/pages/RulePage.tsx`) offers `READY` results; the service knows `action = 'category'`,
   `'transfer'`, `'debt'`, `'series'` and `'tags'`. Add each result
   there, in `decide`/`byRule` of `internal/service/rules.go`, in `state` of `classify.go` when it is a kind of its own, and

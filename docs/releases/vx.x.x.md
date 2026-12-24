@@ -1,17 +1,17 @@
-# Moneta 1.1: what comes after the first release
+# Later: features without a release
 
-What was planned for Moneta but is **not part of the first release**. It is written like [spec.md](spec.md) and takes
-its rules (money in cents, households, privacy, languages: spec §2) and its words. Section numbers are the ones the
-features had in spec.md, so older notes that point to them still fit. When a feature here is built, update this file
-in the same change.
+What was thought through for Moneta but has **no version and no date**. A feature leaves this file when the owner picks it
+for a release: its plan goes to `docs/releases/v<version>.md` and its sections go back to [spec.md](../spec.md).
 
-Moved here on 2026-12-23 (owner's decision): the tax refund report needs more work than fits the first release.
+The tax refund report is written like spec.md and takes its rules (money in cents, households, privacy, languages:
+spec §2) and its words. Section numbers are the ones it had there, so older notes that point to them still fit.
 
 ## Contents
 
 - [6.14 Tax refund report](#614-tax-refund-report): the screens
 - [7.11 Latvian tax refund report](#711-latvian-tax-refund-report): the rules
 - [M12 Tax refund report](#m12-tax-refund-report-m): the milestone
+- [Smaller ideas](#smaller-ideas)
 
 ## What exists already
 
@@ -97,3 +97,15 @@ Tests: pay-ins to a pension pot count for the pot's owner, and only once; a cate
 left out; a choice for one payment wins over its category; refunds reduce the total; limits apply per person and per year;
 donations use the limit first; what is over it counts in the next three years and then is gone; the CSV totals match
 the screen.
+
+---
+
+## Smaller ideas
+
+Section numbers are those of [spec.md](../spec.md).
+
+- **Pot valuation**: market value of investment pots next to the cash paid in (§10.3).
+- **Discretionary spending in the forecast**: the "with typical spending" line (§7.7).
+- **Planned lump sums** stored in the payoff plan, e.g. a yearly bonus (§7.5).
+- **Generate a schedule from loan terms** (§6.7).
+- **Split transactions** if not done in M6 (§7.5).

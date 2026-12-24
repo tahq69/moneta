@@ -26,7 +26,7 @@ type Props = {
   onSave: (fields: CategoryFields) => Promise<unknown>
   /** What used it goes to another category. Without `to` nothing used it. */
   onDelete: (category: Category, to?: number) => Promise<unknown>
-  /** Asks about the tax refund. Off until Moneta builds the report (M12, release 1.1). */
+  /** Asks about the tax refund. Off until Moneta builds the report (M12). */
   taxRefund?: boolean
 }
 
