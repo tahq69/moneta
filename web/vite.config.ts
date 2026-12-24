@@ -47,7 +47,7 @@ export default defineConfig({
           environment: 'jsdom',
           globals: true,
           setupFiles: ['./src/test/setup.ts'],
-          testTimeout: 15_000, // the stories run at the same time and slow the computer down
+          testTimeout: 30_000, // the stories run at the same time and slow the computer down (CI's windows runner hit 15 s)
           css: { include: [/src.(index|palette)\.css/] }, // theme.test.ts reads them; other style sheets stay empty
         },
       },
