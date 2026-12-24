@@ -104,6 +104,7 @@ the screen.
 
 Section numbers are those of [spec.md](../spec.md).
 
+- **Transactions of any period**: a first and a last day, chosen in the month picker beside months and years (§5.2).
 - **Pot valuation**: market value of investment pots next to the cash paid in (§10.3).
 - **Discretionary spending in the forecast**: the "with typical spending" line (§7.7).
 - **Planned lump sums** stored in the payoff plan, e.g. a yearly bonus (§7.5).

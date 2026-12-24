@@ -6,7 +6,7 @@ when a decision is in question, not at the start of a session.
 
 ## Current focus
 
-**Release 0.1.1** ([releases/v0.1.1.md](releases/v0.1.1.md)): planned, nothing built yet. Five improvements the owner asked for, and the
+**Release 0.1.1** ([releases/v0.1.1.md](releases/v0.1.1.md)): planned, nothing built yet. Eight improvements the owner asked for, and the
 first update of a published version. 0.1.0 is published (2026-12-24); what is left of it is step 6 of
 [releases/v0.1.0.md](releases/v0.1.0.md).
 
