@@ -142,7 +142,9 @@ tasks:
     desc: Go and web unit tests, and every Storybook story in light and dark (in Edge)
     cmds:
       - task: test:go
-      - node scripts/quiet.mjs web-test pnpm --dir web test
+      # One after the other: at the same time they slow each other down until tests run out of time.
+      - task: test:unit
+      - task: test:stories
 
   test:go:
     desc: Go tests only
@@ -153,6 +155,11 @@ tasks:
     desc: Web unit tests only, without the stories
     cmds:
       - node scripts/quiet.mjs web-unit pnpm --dir web test --project unit
+
+  test:stories:
+    desc: Every Storybook story in light and dark (in Edge)
+    cmds:
+      - node scripts/quiet.mjs web-stories pnpm --dir web test --project stories-light --project stories-dark
 
   e2e:
     desc: End-to-end tests against the built program, in Edge at desktop and phone size

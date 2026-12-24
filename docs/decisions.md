@@ -222,6 +222,7 @@ the owner's confirmation.
 | 2026-12-24 | Crashes go to `logs/crash.log` (`debug.SetCrashOutput`); the home folder is written as `~` in the log and in start errors | People attach these to public reports |
 | 2026-12-24 | `licenses.txt` is written by the web build (`web/licenses.ts`) from what is in the bundle, the style sheets and the Go modules of the program | A list kept by hand would fall behind |
 | 2026-12-24 | Undoing a file import of a connected account forgets what the bank readings left out because of it and starts the next reading where the file did. Switching daily updates on ends the pause of an undo. Any failed reading counts as the try of the day | Payments were lost for good, the switch did nothing, and hourly retries could use up the bank's daily limit |
+| 2026-12-24 | The release workflow runs the tests in parts (code and Go, web unit, stories, end to end), each on its own runner; `task test` runs unit tests and stories one after the other. Parts follow the kind of test, not the milestone | Run together on a 4-core runner, the unit tests ran out of time while the browsers ran the stories |
 
 ## Notes for later milestones
 

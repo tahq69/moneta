@@ -1,6 +1,9 @@
 # A tag like v1.2.3 builds, tests and publishes that version. Installed apps find it through
 # the GitHub Releases API, so the repository has to be public. Started by hand with a version it
 # is a trial run: everything except publishing.
+#
+# The tests run in parts, each on a computer of its own: together on one they were so slow that
+# tests ran out of time. A part that failed can be run again by itself.
 name: Release
 
 on:
@@ -13,24 +16,25 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 defaults:
   run:
     shell: pwsh
 
 jobs:
-  release:
-    name: 🚀 Build, test and publish
+  # First, so that a mistyped version does not wait for the tests.
+  version:
+    name: 🏷️ Version
     runs-on: windows-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      version: ${{ steps.read.outputs.version }}
     steps:
-      - name: 📥 Get the code
+      - &checkout
+        name: 📥 Get the code
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: 🏷️ Read the version
+        id: read
         env:
           TRIAL_VERSION: ${{ inputs.version }}
         run: |
@@ -38,38 +42,78 @@ jobs:
           if ($name -notmatch '^v(\d+\.\d+\.\d+)$') { throw "The version must look like 1.2.3 (tag v1.2.3)" }
           $version = $Matches[1]
           if (-not (Test-Path "internal/whatsnew/notes/$version.json")) { throw "Write internal/whatsnew/notes/$version.json first" }
-          "VERSION=$version" >> $env:GITHUB_ENV
-      - name: 🐹 Install Go
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+  # Together the parts are `task check`, and the search for known security problems.
+  test:
+    name: ✅ ${{ matrix.part }}
+    needs: version
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false # one failure does not hide the next one
+      matrix:
+        include:
+          - part: Code and Go
+            tasks: gen:verify lint vuln test:go
+          - part: Web unit tests
+            tasks: test:unit
+          - part: Stories
+            tasks: test:stories
+          - part: End to end
+            tasks: e2e
+    steps:
+      - *checkout
+      - &go
+        name: 🐹 Install Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: 📦 Install pnpm
+      - &pnpm
+        name: 📦 Install pnpm
         uses: pnpm/action-setup@v6.1.1
         with:
           version: 12.17.0 # the one this action brings along: switching versions breaks pnpm on Windows
-      - name: 🟢 Install Node
+      - &node
+        name: 🟢 Install Node
         uses: actions/setup-node@v4
         with:
           node-version: lts/*
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
-      - name: 🔧 Install Task
+      - &task
+        name: 🔧 Install Task
         uses: go-task/setup-task@v1
-      - name: ⬇️ Download dependencies
+      - &download
+        name: ⬇️ Download dependencies
         run: task setup
-      - name: 🛡️ Look for known security problems
-        run: task vuln
-      - name: ✅ Run every check and test
-        run: task check
-      - name: 💿 Install, update and uninstall a test version
-        run: task smoke
+      - name: 🧪 Run this part
+        run: task ${{ matrix.tasks }}
       - name: 📎 Keep the browser test report
         uses: actions/upload-artifact@v4
-        if: failure()
+        if: failure() && matrix.tasks == 'e2e'
         with:
           name: playwright-report
           path: web/playwright-report
           if-no-files-found: ignore
+
+  release:
+    name: 🚀 Build and publish
+    needs: [version, test]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - *checkout
+      - *go
+      - *pnpm
+      - *node
+      - *task
+      - *download
+      - name: 💿 Install, update and uninstall a test version
+        run: task smoke
       - name: 🏗️ Build the installer
         run: task release VERSION=$env:VERSION REPOSITORY=$env:GITHUB_REPOSITORY
       - name: 🔄 Update from the previous release
