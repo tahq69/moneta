@@ -10,7 +10,8 @@ when a decision is in question, not at the start of a session.
 inside the app and finds the data again. What is left needs a public GitHub repository (spec §12
 question 14): the first release runs (`v0.0.1`, `v0.0.2`) stopped in the setup, before any build: no pnpm version was
 given, and 0.0.2 has no release notes. pnpm is pinned now and CI also runs on `dev`; no version is published.
-Then: release 0.0.1 and 0.0.2, install the first by hand, update, and close M0.
+The first published version will be 0.1.0; the plan is [releases/v0.1.0.md](releases/v0.1.0.md). Then: install it by hand,
+update to 0.1.1, and close M0.
 
 **M1 People and accounts**: the first-run wizard, Settings → Members and the page of accounts work on the server,
 with restore from a backup in the first run. Left: a look at the real app at both widths and in both themes.

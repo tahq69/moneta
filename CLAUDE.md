@@ -88,7 +88,8 @@ web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the st
 testdata/            invented statements (fake old-version databases to come)
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
-docs/                spec.md, progress.md, decisions.md, open-banking.md (research behind M13)
+docs/                spec.md, progress.md, decisions.md, open-banking.md (research behind M13),
+                     releases/<version>.md (work plan of a release)
 ```
 
 Follow spec §9.1 for new packages. Packages marked "to come" are created by the milestone that
