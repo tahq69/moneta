@@ -57,7 +57,10 @@ type Filters struct {
 	Tag      int64 // only payments with this tag
 	Kind     string
 	Search   string
-	Offset   int
+	// The smallest and the largest size in cents, whether money came in or went out. 0: no end.
+	AmountFrom int64
+	AmountTo   int64
+	Offset     int
 }
 
 // Transaction is a payment as the pages show it.
@@ -335,6 +338,8 @@ func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Fi
 			f.Debt != 0 && r.DebtID.Int64 != f.Debt,
 			f.Series != 0 && r.SeriesID.Int64 != f.Series,
 			f.Tag != 0 && !book[r.ID][f.Tag].on(),
+			f.AmountFrom != 0 && max(r.Amount, -r.Amount) < f.AmountFrom,
+			f.AmountTo != 0 && max(r.Amount, -r.Amount) > f.AmountTo,
 			f.Category != 0 && (r.TransferID.Valid || r.DebtID.Valid || category != f.Category && parentOf[category] != f.Category),
 			f.Kind == "out" && (r.Amount >= 0 || r.TransferID.Valid),
 			f.Kind == "in" && (r.Amount <= 0 || r.TransferID.Valid),

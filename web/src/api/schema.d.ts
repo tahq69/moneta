@@ -8526,6 +8526,10 @@ export interface operations {
                 kind?: "out" | "in" | "transfer" | "debt";
                 search?: string;
                 offset?: number;
+                /** @description Cents: the smallest size, of money in or out */
+                amountFrom?: number;
+                /** @description Cents: the largest size, of money in or out */
+                amountTo?: number;
             };
             header?: never;
             path?: never;

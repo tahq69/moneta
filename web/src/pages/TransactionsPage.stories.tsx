@@ -150,6 +150,35 @@ export const EverythingElse = meta.story({
   },
 })
 
+/** Small payments, such as the moves to savings that a bank rounds up, are out of the way. */
+export const FromAnAmount = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Filters' }))
+    await userEvent.type(canvas.getByLabelText('Amount from'), '50')
+    await canvas.findByRole('button', { name: 'Show everything' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Show everything' }))
+    await waitFor(() => expect(canvas.getByLabelText('Amount from')).toHaveValue(''))
+    await userEvent.type(canvas.getByLabelText('Amount from'), '50')
+    await canvas.findByRole('button', { name: 'Show everything' })
+  },
+})
+export const BetweenAmounts = meta.story({
+  args: { path: '/transactions?amountFrom=1000&amountTo=5000' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Filters.*€10\.00 – €50\.00/ }))
+    await expect(canvas.getByLabelText('Amount to')).toHaveValue('50.00')
+  },
+})
+export const BetweenAmountsOnPhone = meta.story({
+  args: { path: '/transactions?amountFrom=1000&amountTo=5000' },
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Filters: 2 are on' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Filters' }))
+    await expect(sheet.getByLabelText('Amount from')).toHaveValue('10.00')
+  },
+})
+
 export const Search = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(await canvas.findByRole('searchbox'), 'fuel stop')

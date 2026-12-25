@@ -289,6 +289,10 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots and in ca
 
 - Filters in the URL: month (`month=2025-11`), a whole year (`month=2025`) or all, account, category (including "uncategorized"), kind
   (all / spending / income / transfers / savings / debt), free-text search.
+- An amount from and to, each optional. The size counts, not the direction (from 1.00 hides both -0.45 and +0.45), and
+  both ends are included.
+- The search is always in sight. On wide screens the other filters are in one row that opens; closed, it shows those
+  that are on as tags. On phones they are in a sheet behind a button.
 - Pages of 100 rows with "load more".
 - Badges: "→ Anna Revolut Card" for a transfer (savings too), the name of the debt in the place of the category, fee shown under the amount.
 

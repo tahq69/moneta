@@ -61,7 +61,7 @@ export const fromApi = (
 })
 
 /** What the server can filter by. */
-const queryOf = ({ month, account, category, kind, rule, debt, series, tag, search }: Filters) => ({
+const queryOf = ({ month, account, category, kind, rule, debt, series, tag, amountFrom, amountTo, search }: Filters) => ({
   month,
   account,
   category: category === undefined ? undefined : String(category),
@@ -70,6 +70,8 @@ const queryOf = ({ month, account, category, kind, rule, debt, series, tag, sear
   debt,
   series,
   tag,
+  amountFrom,
+  amountTo,
   search,
 })
 

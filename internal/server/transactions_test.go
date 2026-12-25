@@ -315,6 +315,32 @@ func TestTransactions(t *testing.T) {
 	c.do(http.MethodGet, "/api/transactions?month=2026-13", nil).want(http.StatusUnprocessableEntity)
 }
 
+// The size counts, not the direction, and both ends are included.
+func TestFilteringByAmount(t *testing.T) {
+	app, c, _ := imported(t)
+	for query, want := range map[string]struct{ count, sum int64 }{
+		"?amountFrom=460&amountTo=1840":         {3, -27_60},  // the ends
+		"?amountFrom=1841":                      {4, 1214_83}, // money in and out
+		"?amountTo=459":                         {0, 0},
+		"?amountFrom=2000&amountTo=1000":        {0, 0}, // from above to
+		"?kind=out&amountFrom=1841":             {3, -265_17},
+		"?search=bakery&amountTo=460&month=all": {2, -9_20},
+		"?amountFrom=0&amountTo=0":              {7, 1480_00 - 292_77}, // neither is set
+	} {
+		got := c.transactions(query)
+		if got.Count != want.count || got.Sum != want.sum {
+			t.Errorf("%s: %d payments, %d cents, want %d and %d", query, got.Count, got.Sum, want.count, want.sum)
+		}
+		if got.Summary.Spent != 292_77 {
+			t.Errorf("%s changed the summary: %+v", query, got.Summary)
+		}
+	}
+	c.do(http.MethodGet, "/api/transactions?amountFrom=-1", nil).want(http.StatusUnprocessableEntity)
+	if got := app.otherHousehold().transactions("?month=all&amountFrom=1"); got.Count != 0 {
+		t.Fatalf("the other household finds %d", got.Count)
+	}
+}
+
 func TestChoosingACategory(t *testing.T) {
 	app, c, _ := imported(t)
 	groceries, fuel, salary := c.category("Groceries"), c.category("Fuel"), c.category("Salary")

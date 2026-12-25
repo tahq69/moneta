@@ -11332,6 +11332,30 @@
               "minimum": 0,
               "type": "integer"
             }
+          },
+          {
+            "description": "Cents: the smallest size, of money in or out",
+            "explode": false,
+            "in": "query",
+            "name": "amountFrom",
+            "schema": {
+              "description": "Cents: the smallest size, of money in or out",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Cents: the largest size, of money in or out",
+            "explode": false,
+            "in": "query",
+            "name": "amountTo",
+            "schema": {
+              "description": "Cents: the largest size, of money in or out",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
           }
         ],
         "responses": {

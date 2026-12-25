@@ -32,6 +32,8 @@ describe('readFilters', () => {
       kind: 'transfer',
       search: 'rent',
     })
+    expect(readFilters({ amountFrom: 100, amountTo: '2500' })).toEqual({ amountFrom: 100, amountTo: 2500 })
+    expect(readFilters({ amountFrom: -100, amountTo: 1.5 })).toEqual({})
     expect(readFilters({ kind: 'debt', debt: '2' })).toEqual({ kind: 'debt', debt: 2 })
     expect(readFilters({ month: 'all', series: 4 })).toEqual({ month: 'all', series: 4 })
     expect(readFilters({ month: 'all', category: 'none', search: 2026 })).toEqual({

@@ -234,6 +234,10 @@ the owner's confirmation.
   `categories.position` (migration 00004, filled from the ids, the order the lists had; 00003 is that of "Used lately").
   A new category, and one moved into or out of another, goes to the end.
 
+- 2026-12-25, filters of Transactions (owner): all but the search are in one "Filters" row that opens, closed at first,
+  with a tag for each filter that is on. Phones keep the button and sheet. The amounts are two fields without labels
+  there on wide screens; a minus is ignored, only the size counts.
+
 ## Notes for later milestones
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the

@@ -37,10 +37,43 @@ const onPhone = { viewport: { value: 'phone' } }
 const some: Filters = { search: 'card', kind: 'out', account: accounts[0].id, category: category('Subscriptions') }
 
 export const Default = meta.story()
-export const SomeAreOn = meta.story({ args: { start: some } })
+
+/** The size counts, not the direction: from 1.00 to 50.00 has both money in and money out. */
+export const Amounts = meta.story({ args: { start: { amountFrom: 100, amountTo: 50_00 } } })
+export const AmountsOnPhone = meta.story({
+  args: { start: { amountFrom: 100 } },
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Filters: 1 is on' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Filters' }))
+    await expect(sheet.getByLabelText('Amount from')).toHaveValue('1.00')
+  },
+})
+export const AmountsTheWrongWayRound = meta.story({
+  args: { start: { amountFrom: 50_00, amountTo: 10_00 } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Filters/ }))
+    await expect(canvas.getByText(/^This is less than/)).toBeVisible()
+  },
+})
+/** Closed, the row says which are on. */
+export const SomeAreOn = meta.story({
+  args: { start: some },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: /^Filters.*Money out/ })).toHaveAttribute('aria-expanded', 'false')
+  },
+})
+export const Open = meta.story({
+  args: { start: some },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Filters/ }))
+    await expect(canvas.getByLabelText('Amount from')).toBeVisible()
+  },
+})
 
 export const Choose = meta.story({
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Filters/ }))
     await userEvent.click(canvas.getByLabelText(/^Kind of payment/))
     await userEvent.click(await screen.findByRole('option', { name: 'Between own accounts' }))
     await expect(canvas.getByLabelText(/^Kind of payment/)).toHaveTextContent('Between own accounts')
@@ -63,6 +96,7 @@ export const OnPhoneClosed = meta.story({ globals: onPhone })
 export const WithTags = meta.story({
   args: { tags },
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Filters/ }))
     await userEvent.click(canvas.getByLabelText(/^Tag/))
     await screen.findByRole('option', { name: 'Kitchen renovation' })
     await userEvent.click(screen.getByRole('option', { name: 'Vacation 2026' }))

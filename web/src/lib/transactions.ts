@@ -89,6 +89,9 @@ export type Filters = {
   /** Only those of this recurring payment. Its page links here. */
   series?: number
   tag?: number
+  /** Cents: the smallest and the largest size, whether money came in or went out. */
+  amountFrom?: number
+  amountTo?: number
   search?: string
 }
 
@@ -141,6 +144,8 @@ export function readFilters(search: Record<string, unknown>): Filters {
     debt: id(search.debt),
     series: id(search.series),
     tag: id(search.tag),
+    amountFrom: id(search.amountFrom), // whole cents above zero, as ids are
+    amountTo: id(search.amountTo),
     search: text || undefined,
   }
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))

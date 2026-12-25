@@ -128,6 +128,8 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
         (!filters.debt || x.debt?.id === filters.debt) &&
         (!filters.series || x.series === filters.series) &&
         (!filters.tag || x.tags?.some((tag) => tag.id === filters.tag)) &&
+        (!filters.amountFrom || Math.abs(x.amount) >= filters.amountFrom) &&
+        (!filters.amountTo || Math.abs(x.amount) <= filters.amountTo) &&
         (!filters.rule || [x, ...(x.tags ?? [])].some(({ by }) => by?.source === 'rule' && by.id === filters.rule)) &&
         (filters.category === undefined || hasCategory(x)) &&
         (!words || [x.who, x.description, x.note, x.reference].some((text) => text?.toLowerCase().includes(words))),

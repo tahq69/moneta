@@ -9,6 +9,7 @@ type Props = {
   hint?: string
   /** The label is only for screen readers: where the place already says what it is. */
   compact?: boolean
+  placeholder?: string
   /** What else is wrong with it: an amount that is needed, for example. */
   error?: string
   /** It is never below zero, so phones can show a keyboard with digits only. */
@@ -20,7 +21,7 @@ type Props = {
 }
 
 /** An amount in euros. People can type it any way they are used to; it is tidied when they leave the field. */
-export function MoneyField({ label, hint, compact, error, digits, autoFocus, value, onValueChange }: Props) {
+export function MoneyField({ label, hint, compact, placeholder, error, digits, autoFocus, value, onValueChange }: Props) {
   const { t, i18n } = useTranslation()
   const write = (cents: number) => formatAmount(cents, i18n.language)
   const [text, setText] = useState(value ? write(value) : '')
@@ -30,6 +31,7 @@ export function MoneyField({ label, hint, compact, error, digits, autoFocus, val
       label={label}
       hint={hint}
       compact={compact}
+      placeholder={placeholder}
       error={value === undefined ? t('accounts.amountInvalid', { example: write(123456) }) : error}
       required={false}
       autoComplete="off"
