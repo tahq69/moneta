@@ -188,12 +188,13 @@ export function useRuleActions() {
      * What a rule would do. `nameOf` names the rules that decide now.
      * @param old the rule that is changed. @param payment the one it is made from: always looked at.
      */
-    async preview(draft: RuleDraft, nameOf: (id: number) => string, old?: Rule, payment?: Transaction): Promise<Preview> {
-      const { checked, matches, pattern, tagged } = await unwrap(
-        api.POST('/api/rules/preview', { body: { ...toFields(draft), rule: old?.id, payment: payment?.id } }),
+    async preview(draft: RuleDraft, extras: Extras, nameOf: (id: number) => string, old?: Rule): Promise<Preview> {
+      const { checked, changed: total, matches, pattern, tagged } = await unwrap(
+        api.POST('/api/rules/preview', { body: { ...toFields(draft), ...extras, rule: old?.id } }),
       )
       return {
         checked,
+        changed: total,
         pattern,
         tagged,
         matches: matches.map(

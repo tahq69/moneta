@@ -218,11 +218,18 @@ export function useFakeRules({ rules: some = someRules, packs: ready = somePacks
       const rule = saved.find((r) => r.id === id)
       return rule && nameOf(rule)
     },
-    async onPreview(draft: RuleDraft, old?: Rule): Promise<Preview> {
+    async onPreview(draft: RuleDraft, old?: Rule, extras?: Extras): Promise<Preview> {
       await soon()
       const gets = (x: Transaction) => fits(x, draft.conditions) && addTags(x, draft.tags!, { source: 'manual' }) !== x
       const tagged = draft.tags && kindOf(draft) !== 'tags' ? transactions.filter(gets).map((x) => x.id) : undefined
-      return { checked: transactions.length, matches: matches(draft, old), tagged }
+      const found = matches(draft, old)
+      // As the server counts them: what changes, what no longer fits and the other sides of transfers.
+      const changing = found.flatMap((m) => {
+        if (m.group === 'lost') return [m.transaction.id]
+        if (!extras || groupOf(m, extras) !== 'change' || extras.except.includes(m.transaction.id)) return []
+        return typeof m.side === 'object' ? [m.transaction.id, m.side.id] : [m.transaction.id]
+      })
+      return { checked: transactions.length, matches: found, tagged, changed: extras && new Set(changing).size }
     },
     async onSave(draft: RuleDraft, extras: Extras, old?: Rule) {
       await answer()

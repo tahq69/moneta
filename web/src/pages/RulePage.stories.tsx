@@ -145,6 +145,18 @@ export const ChangeRule = meta.story({
     await canvas.findByRole('button', { name: 'No longer fit 1' })
   },
 })
+/** More changes than the title says: what no longer fits changes too. */
+export const ChangedInAll = meta.story({
+  args: { path: '/rules/4' },
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole('heading', { name: 'Change the rule' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove “Blue Water”' }))
+    await userEvent.click(canvas.getByLabelText(/^Category/))
+    await userEvent.click((await screen.findAllByRole('option', { name: /Cafes and restaurants$/ }))[0])
+    await canvas.findByText(/^\d+ payments? change(s)? in all\.$/)
+  },
+})
+
 export const ChangeRuleOnPhone = meta.story({
   args: { path: '/rules/6' },
   globals: onPhone,
@@ -165,7 +177,9 @@ export const NothingFits = meta.story({
 export const NotSaved = meta.story({
   args: { refuse: 'The rule was not saved. Please try again.' },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Create the rule' }))
+    const create = await canvas.findByRole('button', { name: 'Create the rule' })
+    await waitFor(() => expect(create).toBeEnabled())
+    await userEvent.click(create)
     await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent('The rule was not saved.'))
   },
 })

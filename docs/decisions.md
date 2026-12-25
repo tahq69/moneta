@@ -261,3 +261,5 @@ the owner's confirmation.
 
 - 2026-12-25 (owner): choices in forms looked like buttons, so they are lists now (`RadioList` with an animated dot,
   checkboxes, switches). Buttons stay round. Pills are left only for views and filters.
+- 2026-12-25 (owner): the preview of a rule looks at all payments, not the newest 1000: it said 1 and saving changed 4.
+  Its number of changes is the save run without writing. 24,000 payments: under 0.2 s on the server.

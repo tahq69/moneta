@@ -575,7 +575,7 @@ func (s *Imports) Undo(ctx context.Context, user db.User, id int64) error {
 		}
 		// The payments on the other side of its transfers: one that Moneta joined is a payment like
 		// any other again, one joined by hand waits for its side.
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -657,7 +657,7 @@ func autoMatch(ctx context.Context, q *db.Queries, householdID int64, at string,
 	if err := settle(ctx, q, householdID); err != nil {
 		return err
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return err
 	}
@@ -728,7 +728,7 @@ func sendWithdrawals(ctx context.Context, q *db.Queries, householdID int64, at s
 	if err != nil {
 		return fmt.Errorf("listing accounts: %w", err)
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return err
 	}

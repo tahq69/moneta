@@ -308,7 +308,7 @@ func (s *Tags) List(ctx context.Context, user db.User) ([]TagView, error) {
 		if err != nil {
 			return fmt.Errorf("listing tags: %w", err)
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -459,7 +459,7 @@ func (s *Tags) Set(ctx context.Context, user db.User, ids []int64, payments []in
 				return notFound(err)
 			}
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -570,7 +570,7 @@ func (s *Tags) Report(ctx context.Context, user db.User, id int64, f TagFilters)
 		if err != nil {
 			return notFound(err)
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}

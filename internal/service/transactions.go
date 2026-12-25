@@ -526,7 +526,7 @@ func (s *Transactions) choose(ctx context.Context, q *db.Queries, householdID in
 		next = manual(s.now().UTC().Format(classifiedFormat))
 		next.Category, next.NotTransfer = sql.NullInt64{Int64: category, Valid: true}, now.NotTransfer
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return err
 	}
@@ -553,7 +553,7 @@ func (s *Transactions) Categorize(ctx context.Context, user db.User, payments []
 		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: category, HouseholdID: user.HouseholdID}); err != nil {
 			return notFound(err)
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}

@@ -403,7 +403,7 @@ function RuleOne() {
       data={loading ? undefined : { payment, rule, category, transfer, debt: pays, series: search.series, tags: search.tag ? [search.tag] : undefined, allTags: tags.tags, categories, recent, debts: debts.debts, allSeries: series.series, accounts, people }}
       error={error}
       onRetry={retry}
-      onPreview={(draft) => placeOf(draft).onPreview(draft, rule)}
+      onPreview={(draft, extras) => placeOf(draft).onPreview(draft, rule, extras)}
       onSave={(draft, extras) => placeOf(draft).onSave(draft, extras, rule)}
       onNewTag={tags.onNew}
       onOnly={(one, result) => placeOf({ conditions: [], ...result }).onOnly(one, result)}

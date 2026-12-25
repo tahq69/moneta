@@ -1138,7 +1138,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** What a rule would do with the newest payments; nothing is saved */
+        /** What a rule would do; nothing is saved */
         post: operations["preview-rule"];
         delete?: never;
         options?: never;
@@ -3651,6 +3651,8 @@ export interface components {
              * @example https://example.com/api/schemas/PreviewInputBody.json
              */
             readonly $schema?: string;
+            /** @description Rules this one goes before */
+            before?: number[];
             /**
              * Format: int64
              * @description What the payments that fit get; it, transfer or debt is needed
@@ -3660,13 +3662,12 @@ export interface components {
             conditions: components["schemas"]["Condition"][];
             /** @description The payments that fit pay this debt, instead of getting a category */
             debt?: components["schemas"]["DebtTo"];
+            /** @description Payments that stay as they are this time */
+            except?: number[];
+            /** @description Also change payments whose category was chosen by hand */
+            manual?: boolean;
             /** @description Only a name that was typed */
             name?: string;
-            /**
-             * Format: int64
-             * @description The payment the rule is made from: it is always looked at
-             */
-            payment?: number;
             /**
              * Format: int64
              * @description The rule that is changed; missing for a new one
@@ -3688,7 +3689,12 @@ export interface components {
             readonly $schema?: string;
             /**
              * Format: int64
-             * @description How many of the newest payments were looked at
+             * @description How many payments saving would change; missing: the rule cannot be saved yet
+             */
+            changed?: number;
+            /**
+             * Format: int64
+             * @description How many payments were looked at
              */
             checked: number;
             matches: components["schemas"]["Match"][];

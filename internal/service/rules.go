@@ -32,9 +32,6 @@ type Rules struct {
 
 func NewRules(s *store.Store) *Rules { return &Rules{store: s, now: time.Now} }
 
-// PreviewRows is how many of the newest payments a preview looks at (spec §5.4, step 3).
-const PreviewRows = 1000
-
 const (
 	actionCategory = "category"
 	actionTransfer = "transfer"
@@ -241,6 +238,8 @@ type DebtLink struct {
 type Preview struct {
 	Checked int // how many payments were looked at
 	Matches []Match
+	// How many payments saving would change. Nil: the draft cannot be saved yet.
+	Changed *int
 	// For a rule about recurring payments: how often its payments seem to come. Nil: too few to tell.
 	Pattern *recurring.Pattern
 	// The payments that get a tag from the rule, when it gives something else too.
@@ -385,9 +384,9 @@ func listRules(ctx context.Context, q *db.Queries, householdID int64) ([]engineR
 }
 
 // rows returns the newest payments of the household, at most limit of them (-1: all).
-func rows(ctx context.Context, q *db.Queries, householdID, limit int64) ([]db.ListTransactionsBetweenRow, error) {
+func rows(ctx context.Context, q *db.Queries, householdID int64) ([]db.ListTransactionsBetweenRow, error) {
 	out, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{
-		HouseholdID: householdID, FromDay: "0000-01-01", ToDay: "9999-12-31", MaxRows: limit,
+		HouseholdID: householdID, FromDay: "0000-01-01", ToDay: "9999-12-31", MaxRows: -1,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("listing payments: %w", err)
@@ -442,7 +441,7 @@ func rulesWithUse(ctx context.Context, q *db.Queries, householdID int64) ([]Rule
 
 // plan finds what a draft does with the payments, with the rule `old` it changes (or none).
 // A new rule goes after the household's own rules and before the ready-made ones; a changed one
-// stays at its place. The preview looks at the newest PreviewRows payments, saving at all.
+// stays at its place. The preview and saving look at all payments.
 type plan struct {
 	list    []engineRule // all rules, as they are
 	place   int          // where the draft stands in the list without `old`
@@ -454,7 +453,7 @@ type plan struct {
 	tagChanges []tagChange
 }
 
-func makePlan(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft, old *db.Rule, limit, include int64) (plan, error) {
+func makePlan(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft, old *db.Rule) (plan, error) {
 	var p plan
 	var err error
 	if p.list, err = listRules(ctx, q, householdID); err != nil {
@@ -473,33 +472,16 @@ func makePlan(ctx context.Context, q *db.Queries, householdID int64, d RuleDraft
 	}
 	earlier := others[:p.place]
 
-	list, err := rows(ctx, q, householdID, limit)
+	list, err := rows(ctx, q, householdID)
 	if err != nil {
 		return p, err
 	}
-	if include != 0 && !slices.ContainsFunc(list, func(r db.ListTransactionsBetweenRow) bool { return r.ID == include }) {
-		t, err := q.GetTransaction(ctx, db.GetTransactionParams{ID: include, HouseholdID: householdID})
-		if err != nil {
-			return p, notFound(err)
-		}
-		day, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{
-			HouseholdID: householdID, FromDay: t.BookedOn, ToDay: t.BookedOn, MaxRows: -1,
-		})
-		if err != nil {
-			return p, fmt.Errorf("listing payments: %w", err)
-		}
-		for _, r := range day {
-			if r.ID == include {
-				list = append(list, r)
-			}
-		}
-	}
-	p.checked = len(list)
 	p.rows = make(map[int64]db.ListTransactionsBetweenRow, len(list))
 	for _, r := range list {
 		if r.Mirror {
 			continue
 		}
+		p.checked++
 		p.rows[r.ID] = r
 		if d.action() == actionTags {
 			continue
@@ -578,9 +560,9 @@ func groupOf(m Match, e Extras) string {
 	return m.Group
 }
 
-// Preview shows what a rule would do with the newest payments, and with the payment it is made
-// from. `old` is the rule that is changed (0: a new one).
-func (s *Rules) Preview(ctx context.Context, user db.User, d RuleDraft, old, payment int64) (Preview, error) {
+// Preview shows what a rule would do, with what was chosen in the preview so far. `old` is the rule
+// that is changed (0: a new one). It writes nothing.
+func (s *Rules) Preview(ctx context.Context, user db.User, d RuleDraft, old int64, e Extras) (Preview, error) {
 	d, err := d.clean(false)
 	if err != nil {
 		return Preview{}, err
@@ -594,7 +576,7 @@ func (s *Rules) Preview(ctx context.Context, user db.User, d RuleDraft, old, pay
 		if err := checkResult(ctx, q, user.HouseholdID, d); err != nil {
 			return err
 		}
-		p, err := makePlan(ctx, q, user.HouseholdID, d, rule, PreviewRows, payment)
+		p, err := makePlan(ctx, q, user.HouseholdID, d, rule)
 		if err != nil {
 			return err
 		}
@@ -604,6 +586,13 @@ func (s *Rules) Preview(ctx context.Context, user db.User, d RuleDraft, old, pay
 		}
 		if d.Series != nil {
 			out.Pattern = patternOfMatches(p.matches, s.now().Format(time.DateOnly))
+		}
+		if full, err := d.clean(true); err == nil && sameKind(rule, full) {
+			done, err := savePlan(ctx, q, s.now, user.HouseholdID, rule, full, e, 0, p, true)
+			if err != nil {
+				return err
+			}
+			out.Changed = &done.Changed
 		}
 		if d.Transfer != nil {
 			return sidesOf(ctx, q, user.HouseholdID, *d.Transfer, p, out.Matches)
@@ -683,29 +672,39 @@ func (s *Rules) Save(ctx context.Context, user db.User, id int64, d RuleDraft, e
 // saveRule is Save inside a transaction. `also` is a payment that joins the recurring payment of
 // a rule about them whatever the rules before it say (0: none).
 func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, householdID, id int64, d RuleDraft, e Extras, also int64) (Done, error) {
-	var done Done
 	old, err := ownRule(ctx, q, householdID, id)
 	if err != nil {
-		return done, err
+		return Done{}, err
 	}
-	// What a rule gives does not change from recurring payments to the others: make another rule.
-	if old != nil && (old.Action == actionSeries) != (d.Series != nil) {
-		return done, ErrInvalidInput
-	}
-	// Nor from a rule that only adds tags to one that gives more, and back.
-	if old != nil && (old.Action == actionTags) != (d.action() == actionTags) {
-		return done, ErrInvalidInput
+	if !sameKind(old, d) {
+		return Done{}, ErrInvalidInput
 	}
 	if err := checkResult(ctx, q, householdID, d); err != nil {
-		return done, err
+		return Done{}, err
 	}
-	p, err := makePlan(ctx, q, householdID, d, old, -1, 0)
+	p, err := makePlan(ctx, q, householdID, d, old)
 	if err != nil {
-		return done, err
+		return Done{}, err
 	}
+	return savePlan(ctx, q, now, householdID, old, d, e, also, p, false)
+}
+
+// sameKind tells whether the rule `old` (nil: none) may become the draft. What a rule gives does not
+// change from recurring payments to the others, nor from only adding tags to giving more, and back.
+func sameKind(old *db.Rule, d RuleDraft) bool {
+	return old == nil || (old.Action == actionSeries) == (d.Series != nil) && (old.Action == actionTags) == (d.action() == actionTags)
+}
+
+// savePlan does what a plan says. A dry run is the preview: it writes nothing and only counts
+// the payments that would change.
+func savePlan(ctx context.Context, q *db.Queries, now func() time.Time, householdID int64, old *db.Rule, d RuleDraft, e Extras, also int64, p plan, dry bool) (Done, error) {
+	var done Done
+	var err error
 	before := rowsOf(p.list)
 	var snap *seriesUndo
-	if d.Series != nil && d.Series.ID == 0 {
+	if d.Series != nil && d.Series.ID == 0 && dry {
+		d.Series = &SeriesResult{ID: -1} // any recurring payment that is not there yet
+	} else if d.Series != nil && d.Series.ID == 0 {
 		if snap, err = snapshotSeries(ctx, q, householdID); err != nil {
 			return done, err
 		}
@@ -721,13 +720,22 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 	}
 	g := d.gives()
 	var rule db.Rule
-	if old == nil {
+	switch {
+	case dry:
+		rule = db.Rule{
+			ID: -1, HouseholdID: householdID, Enabled: true, Conditions: string(conditions), Action: d.action(), CategoryID: g.category, TransferTo: g.transfer,
+			DebtID: g.debt, DebtByReference: g.byReference, DebtPart: g.part, SeriesID: g.series,
+		}
+		if old != nil {
+			rule.ID = old.ID
+		}
+	case old == nil:
 		rule, err = q.CreateRule(ctx, db.CreateRuleParams{
 			HouseholdID: householdID, Enabled: true, Name: d.Name, Conditions: string(conditions),
 			Action: d.action(), CategoryID: g.category, TransferTo: g.transfer,
 			DebtID: g.debt, DebtByReference: g.byReference, DebtPart: g.part, SeriesID: g.series, Tags: tagsJSON(d.Tags),
 		})
-	} else {
+	default:
 		rule = *old
 		rule.Name, rule.Conditions, rule.Action, rule.CategoryID, rule.TransferTo = d.Name, string(conditions), d.action(), g.category, g.transfer
 		rule.DebtID, rule.DebtByReference, rule.DebtPart, rule.SeriesID = g.debt, g.byReference, g.part, g.series
@@ -750,7 +758,18 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 		}
 	}
 	order := slices.Insert(rowsOf(others), place, rule)
-	if err := reorder(ctx, q, householdID, order); err != nil {
+	if !dry {
+		if err := reorder(ctx, q, householdID, order); err != nil {
+			return done, err
+		}
+	}
+	write := func(u undoData) (Done, error) {
+		var err error
+		if dry {
+			done.Changed, err = resolve(ctx, q, householdID, &u)
+		} else {
+			done.Changed, done.Undo, err = finish(ctx, q, householdID, u)
+		}
 		return done, err
 	}
 	after, err := toEngine(order, p.book)
@@ -764,12 +783,10 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 	tagCh := tagChangesFor(p.tagChanges, rule.ID, e.Except)
 	if d.Series != nil {
 		links := seriesLinks(p, e, &self, withoutSelf, also)
-		done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Links: links, Series: snap, Tags: tagCh})
-		return done, err
+		return write(undoData{WithRules: true, Rules: before, Links: links, Series: snap, Tags: tagCh})
 	}
 	if d.action() == actionTags {
-		done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Tags: tagCh})
-		return done, err
+		return write(undoData{WithRules: true, Rules: before, Tags: tagCh})
 	}
 	at := now().UTC().Format(classifiedFormat)
 	var changes []rowChange
@@ -791,8 +808,7 @@ func saveRule(ctx context.Context, q *db.Queries, now func() time.Time, househol
 			changes = append(changes, rowChange{ID: r.ID, Before: was, After: next})
 		}
 	}
-	done.Changed, done.Undo, err = finish(ctx, q, householdID, undoData{WithRules: true, Rules: before, Rows: changes, Tags: tagCh})
-	return done, err
+	return write(undoData{WithRules: true, Rules: before, Rows: changes, Tags: tagCh})
 }
 
 // ---- Writing, and the way back ----
@@ -827,15 +843,9 @@ func (s *Rules) stamp() string { return s.now().UTC().Format(classifiedFormat) }
 // those that only learned which rule gives theirs do not count. Every change that people can
 // undo goes through here: rules, transfers, answers.
 func finish(ctx context.Context, q *db.Queries, householdID int64, u undoData) (changed int, undo int64, err error) {
-	all, err := rows(ctx, q, householdID, -1)
-	if err != nil {
+	if changed, err = resolve(ctx, q, householdID, &u); err != nil {
 		return 0, 0, err
 	}
-	imported, err := q.ListImportedAccounts(ctx, householdID)
-	if err != nil {
-		return 0, 0, fmt.Errorf("listing imported accounts: %w", err)
-	}
-	u.Rows = complete(u.Rows, all, imported, time.Now().UTC().Format(classifiedFormat))
 	if err := apply(ctx, q, householdID, u.Rows); err != nil {
 		return 0, 0, err
 	}
@@ -844,15 +854,6 @@ func finish(ctx context.Context, q *db.Queries, householdID int64, u undoData) (
 	}
 	if err := applyTags(ctx, q, u.Tags); err != nil {
 		return 0, 0, err
-	}
-	for _, c := range u.Rows {
-		if c.Before.gives(c.After) {
-			changed++
-		}
-	}
-	changed += len(u.Links)
-	if changed == 0 {
-		changed = paymentsOf(u.Tags)
 	}
 	data, err := json.Marshal(u)
 	if err != nil {
@@ -866,6 +867,30 @@ func finish(ctx context.Context, q *db.Queries, householdID int64, u undoData) (
 		return 0, 0, fmt.Errorf("saving the undo: %w", err)
 	}
 	return changed, undo, nil
+}
+
+// resolve makes the changes whole and counts the payments that get something else. It writes
+// nothing.
+func resolve(ctx context.Context, q *db.Queries, householdID int64, u *undoData) (changed int, err error) {
+	all, err := rows(ctx, q, householdID)
+	if err != nil {
+		return 0, err
+	}
+	imported, err := q.ListImportedAccounts(ctx, householdID)
+	if err != nil {
+		return 0, fmt.Errorf("listing imported accounts: %w", err)
+	}
+	u.Rows = complete(u.Rows, all, imported, time.Now().UTC().Format(classifiedFormat))
+	for _, c := range u.Rows {
+		if c.Before.gives(c.After) {
+			changed++
+		}
+	}
+	changed += len(u.Links)
+	if changed == 0 {
+		changed = paymentsOf(u.Tags)
+	}
+	return changed, nil
 }
 
 // Undo puts back what a change of rules did. Only the newest change can be undone. A payment
@@ -884,7 +909,7 @@ func (s *Rules) Undo(ctx context.Context, user db.User, id int64) error {
 			return fmt.Errorf("reading the undo: %w", err)
 		}
 		// The payments first: deleting a rule made since then would make them look chosen by hand.
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -1081,7 +1106,7 @@ func (s *Rules) Delete(ctx context.Context, user db.User, id int64, clear bool) 
 			return ErrNotFound
 		}
 		others := slices.DeleteFunc(slices.Clone(list), func(r engineRule) bool { return r.ID == id })
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -1161,7 +1186,7 @@ func (s *Rules) CheckAll(ctx context.Context, user db.User) ([]RuleChanges, erro
 		if err != nil {
 			return err
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -1204,7 +1229,7 @@ func (s *Rules) ApplyAll(ctx context.Context, user db.User) (Done, error) {
 		if err != nil {
 			return err
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -1275,7 +1300,7 @@ func classifyNew(ctx context.Context, q *db.Queries, householdID int64, at strin
 	if err != nil || len(list) == 0 {
 		return err
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return err
 	}

@@ -3950,6 +3950,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "before": {
+            "description": "Rules this one goes before",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
           "category": {
             "description": "What the payments that fit get; it, transfer or debt is needed",
             "format": "int64",
@@ -3967,15 +3976,23 @@
             "$ref": "#/components/schemas/DebtTo",
             "description": "The payments that fit pay this debt, instead of getting a category"
           },
+          "except": {
+            "description": "Payments that stay as they are this time",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 100000,
+            "type": "array"
+          },
+          "manual": {
+            "description": "Also change payments whose category was chosen by hand",
+            "type": "boolean"
+          },
           "name": {
             "description": "Only a name that was typed",
             "maxLength": 80,
             "type": "string"
-          },
-          "payment": {
-            "description": "The payment the rule is made from: it is always looked at",
-            "format": "int64",
-            "type": "integer"
           },
           "rule": {
             "description": "The rule that is changed; missing for a new one",
@@ -4017,8 +4034,13 @@
             "readOnly": true,
             "type": "string"
           },
+          "changed": {
+            "description": "How many payments saving would change; missing: the rule cannot be saved yet",
+            "format": "int64",
+            "type": "integer"
+          },
           "checked": {
-            "description": "How many of the newest payments were looked at",
+            "description": "How many payments were looked at",
             "format": "int64",
             "type": "integer"
           },
@@ -9935,7 +9957,7 @@
             "description": "Error"
           }
         },
-        "summary": "What a rule would do with the newest payments; nothing is saved",
+        "summary": "What a rule would do; nothing is saved",
         "tags": [
           "rules"
         ]

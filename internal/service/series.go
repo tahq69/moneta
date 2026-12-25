@@ -311,7 +311,7 @@ func loadSeriesBook(ctx context.Context, q *db.Queries, householdID int64) (*ser
 	for _, d := range skipped {
 		b.skipped[d.SeriesID] = append(b.skipped[d.SeriesID], d.Day)
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return nil, err
 	}
@@ -673,7 +673,7 @@ func (s *Series) Guess(ctx context.Context, user db.User, payment int64, conditi
 		if err != nil {
 			return err
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}

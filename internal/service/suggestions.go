@@ -105,7 +105,7 @@ func ruleSuggestions(ctx context.Context, q *db.Queries, householdID int64) ([]R
 	if err != nil {
 		return nil, fmt.Errorf("listing dismissed suggestions: %w", err)
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +175,7 @@ func ruleSuggestions(ctx context.Context, q *db.Queries, householdID int64) ([]R
 		if err := checkResult(ctx, q, householdID, draft); err != nil {
 			continue // a category, account or debt that is gone
 		}
-		p, err := makePlan(ctx, q, householdID, draft, nil, -1, 0)
+		p, err := makePlan(ctx, q, householdID, draft, nil)
 		if err != nil {
 			return nil, err
 		}

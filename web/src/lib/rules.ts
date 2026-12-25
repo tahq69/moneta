@@ -89,8 +89,10 @@ export type Match = {
 }
 
 export type Preview = {
-  /** How many payments were looked at, the newest first. */
+  /** How many payments were looked at. */
   checked: number
+  /** How many payments saving would change. Missing: the rule cannot be saved yet. */
+  changed?: number
   matches: Match[]
   /** For a rule that gives tags with something else: the payments that get them, also those that were sorted by hand. */
   tagged?: number[]

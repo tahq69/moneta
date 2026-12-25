@@ -37,6 +37,7 @@ type previewBody struct {
 	Checked int
 	Matches []matchBody
 	Tagged  []int64
+	Changed *int
 }
 
 type doneBody struct {
@@ -487,7 +488,6 @@ func TestRulesIsolation(t *testing.T) {
 	}
 	rule := obj{"conditions": []obj{who("corner")}, "category": theirs.ID}
 	other.do(http.MethodPost, "/api/rules/preview", with(rule, obj{"rule": done.Rule})).want(http.StatusNotFound)
-	other.do(http.MethodPost, "/api/rules/preview", with(rule, obj{"payment": shop.ID})).want(http.StatusNotFound)
 	other.do(http.MethodPost, "/api/rules/preview", with(rule, obj{"category": groceries.ID})).want(http.StatusNotFound)
 	other.do(http.MethodPost, "/api/rules", with(rule, obj{"category": groceries.ID})).want(http.StatusNotFound)
 	other.do(http.MethodPut, rulePath(done.Rule), rule).want(http.StatusNotFound)

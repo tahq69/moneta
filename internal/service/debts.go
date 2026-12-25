@@ -141,7 +141,7 @@ func loadLedger(ctx context.Context, q *db.Queries, householdID int64, today str
 	for _, r := range instalments {
 		l.schedules[r.DebtID] = append(l.schedules[r.DebtID], r)
 	}
-	if l.all, err = rows(ctx, q, householdID, -1); err != nil {
+	if l.all, err = rows(ctx, q, householdID); err != nil {
 		return nil, err
 	}
 	for _, r := range l.all {
@@ -633,7 +633,7 @@ func (s *Debts) Delete(ctx context.Context, user db.User, id int64) (Done, error
 		if err != nil {
 			return fmt.Errorf("listing rules: %w", err)
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}
@@ -883,7 +883,7 @@ func (s *Debts) RulesOf(ctx context.Context, user db.User, id int64) ([]int64, e
 		if err != nil {
 			return fmt.Errorf("listing rules: %w", err)
 		}
-		all, err := rows(ctx, q, user.HouseholdID, -1)
+		all, err := rows(ctx, q, user.HouseholdID)
 		if err != nil {
 			return err
 		}

@@ -135,9 +135,8 @@ type RulesOutput struct {
 
 type PreviewInput struct {
 	Body struct {
-		RuleFields
-		Rule    int64 `json:"rule,omitempty" doc:"The rule that is changed; missing for a new one"`
-		Payment int64 `json:"payment,omitempty" doc:"The payment the rule is made from: it is always looked at"`
+		SaveRuleInput
+		Rule int64 `json:"rule,omitempty" doc:"The rule that is changed; missing for a new one"`
 	}
 }
 
@@ -164,7 +163,8 @@ func toMatch(m service.Match) Match {
 
 type PreviewOutput struct {
 	Body struct {
-		Checked int      `json:"checked" doc:"How many of the newest payments were looked at"`
+		Checked int      `json:"checked" doc:"How many payments were looked at"`
+		Changed *int     `json:"changed,omitempty" doc:"How many payments saving would change; missing: the rule cannot be saved yet"`
 		Matches []Match  `json:"matches" nullable:"false"`
 		Pattern *Pattern `json:"pattern,omitempty" doc:"A rule about recurring payments: how often its payments seem to come; missing: too few to tell"`
 		Tagged  []int64  `json:"tagged,omitempty" nullable:"false" doc:"The payments that get a tag from the rule, when it gives something else too"`
@@ -303,15 +303,16 @@ func registerRules(a huma.API, d Deps) {
 		OperationID: "preview-rule",
 		Method:      http.MethodPost,
 		Path:        "/api/rules/preview",
-		Summary:     "What a rule would do with the newest payments; nothing is saved",
+		Summary:     "What a rule would do; nothing is saved",
 		Tags:        tags,
 	}, func(ctx context.Context, in *PreviewInput) (*PreviewOutput, error) {
-		p, err := d.Rules.Preview(ctx, mustUser(ctx), in.Body.draft(), in.Body.Rule, in.Body.Payment)
+		p, err := d.Rules.Preview(ctx, mustUser(ctx), in.Body.draft(), in.Body.Rule, in.Body.extras())
 		if err != nil {
 			return nil, err
 		}
 		out := &PreviewOutput{}
 		out.Body.Checked = p.Checked
+		out.Body.Changed = p.Changed
 		out.Body.Pattern = toPattern(p.Pattern)
 		out.Body.Tagged = p.Tagged
 		out.Body.Matches = make([]Match, len(p.Matches))

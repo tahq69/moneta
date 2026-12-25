@@ -337,7 +337,7 @@ func tidy(ctx context.Context, q *db.Queries, householdID int64) error {
 // syncMirrors gives every transfer with one side the other side in its account, when that
 // account never had a statement; mirrors that are not needed any more go.
 func syncMirrors(ctx context.Context, q *db.Queries, householdID int64) error {
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return err
 	}
@@ -407,7 +407,7 @@ func settleCounts(ctx context.Context, q *db.Queries, householdID int64) error {
 	if err != nil {
 		return fmt.Errorf("listing accounts: %w", err)
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return err
 	}

@@ -101,7 +101,7 @@ Context:
 | --- | --- | --- |
 | Accounts | Free-text name and IBAN fields | No name and no IBAN. Displayed as **Owner Bank Type** (§4.2) |
 | Category picker | Too narrow to read long names | Wide popover with full path; a sheet on phones (§6.4) |
-| Classifying a row | Inline select plus a few menu items, rules made silently | One **classification wizard** with a live preview on the last 1000 rows, for category, own transfer, payment of a debt, savings and recurring (§5) |
+| Classifying a row | Inline select plus a few menu items, rules made silently | One **classification wizard** with a live preview on all rows, for category, own transfer, payment of a debt, savings and recurring (§5) |
 | Recurring payments | Detected only, grouped by text; breaks when the merchant's text changes | User-built **recurring series** matched by rules (any number of text variants), with detection as suggestions (§7.6) |
 | Savings | A move from one person's savings to the other's looks like a big withdrawal plus a big deposit | Moves between savings accounts are **reallocations**, left out of paid-in and taken-out figures (§7.4) |
 | Debts | One overview page, schedule in a dialog | Overview plus a **page for each debt** with schedule, payments and progress (§6.7) |
@@ -402,8 +402,10 @@ conditions: "Give a category", "Mark as transfers", "Mark as payments of a debt"
 
 **Step 3: Preview** (live, debounced about 300 ms, computed on the server):
 
-- Runs the draft rule against the **last 1000 transactions** of the household (by booked date),
-  plus the source row.
+- Runs the draft rule against **all transactions** of the household, as saving does.
+- The number of payments saving will change comes from the save itself, run without writing. When it is more than the
+  matches the title counts (rows that no longer fit, the other sides of transfers), a line says it. Saving waits until
+  the preview has answered.
 - Shows counts and lists in groups:
   - **Will change**: currently uncategorized, or set by a lower-priority rule. Shows "before →
     after".
@@ -422,7 +424,7 @@ conditions: "Give a category", "Mark as transfers", "Mark as payments of a debt"
 **Step 4: Save**:
 
 - **Create rule and apply**: saves the rule (name auto-generated, e.g. "Rimi → Groceries",
-  editable), applies it to all matching unlocked rows (all history, not just 1000), and returns
+  editable), applies it to all matching unlocked rows (all history, like the preview), and returns
   to the list with a toast "Rule created, 37 transactions updated · Undo".
 - **Only this transaction**: changes this row by hand (locked), no rule. Not shown when the row has that result already.
 - (idea) **Rule for future imports only**: saves the rule without changing existing rows.
@@ -1697,7 +1699,7 @@ new bank's CSV can be mapped in the UI.
 - Rule model with condition groups, position order, account limit, two dimensions (§7.1).
 - **Rule packs** (§7.1): pack files, the first-run wizard step, Settings → Rules → "Add rule
   pack", new pack versions offered in "Needs attention", `seed_key` so deleted rules stay deleted.
-- Preview endpoint over the last 1000 rows; apply endpoint.
+- Preview endpoint over all rows; apply endpoint.
 - The wizard page (§5.4) with the **category** action; opening it from the "…" menu and the detail of a
   row (§5.3).
 - Settings → Rules: list with counts, reorder, enable, edit through the wizard, delete with a

@@ -394,7 +394,7 @@ func allMoves(ctx context.Context, q *db.Queries, householdID int64) ([]kindedMo
 	if err != nil {
 		return nil, fmt.Errorf("listing transfers: %w", err)
 	}
-	all, err := rows(ctx, q, householdID, -1)
+	all, err := rows(ctx, q, householdID)
 	if err != nil {
 		return nil, err
 	}

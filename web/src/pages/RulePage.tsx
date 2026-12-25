@@ -91,7 +91,7 @@ type Data = {
 }
 type Actions = {
   /** What the rule would do; nothing is saved. */
-  onPreview: (draft: RuleDraft) => Promise<Preview>
+  onPreview: (draft: RuleDraft, extras: Extras) => Promise<Preview>
   onSave: (draft: RuleDraft, extras: Extras) => Promise<Done>
   /** Only the payment gets it, without a rule. */
   onOnly: (payment: Transaction, result: Result) => Promise<Done>
@@ -181,7 +181,7 @@ export function RuleRoute() {
       }
       error={failed?.message}
       onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
-      onPreview={(draft) => actions.preview(draft, (rid) => ruleOf(rid) ?? '', rule, payment)}
+      onPreview={(draft, extras) => actions.preview(draft, extras, (rid) => ruleOf(rid) ?? '', rule)}
       onSave={(draft, extras) => actions.save(draft, extras, rule)}
       onNewTag={tagActions.create}
       onOnly={async (x, result) => {
@@ -274,8 +274,8 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTa
     seriesName: isNew ? seriesName.trim() : undefined,
   }
   // The name changes nothing about the payments.
-  const question = conditions.length ? JSON.stringify([conditions, result]) : undefined
-  const { answer: preview, problem, waiting } = useAnswer(question, () => onPreview(draft))
+  const question = conditions.length ? JSON.stringify([conditions, result, extras]) : undefined
+  const { answer: preview, problem, waiting } = useAnswer(question, () => onPreview(draft, extras))
 
   const accountOf = (id: number) => {
     const account = accounts.find((a) => a.id === id)
@@ -491,7 +491,8 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTa
   const buttons = (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={!!pending} onClick={saveRule}>
+        {/* Not before the preview has answered: people save what its numbers say. */}
+        <Button type="button" disabled={!!pending || (waiting && !missing)} onClick={saveRule}>
           {pending === 'save' && <Spinner aria-hidden />}
           {t(rule ? 'common.save' : 'rules.create')}
         </Button>
@@ -531,6 +532,10 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTa
         <p className="text-muted-foreground">{t(payment ? 'rules.lookForWords' : 'rules.lookForHint')}</p>
       ) : preview ? (
         <>
+          {/* More than the title says: also those that no longer fit and the other sides of transfers. */}
+          {!waiting && preview.changed !== undefined && preview.changed !== (changes || lost) && (
+            <p className="mb-4 text-pretty">{t('rules.changedInAll', { count: preview.changed })}</p>
+          )}
           {tagged > 0 && (
             <p className="mb-4 text-pretty">{t('rules.alsoTagged', { count: tagged, tags: tagNames(tags, wording.tagOf) })}</p>
           )}
