@@ -6223,7 +6223,7 @@
             "type": "string"
           },
           "checks": {
-            "description": "Payments of the month that may be transfers: Moneta is not sure",
+            "description": "Payments of the month or year that may be transfers: Moneta is not sure",
             "items": {
               "$ref": "#/components/schemas/PairCheck"
             },
@@ -6235,7 +6235,7 @@
             "type": "integer"
           },
           "month": {
-            "description": "The month that is shown, or all",
+            "description": "The month or year that is shown, or all",
             "type": "string"
           },
           "months": {
@@ -6252,7 +6252,7 @@
           },
           "summary": {
             "$ref": "#/components/schemas/MonthSummary",
-            "description": "Of the month; the other filters do not change it"
+            "description": "Of the month or year; the other filters do not change it"
           },
           "transactions": {
             "description": "The newest first, 100 at a time",
@@ -6262,7 +6262,7 @@
             "type": "array"
           },
           "withdrawals": {
-            "description": "Cash taken out this month when it is not clear whose wallet it went to",
+            "description": "Cash taken out in this month or year when it is not clear whose wallet it went to",
             "items": {
               "$ref": "#/components/schemas/Transaction"
             },
@@ -11145,13 +11145,13 @@
         "operationId": "list-transactions",
         "parameters": [
           {
-            "description": "Missing: the newest month that has payments",
+            "description": "A month, a whole year (2025) or all. Missing: the newest month that has payments",
             "explode": false,
             "in": "query",
             "name": "month",
             "schema": {
-              "description": "Missing: the newest month that has payments",
-              "pattern": "^(all|[0-9]{4}-(0[1-9]|1[0-2]))$",
+              "description": "A month, a whole year (2025) or all. Missing: the newest month that has payments",
+              "pattern": "^(all|[0-9]{4}(-(0[1-9]|1[0-2]))?)$",
               "type": "string"
             }
           },

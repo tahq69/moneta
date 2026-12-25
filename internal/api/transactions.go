@@ -112,7 +112,7 @@ type MonthSummary struct {
 }
 
 type TransactionsInput struct {
-	Month    string `query:"month" pattern:"^(all|[0-9]{4}-(0[1-9]|1[0-2]))$" doc:"Missing: the newest month that has payments"`
+	Month    string `query:"month" pattern:"^(all|[0-9]{4}(-(0[1-9]|1[0-2]))?)$" doc:"A month, a whole year (2025) or all. Missing: the newest month that has payments"`
 	Account  int64  `query:"account"`
 	Category string `query:"category" pattern:"^(none|[1-9][0-9]*)$" doc:"A category with the ones inside it, or none"`
 	Rule     int64  `query:"rule" doc:"Only payments this rule sorted"`
@@ -129,11 +129,11 @@ type TransactionsOutput struct {
 		Transactions []Transaction `json:"transactions" nullable:"false" doc:"The newest first, 100 at a time"`
 		Count        int64         `json:"count" doc:"How many fit the filters, also those not on this page"`
 		Sum          int64         `json:"sum" doc:"Cents: of all that fit the filters"`
-		Month        string        `json:"month" doc:"The month that is shown, or all"`
+		Month        string        `json:"month" doc:"The month or year that is shown, or all"`
 		Months       []string      `json:"months" nullable:"false" doc:"Every month that has payments, the oldest first"`
-		Summary      MonthSummary  `json:"summary" doc:"Of the month; the other filters do not change it"`
-		Checks       []PairCheck   `json:"checks" nullable:"false" doc:"Payments of the month that may be transfers: Moneta is not sure"`
-		Withdrawals  []Transaction `json:"withdrawals" nullable:"false" doc:"Cash taken out this month when it is not clear whose wallet it went to"`
+		Summary      MonthSummary  `json:"summary" doc:"Of the month or year; the other filters do not change it"`
+		Checks       []PairCheck   `json:"checks" nullable:"false" doc:"Payments of the month or year that may be transfers: Moneta is not sure"`
+		Withdrawals  []Transaction `json:"withdrawals" nullable:"false" doc:"Cash taken out in this month or year when it is not clear whose wallet it went to"`
 	}
 }
 

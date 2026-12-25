@@ -63,6 +63,7 @@ import {
   paymentName,
   type PairCheck,
   readFilters,
+  toSearch,
   type Transaction,
   type TransactionFields,
   type TransferTarget,
@@ -81,11 +82,11 @@ type Data = {
   /** How many payments fit the filters, also those that are not loaded yet, and their sum without transfers. */
   count: number
   sum: number
-  /** The month that is shown: "2026-11", or "all". */
+  /** What is shown: a month "2026-11", a year "2026", or "all". */
   month: string
   /** All months with payments. Empty: there are no payments at all. */
   months: string[]
-  /** Of the month; the other filters do not change it. */
+  /** Of the month or year; the other filters do not change it. */
   summary: Summary
   categories: Category[]
   /** Ids of the last used categories, the newest first. */
@@ -201,7 +202,7 @@ export function Transactions() {
       }
       error={failed?.message}
       onRetry={() => void Promise.all(queries.map((q) => q.refetch()))}
-      onFilters={(next) => void navigate({ to: '/transactions', search: next })}
+      onFilters={(next) => void navigate({ to: '/transactions', search: toSearch(next) as Filters })}
       onMore={() => list.fetchNextPage()}
       onChoose={actions.choose}
       onSave={actions.save}

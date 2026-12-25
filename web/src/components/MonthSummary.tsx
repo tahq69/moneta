@@ -5,7 +5,7 @@ import type { CategoryView } from '@/lib/categories'
 import { monthInWords, type MonthSummary as Summary } from '@/lib/transactions'
 
 type Props = {
-  /** "2026-11", or "all". Another one turns the ring: forward for a later month, back for an earlier one. */
+  /** "2026-11", "2026", or "all". Another one turns the ring: forward for a later time, back for an earlier one. */
   month: string
   summary: Summary
   categories: Map<number, CategoryView>

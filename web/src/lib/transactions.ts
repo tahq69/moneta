@@ -77,7 +77,7 @@ export const KINDS = [...DIRECTIONS, 'transfer', 'debt'] as const
 
 /** What the list shows. It is the search part of the address, so a list can be opened again. */
 export type Filters = {
-  /** "2026-03". Without it the newest month that has payments. */
+  /** "2026-03", or a whole year "2026". Without it the newest month that has payments. */
   month?: string
   account?: number
   category?: number | 'none'
@@ -133,7 +133,7 @@ export function readFilters(search: Record<string, unknown>): Filters {
   const month = String(search.month ?? '')
   const text = String(search.search ?? '').trim()
   const filters: Filters = {
-    month: month === 'all' || /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
+    month: month === 'all' || /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(month) ? month : undefined,
     account: id(search.account),
     category: search.category === 'none' ? 'none' : id(search.category),
     kind: KINDS.find((kind) => kind === search.kind),
@@ -145,6 +145,13 @@ export function readFilters(search: Record<string, unknown>): Filters {
   }
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined))
 }
+
+/**
+ * The filters as the router takes them. It puts quotes around a text that reads as a number, so a year goes as a
+ * number and the address says `month=2025`.
+ */
+export const toSearch = (filters: Filters) =>
+  filters.month?.length === 4 ? { ...filters, month: Number(filters.month) } : filters
 
 /**
  * Two payments that may be one transfer. Several candidates: it is not clear which one it is. Moneta asks

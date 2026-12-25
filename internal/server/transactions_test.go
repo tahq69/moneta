@@ -413,3 +413,38 @@ func TestTransactionsOfAnotherHousehold(t *testing.T) {
 		t.Fatalf("our payment changed: %+v", got)
 	}
 }
+
+func TestTransactionsOfAWholeYear(t *testing.T) {
+	app := newTestApp(t)
+	c := app.setUp()
+	wallet := newAccount(c.person("Anna").ID, "", "cash", "")
+	wallet["since"] = "2023-01-01"
+	cash := c.addAccount(wallet)
+	for day, amount := range map[string]int{
+		"2023-06-15": -1_00, "2025-01-01": -2_00, "2025-12-31": -4_00, "2026-01-01": -8_00,
+	} {
+		c.do(http.MethodPost, "/api/cash", obj{"account": cash, "date": day, "amount": amount}).want(http.StatusCreated)
+	}
+
+	// The first and the last day belong to the year, the days beside it do not.
+	got := c.transactions("?month=2025")
+	if got.Month != "2025" || got.Count != 2 || got.Sum != -6_00 || got.Summary.Spent != 6_00 || got.Summary.Unsorted != 2 {
+		t.Fatalf("2025: %+v", got)
+	}
+	if got.Transactions[0].Date != "2025-12-31" || got.Transactions[1].Date != "2025-01-01" {
+		t.Fatalf("days %+v", got.Transactions)
+	}
+	if got := c.transactions("?month=2025&search=nothing"); got.Count != 0 || got.Summary.Spent != 6_00 {
+		t.Fatalf("filters leave the summary of the year alone: %+v", got)
+	}
+	if got := c.transactions("?month=2024"); got.Count != 0 || got.Month != "2024" || got.Summary.Spent != 0 {
+		t.Fatalf("a year without payments: %+v", got)
+	}
+	for _, wrong := range []string{"25", "20255", "2025-", "2025-13", "year"} {
+		c.do(http.MethodGet, "/api/transactions?month="+wrong, nil).want(http.StatusUnprocessableEntity)
+	}
+
+	if got := app.otherHousehold().transactions("?month=2025"); got.Count != 0 || got.Summary.Spent != 0 {
+		t.Fatalf("the other household sees %+v", got)
+	}
+}

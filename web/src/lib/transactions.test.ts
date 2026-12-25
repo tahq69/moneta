@@ -1,7 +1,8 @@
+import { defaultStringifySearch } from '@tanstack/react-router'
 import { changeLanguage, t } from 'i18next'
 
 import '@/lib/i18n'
-import { byDay, countFilters, foldParts, monthInWords, moveMonth, readFilters, ringOf, otherSide } from '@/lib/transactions'
+import { byDay, countFilters, foldParts, monthInWords, moveMonth, readFilters, ringOf, otherSide, toSearch } from '@/lib/transactions'
 
 describe('monthInWords', () => {
   const month = (income: number, spent: number) => ({ income, spent, unsorted: 0, parts: [] })
@@ -38,6 +39,14 @@ describe('readFilters', () => {
       category: 'none',
       search: '2026',
     })
+  })
+
+  it('takes a whole year, which the router writes without quotes', () => {
+    // The router reads `month=2025` as a number, and would write the text "2025" with quotes around it.
+    expect(readFilters({ month: 2025 })).toEqual({ month: '2025' })
+    expect(defaultStringifySearch(toSearch({ month: '2025', account: 3 }))).toBe('?month=2025&account=3')
+    expect(toSearch({ month: '2025-11' })).toEqual({ month: '2025-11' })
+    expect(readFilters({ month: 20255 })).toEqual({})
   })
 
   it('leaves out what makes no sense', () => {

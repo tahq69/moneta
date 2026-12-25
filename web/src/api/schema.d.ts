@@ -4619,14 +4619,14 @@ export interface components {
              * @example https://example.com/api/schemas/TransactionsOutputBody.json
              */
             readonly $schema?: string;
-            /** @description Payments of the month that may be transfers: Moneta is not sure */
+            /** @description Payments of the month or year that may be transfers: Moneta is not sure */
             checks: components["schemas"]["PairCheck"][];
             /**
              * Format: int64
              * @description How many fit the filters, also those not on this page
              */
             count: number;
-            /** @description The month that is shown, or all */
+            /** @description The month or year that is shown, or all */
             month: string;
             /** @description Every month that has payments, the oldest first */
             months: string[];
@@ -4635,11 +4635,11 @@ export interface components {
              * @description Cents: of all that fit the filters
              */
             sum: number;
-            /** @description Of the month; the other filters do not change it */
+            /** @description Of the month or year; the other filters do not change it */
             summary: components["schemas"]["MonthSummary"];
             /** @description The newest first, 100 at a time */
             transactions: components["schemas"]["Transaction"][];
-            /** @description Cash taken out this month when it is not clear whose wallet it went to */
+            /** @description Cash taken out in this month or year when it is not clear whose wallet it went to */
             withdrawals: components["schemas"]["Transaction"][];
         };
         TransferFields: {
@@ -8440,7 +8440,7 @@ export interface operations {
     "list-transactions": {
         parameters: {
             query?: {
-                /** @description Missing: the newest month that has payments */
+                /** @description A month, a whole year (2025) or all. Missing: the newest month that has payments */
                 month?: string;
                 account?: number;
                 /** @description A category with the ones inside it, or none */

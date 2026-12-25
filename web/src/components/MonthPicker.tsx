@@ -9,24 +9,26 @@ import { formatMonth, localeFor } from '@/lib/format'
 import { moveMonth } from '@/lib/transactions'
 
 type Props = {
-  /** "2026-11", or "all". */
+  /** "2026-11", a whole year "2026", or "all". */
   value: string
   /** The months that have payments, in any order. Only these can be chosen. */
   months: string[]
   onValueChange: (month: string) => void
-  /** Always one month: it does not offer all of them together. */
+  /** Always one month: it offers neither a whole year nor all of them together. */
   single?: boolean
 }
 
-/** The month a page is about: one step at a time with the arrows, any other one from the list. */
+/** The month, or the year, a page is about: one step at a time with the arrows, any other one from the list. */
 export function MonthPicker({ value, months, onValueChange, single }: Props) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const sorted = months.toSorted()
-  // The arrows jump over months without payments.
-  const before = sorted.findLast((m) => m < value)
-  const after = sorted.find((m) => m > value)
   const all = value === 'all'
+  const whole = value.length === 4
+  // The arrows go from month to month, or from year to year, and jump over those without payments.
+  const steps = whole ? [...new Set(sorted.map((m) => m.slice(0, 4)))] : sorted
+  const before = steps.findLast((m) => m < value)
+  const after = steps.find((m) => m > value)
 
   const arrow = (month: string | undefined, label: string, Icon: typeof ChevronLeftIcon) => (
     <Button
@@ -43,11 +45,11 @@ export function MonthPicker({ value, months, onValueChange, single }: Props) {
 
   return (
     <div role="group" aria-label={t('months.label')} className="flex items-center gap-1">
-      {arrow(before, 'months.before', ChevronLeftIcon)}
+      {arrow(before, whole ? 'months.yearBefore' : 'months.before', ChevronLeftIcon)}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant="ghost" className="text-lg font-medium">
-            {all ? t('months.all') : formatMonth(value, i18n.language)}
+            {all ? t('months.all') : whole ? value : formatMonth(value, i18n.language)}
             <ChevronDownIcon aria-hidden />
           </Button>
         </PopoverTrigger>
@@ -64,7 +66,7 @@ export function MonthPicker({ value, months, onValueChange, single }: Props) {
           />
         </PopoverContent>
       </Popover>
-      {arrow(after, 'months.after', ChevronRightIcon)}
+      {arrow(after, whole ? 'months.yearAfter' : 'months.after', ChevronRightIcon)}
     </div>
   )
 }
@@ -91,9 +93,20 @@ function Year({ start, chosen, months, single, onChoose }: YearProps) {
         >
           <ChevronLeftIcon aria-hidden className="size-5" />
         </Button>
-        <p aria-live="polite" className="text-lg font-medium tabular-nums">
-          {year}
-        </p>
+        <div aria-live="polite" className="text-lg font-medium tabular-nums">
+          {single ? (
+            year
+          ) : (
+            <Button
+              variant={chosen === year ? 'default' : 'secondary'}
+              aria-pressed={chosen === year}
+              disabled={!months.some((m) => m.startsWith(year))}
+              onClick={() => onChoose(year)}
+            >
+              {t('months.wholeYear', { year })}
+            </Button>
+          )}
+        </div>
         <Button
           variant="ghost"
           size="icon"

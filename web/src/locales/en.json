@@ -461,7 +461,8 @@
     "after": "Later month",
     "yearBefore": "Earlier year",
     "yearAfter": "Later year",
-    "all": "All months"
+    "all": "All months",
+    "wholeYear": "All of {{year}}"
   },
   "summary": {
     "title": "Where the money went",
@@ -501,7 +502,7 @@
     "unsorted_other": "{{count}} payments have no category yet",
     "unsortedHint": "Show only these",
     "allSorted": "Every payment has a category",
-    "allSortedHint": "Now the month shows where all the money went.",
+    "allSortedHint": "Now you can see where all the money went.",
     "nothing": "Nothing found",
     "nothingHint": "No payment fits what you are looking for.",
     "searchAllMonths": "Look in all months",

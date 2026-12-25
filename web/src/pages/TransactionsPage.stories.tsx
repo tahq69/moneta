@@ -190,6 +190,18 @@ export const AnotherMonth = meta.story({
   },
 })
 
+/** A whole year, chosen in the list of months. */
+export const WholeYear = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'November 2026' }))
+    const list = within(await screen.findByRole('dialog'))
+    await userEvent.click(list.getByRole('button', { name: 'All of 2026' }))
+    await canvas.findByRole('button', { name: '2026' })
+  },
+})
+
+export const WholeYearOnPhone = WholeYear.extend({ globals: onPhone })
+
 export const AllMonths = meta.story({
   args: { path: '/transactions?month=all' },
   play: async ({ canvas }) => {

@@ -47,7 +47,7 @@ var TransactionKinds = []string{"out", "in", "transfer", "debt"}
 
 // Filters say which payments the list shows.
 type Filters struct {
-	Month    string // "2026-03", "all", or empty: the newest month that has payments
+	Month    string // "2026-03", a year "2026", "all", or empty: the newest month that has payments
 	Account  int64
 	Category int64 // with the ones inside it
 	None     bool  // only payments without a category
@@ -121,7 +121,10 @@ func (s *Transactions) List(ctx context.Context, user db.User, f Filters) (Page,
 			}
 		}
 		from, to := "0000-01-01", "9999-12-31"
-		if page.Month != "all" {
+		switch {
+		case len(page.Month) == len("2026"):
+			from, to = page.Month+"-01-01", page.Month+"-12-31"
+		case page.Month != "all":
 			from, to = page.Month+"-01", page.Month+"-31"
 		}
 		rows, err := q.ListTransactionsBetween(ctx, db.ListTransactionsBetweenParams{

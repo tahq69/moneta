@@ -62,6 +62,32 @@ export const AllMonths = meta.story({
   },
 })
 
+/** The year in the list is a button, and can be reached and pressed with the keyboard. */
+export const ChooseAYear = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'March 2026' }))
+    const list = within(await screen.findByRole('dialog'))
+    const year = list.getByRole('button', { name: 'All of 2026' })
+    year.focus()
+    await userEvent.keyboard('{Enter}')
+    await canvas.findByRole('button', { name: '2026' })
+    await expect(canvas.getByRole('button', { name: 'Later year' })).toBeDisabled()
+  },
+})
+
+/** With a year chosen the arrows go from year to year, and jump over years without payments. */
+export const WholeYear = meta.story({
+  args: { start: '2025', months: ['2023-05', '2025-11', '2025-12', '2026-01'] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Earlier year' }))
+    await userEvent.click(await canvas.findByRole('button', { name: '2023' }))
+    const list = within(await screen.findByRole('dialog'))
+    await expect(list.getByRole('button', { name: 'All of 2023' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(list.getByRole('button', { name: 'Later year' }))
+    await expect(await list.findByRole('button', { name: 'All of 2024' })).toBeDisabled()
+  },
+})
+
 /** Where only one month makes sense. */
 export const Single = meta.story({
   args: { single: true },
@@ -69,6 +95,7 @@ export const Single = meta.story({
     await userEvent.click(canvas.getByRole('button', { name: 'March 2026' }))
     const list = within(await screen.findByRole('dialog'))
     await expect(list.queryByRole('button', { name: 'All months' })).not.toBeInTheDocument()
+    await expect(list.queryByRole('button', { name: 'All of 2026' })).not.toBeInTheDocument()
   },
 })
 

@@ -287,7 +287,7 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots and in ca
 
 **Keep**:
 
-- Filters in the URL: month (or all), account, category (including "uncategorized"), kind
+- Filters in the URL: month (`month=2025-11`), a whole year (`month=2025`) or all, account, category (including "uncategorized"), kind
   (all / spending / income / transfers / savings / debt), free-text search.
 - Pages of 100 rows with "load more".
 - Badges: "→ Anna Revolut Card" for a transfer (savings too), the name of the debt in the place of the category, fee shown under the amount.
@@ -323,6 +323,9 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots and in ca
   gives the page its colour; a category with others inside opens them. The other filters do not change it.
   Payments of debts are one part of it, "Debts": that money is gone too.
 - Without a month in the address the page shows the newest month that has payments.
+- **A whole year**: in the list of months the year is a button, "All of 2025". The list, the summary and the other filters
+  are then those of the year, and the arrows go from year to year over the years that have payments. Recurring
+  payments are always about one month, so there the year is plain text.
 - Choosing a category in a row saves at once, also the first one; the message offers "Undo" and nothing else (§5.3).
 - "Needs attention" filter: uncategorized, unmatched transfer-looking rows, unknown loan
   references.

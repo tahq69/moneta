@@ -29,7 +29,7 @@ export type RingWords = {
 type Props = {
   /** What the ring is about, for screen readers. */
   label: string
-  /** "2026-11", or "all". Another one turns the ring: forward for a later time, back for an earlier one. */
+  /** "2026-11", "2026", or "all". Another one turns the ring: forward for a later time, back for an earlier one. */
   period: string
   /** The largest first. Amounts are positive. */
   parts: Part[]
