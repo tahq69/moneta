@@ -572,7 +572,7 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
         {count === 0 && (
           <Nothing
             done={chosen === 'none' && countFilters(filters) === 1}
-            onAllMonths={all ? undefined : () => onFilters({ ...filters, month: 'all' })}
+            onAllTime={all ? undefined : () => onFilters({ ...filters, month: 'all' })}
             onClear={clear}
           />
         )}
@@ -836,12 +836,12 @@ function WholeDay({ day, chosen, onPick }: WholeDayProps) {
 type NothingProps = {
   /** The search was for payments without a category, and there are none: good news. */
   done: boolean
-  /** Looks in all months; undefined when they are all here already. */
-  onAllMonths?: () => void
+  /** Looks in all time; undefined when they are all here already. */
+  onAllTime?: () => void
   onClear: () => void
 }
 
-function Nothing({ done, onAllMonths, onClear }: NothingProps) {
+function Nothing({ done, onAllTime, onClear }: NothingProps) {
   const { t } = useTranslation()
   return (
     <Blank
@@ -851,9 +851,9 @@ function Nothing({ done, onAllMonths, onClear }: NothingProps) {
     >
       <div className="flex flex-wrap justify-center gap-2">
         <Button onClick={onClear}>{t('transactions.showAll')}</Button>
-        {onAllMonths && (
-          <Button variant="secondary" onClick={onAllMonths}>
-            {t('transactions.searchAllMonths')}
+        {onAllTime && (
+          <Button variant="secondary" onClick={onAllTime}>
+            {t('transactions.searchAllTime')}
           </Button>
         )}
       </div>

@@ -474,7 +474,7 @@
     "after": "Vēlāks mēnesis",
     "yearBefore": "Agrāks gads",
     "yearAfter": "Vēlāks gads",
-    "all": "Visi mēneši",
+    "all": "Par visu laiku",
     "wholeYear": "Viss {{year}}. gads"
   },
   "summary": {
@@ -530,7 +530,7 @@
     "allSortedHint": "Tagad redzams, kur palikusi visa nauda.",
     "nothing": "Nekas nav atrasts",
     "nothingHint": "Neviens maksājums neatbilst meklētajam.",
-    "searchAllMonths": "Meklēt visos mēnešos",
+    "searchAllTime": "Meklēt par visu laiku",
     "empty": "Maksājumu vēl nav",
     "emptyHint": "Tie parādīsies, kad ielādēsiet bankas izrakstu.",
     "openImport": "Ielādēt izrakstu",

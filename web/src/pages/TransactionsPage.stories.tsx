@@ -194,7 +194,7 @@ export const NothingFound = meta.story({
   args: { path: '/transactions?search=tyres' },
   play: async ({ canvas, userEvent }) => {
     await canvas.findByText('Nothing found')
-    await userEvent.click(canvas.getByRole('button', { name: 'Look in all months' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Search all time' }))
     await canvas.findByRole('button', { name: 'Good Garage' })
   },
 })
@@ -231,11 +231,11 @@ export const WholeYear = meta.story({
 
 export const WholeYearOnPhone = WholeYear.extend({ globals: onPhone })
 
-export const AllMonths = meta.story({
+export const AllTime = meta.story({
   args: { path: '/transactions?month=all' },
   play: async ({ canvas }) => {
     await canvas.findByRole('button', { name: 'Good Garage' })
-    await expect(canvas.getByRole('button', { name: 'All months' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'All time' })).toBeVisible()
   },
 })
 

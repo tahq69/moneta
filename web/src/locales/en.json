@@ -466,7 +466,7 @@
     "after": "Later month",
     "yearBefore": "Earlier year",
     "yearAfter": "Later year",
-    "all": "All months",
+    "all": "All time",
     "wholeYear": "All of {{year}}"
   },
   "summary": {
@@ -517,7 +517,7 @@
     "allSortedHint": "Now you can see where all the money went.",
     "nothing": "Nothing found",
     "nothingHint": "No payment fits what you are looking for.",
-    "searchAllMonths": "Look in all months",
+    "searchAllTime": "Search all time",
     "empty": "No payments yet",
     "emptyHint": "They come with the statements from your bank.",
     "openImport": "Import a statement",

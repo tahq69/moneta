@@ -53,12 +53,12 @@ export const AnotherYear = meta.story({
   },
 })
 
-export const AllMonths = meta.story({
+export const AllTime = meta.story({
   args: { start: 'all' },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'All months' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'All time' }))
     const list = within(await screen.findByRole('dialog'))
-    await expect(list.getByRole('button', { name: 'All months' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(list.getByRole('button', { name: 'All time' })).toHaveAttribute('aria-pressed', 'true')
   },
 })
 
@@ -94,7 +94,7 @@ export const Single = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'March 2026' }))
     const list = within(await screen.findByRole('dialog'))
-    await expect(list.queryByRole('button', { name: 'All months' })).not.toBeInTheDocument()
+    await expect(list.queryByRole('button', { name: 'All time' })).not.toBeInTheDocument()
     await expect(list.queryByRole('button', { name: 'All of 2026' })).not.toBeInTheDocument()
   },
 })
