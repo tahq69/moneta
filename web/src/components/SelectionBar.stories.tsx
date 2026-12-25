@@ -6,7 +6,7 @@ import { SelectionBar } from '@/components/SelectionBar'
 const meta = preview.meta({
   title: 'Blocks/SelectionBar',
   component: SelectionBar,
-  args: { count: 3, tagging: false, onAll: fn(), onTags: fn(), onClose: fn() },
+  args: { count: 3, sorting: false, tagging: false, onAll: fn(), onCategory: fn(), onTags: fn(), onClose: fn() },
   render: (args) => (
     <div className="max-w-3xl px-2">
       <SelectionBar {...args} />
@@ -18,6 +18,8 @@ const onPhone = { viewport: { value: 'phone' } }
 
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Category' }))
+    await expect(args.onCategory).toHaveBeenCalledOnce()
     await userEvent.click(canvas.getByRole('button', { name: 'Tags' }))
     await expect(args.onTags).toHaveBeenCalledOnce()
   },

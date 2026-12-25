@@ -527,6 +527,58 @@ func (s *Transactions) choose(ctx context.Context, q *db.Queries, householdID in
 	return apply(ctx, q, householdID, complete([]rowChange{{ID: r.ID, Before: now, After: next}}, all, imported, at))
 }
 
+// Categorized is what choosing a category for several payments did.
+type Categorized struct {
+	Payments int   // have the category now
+	Left     int   // transfers and payments of debts, which stay what they are
+	Undo     int64 // 0: nothing changed, so there is nothing to undo
+}
+
+// Categorize chooses one category for several payments by hand, as Update does for one: all of them or
+// none, with one undo. Transfers and payments of debts are left as they are.
+func (s *Transactions) Categorize(ctx context.Context, user db.User, payments []int64, category int64) (Categorized, error) {
+	var done Categorized
+	err := s.store.Tx(ctx, func(q *db.Queries) error {
+		if _, err := q.GetCategory(ctx, db.GetCategoryParams{ID: category, HouseholdID: user.HouseholdID}); err != nil {
+			return notFound(err)
+		}
+		all, err := rows(ctx, q, user.HouseholdID, -1)
+		if err != nil {
+			return err
+		}
+		known := byID(all)
+		at := s.now().UTC().Format(classifiedFormat)
+		var changes []rowChange
+		for _, id := range slices.Compact(slices.Sorted(slices.Values(payments))) {
+			r, ok := known[id]
+			switch {
+			case !ok:
+				return ErrNotFound
+			case r.Mirror:
+				return ErrAddedByMoneta
+			}
+			was := stateOf(r)
+			if was.Transfer.Valid || was.Debt != 0 {
+				done.Left++
+				continue
+			}
+			done.Payments++
+			next := manual(at)
+			next.Category, next.NotTransfer = sql.NullInt64{Int64: category, Valid: true}, was.NotTransfer
+			if !next.same(was) {
+				changes = append(changes, rowChange{ID: id, Before: was, After: next})
+			}
+		}
+		// Saving an empty change would only take away the undo of the change before it.
+		if len(changes) == 0 {
+			return nil
+		}
+		_, done.Undo, err = finish(ctx, q, user.HouseholdID, undoData{Rows: changes})
+		return err
+	})
+	return done, err
+}
+
 // CashInput is a payment in cash as people write it down (spec §5.5).
 type CashInput struct {
 	Account  int64

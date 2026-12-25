@@ -573,7 +573,13 @@
     "severalCount_other": "Izvēlēti {{count}} maksājumi",
     "severalAll": "Izvēlēties visus šeit",
     "severalDay": "Visu dienu",
-    "severalDayOff": "Šo dienu ne"
+    "severalDayOff": "Šo dienu ne",
+    "severalChosen_one": "{{count}} maksājums: {{category}}.",
+    "severalChosen_other": "{{count}} maksājumi: {{category}}.",
+    "severalChosen_zero": "{{count}} maksājumu: {{category}}.",
+    "severalLeft_one": "{{count}} pārskaitījumu vai parāda maksājumu atstāju, kā bija.",
+    "severalLeft_other": "{{count}} pārskaitījumus vai parāda maksājumus atstāju, kā bija.",
+    "severalLeft_zero": "{{count}} pārskaitījumu vai parāda maksājumu atstāju, kā bija."
   },
   "categories": {
     "one": "Kategorija",

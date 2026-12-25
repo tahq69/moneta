@@ -222,6 +222,15 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
         })
       },
       onChoose: (transaction: Transaction, to?: number) => save(transaction, { category: to }),
+      async onChooseSeveral(ids: number[], to: number) {
+        await answer()
+        const stays = (x: Transaction) => !!(x.transfer || x.debt)
+        const picked = [...transactions, ...older, ...tagged].filter((x) => ids.includes(x.id))
+        const { undo } = change((x) => (ids.includes(x.id) && !stays(x) ? { ...x, category: to, by: { source: 'manual' } } : x))
+        setRecent((list) => [to, ...list.filter((x) => x !== to)].slice(0, 4))
+        const left = picked.filter(stays).length
+        return { payments: picked.length - left, left, undo }
+      },
       onSave: save,
       async onFindSides(payment: Transaction) {
         await soon()

@@ -586,7 +586,15 @@
     "severalCount_other": "Выбрано {{count}} платежа",
     "severalAll": "Выбрать все здесь",
     "severalDay": "Весь день",
-    "severalDayOff": "Не этот день"
+    "severalDayOff": "Не этот день",
+    "severalChosen_few": "{{count}} платежа: {{category}}.",
+    "severalChosen_many": "{{count}} платежей: {{category}}.",
+    "severalChosen_one": "{{count}} платёж: {{category}}.",
+    "severalChosen_other": "{{count}} платежа: {{category}}.",
+    "severalLeft_few": "{{count}} перевода или платежа по долгу остались без изменений.",
+    "severalLeft_many": "{{count}} переводов или платежей по долгу остались без изменений.",
+    "severalLeft_one": "{{count}} перевод или платёж по долгу остался без изменений.",
+    "severalLeft_other": "{{count}} перевода или платежа по долгу остались без изменений."
   },
   "categories": {
     "one": "Категория",

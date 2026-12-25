@@ -560,7 +560,11 @@
     "severalCount_other": "{{count}} payments chosen",
     "severalAll": "Choose all here",
     "severalDay": "The whole day",
-    "severalDayOff": "Not this day"
+    "severalDayOff": "Not this day",
+    "severalChosen_one": "{{count}} payment: {{category}}.",
+    "severalChosen_other": "{{count}} payments: {{category}}.",
+    "severalLeft_one": "{{count}} transfer or debt payment left as it was.",
+    "severalLeft_other": "{{count}} transfers or debt payments left as they were."
   },
   "categories": {
     "one": "Category",

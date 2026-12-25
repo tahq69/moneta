@@ -110,6 +110,11 @@ type Basics = {
   onMore: () => Promise<unknown>
   /** Without a category it has none again. */
   onChoose: (transaction: Transaction, category?: number) => Promise<unknown>
+  /**
+   * One category for several payments, by hand. Transfers and payments of debts stay what they are: `left` of
+   * them. No way back: nothing changed.
+   */
+  onChooseSeveral: (payments: number[], category: number) => Promise<{ payments: number; left: number; undo?: Undoable['undo'] }>
   onSave: (transaction: Transaction, fields: TransactionFields) => Promise<unknown>
   onOpenImport: () => void
   /** What people write down themselves. */
@@ -205,6 +210,7 @@ export function Transactions() {
       onFilters={(next) => void navigate({ to: '/transactions', search: toSearch(next) as Filters })}
       onMore={() => list.fetchNextPage()}
       onChoose={actions.choose}
+      onChooseSeveral={actions.chooseSeveral}
       onSave={actions.save}
       onOpenImport={() => void navigate({ to: '/import' })}
       cash={{ ...actions.cash, notRecorded: categories.data?.notRecorded ?? {} }}
@@ -240,7 +246,7 @@ export function TransactionsPage({ data, error, onRetry, ...props }: Props) {
 }
 
 function TransactionList({ filters, ...props }: Data & Actions & { filters: Filters }) {
-  const { onFilters, onMore, onChoose, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
+  const { onFilters, onMore, onChoose, onChooseSeveral, onSave, onMakeRule, onOpenRule, onRelease, ...rest } = props
   const { onFindSides, onTransfer, onNotTransfer, onAnswer, onDebt, onNotDebt, onOpenDebt, checks = [], withdrawals = [], onWithdrawal, cash: tools, ...others } = rest
   const { onGuessSeries, onSeries, onNotSeries, onOpenSeries, onTag, onNewTag, onOpenTag, onTax, ...data } = others
   const { t, i18n } = useTranslation()
@@ -261,7 +267,7 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
     open: false,
     time: 0,
   })
-  const [picker, setPicker] = useState<{ open: boolean; transaction?: Transaction; button: HTMLElement | null }>({
+  const [picker, setPicker] = useState<{ open: boolean; transaction?: Transaction; payments?: number[]; button: HTMLElement | null }>({
     open: false,
     button: null,
   })
@@ -317,6 +323,8 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
   const picked = several?.filter((id) => possible.includes(id)) ?? []
   const pick = (ids: number[], on: boolean) =>
     setSeveral(on ? [...new Set([...picked, ...ids])] : picked.filter((id) => !ids.includes(id)))
+  // What the list of categories is open for: one payment, or those that are chosen.
+  const sortedNow = picker.payments ? transactions.filter((x) => picker.payments!.includes(x.id)) : picker.transaction ? [picker.transaction] : []
   const taggedNow = transactions.filter((x) => tagging.payments.includes(x.id))
   const { all: onAll, some: onSome } = tagsOn(taggedNow)
   const clear = () => onFilters({ month: filters.month })
@@ -340,10 +348,21 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
     }
   }
 
-  /** Says what happened to a payment, with the way back. One message at a time. */
-  function tell(text: string, undo: () => Promise<unknown>) {
-    const back = () => void undo().catch((problem: Error) => toast.error(problem.message))
-    toast.success(text, { id: 'category', action: { label: t('common.undo'), onClick: back } })
+  async function chooseSeveral(payments: number[], category: number) {
+    try {
+      const { payments: count, left, undo } = await onChooseSeveral(payments, category)
+      const chosen = count ? t('transactions.severalChosen', { count, category: views.get(category)?.path }) : ''
+      const kept = left ? t('transactions.severalLeft', { count: left }) : ''
+      tell([chosen, kept].filter(Boolean).join(' '), undo)
+    } catch (problem) {
+      toast.error((problem as Error).message)
+    }
+  }
+
+  /** Says what happened to a payment, with the way back if there is one. One message at a time. */
+  function tell(text: string, undo?: () => Promise<unknown>) {
+    const back = () => void undo?.().catch((problem: Error) => toast.error(problem.message))
+    toast.success(text, { id: 'category', action: undo && { label: t('common.undo'), onClick: back } })
   }
 
   const closeSheet = () => setSheet((s) => ({ ...s, open: false }))
@@ -560,7 +579,7 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
               {several ? (
                 <WholeDay day={day.filter((x) => !x.mirror).map((x) => x.id)} chosen={picked} onPick={pick} />
               ) : (
-                // Choosing several is for tags only (spec §5.2).
+                // Offered where there are tags, as the list of them opens from the bar (spec §5.2).
                 i === 0 &&
                 onTag && (
                   <Button variant="ghost" className="-mr-4 max-md:-my-1" onClick={() => setSeveral([])}>
@@ -619,11 +638,14 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
           <SelectionBar
             count={picked.length}
             onAll={picked.length < possible.length ? () => pick(possible, true) : undefined}
+            sorting={picker.open && !!picker.payments}
+            onCategory={(button) => setPicker({ open: !picker.open, payments: picked, button })}
             tagging={tagging.open}
             onTags={(button) => setTagging({ open: !tagging.open, payments: picked, button })}
             onClose={() => {
               setSeveral(undefined)
               setTagging((old) => ({ ...old, open: false }))
+              setPicker((old) => ({ ...old, open: false }))
             }}
           />
         )}
@@ -649,10 +671,18 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
         anchor={picker.button}
         categories={categories}
         recent={recent}
-        first={(picker.transaction?.amount ?? 0) > 0 ? 'income' : 'spending'}
-        about={picker.transaction && `${nameOf(picker.transaction)} · ${money(picker.transaction.amount)}`}
-        value={picker.transaction?.category}
-        onChoose={(category) => typeof category === 'number' && void choose(picker.transaction!, category)}
+        first={sortedNow.length && sortedNow.every((x) => x.amount > 0) ? 'income' : 'spending'}
+        about={
+          picker.payments
+            ? t('transactions.severalCount', { count: picker.payments.length })
+            : picker.transaction && `${nameOf(picker.transaction)} · ${money(picker.transaction.amount)}`
+        }
+        // Several with different categories: none is marked.
+        value={sortedNow.every((x) => x.category === sortedNow[0].category) ? sortedNow[0]?.category : undefined}
+        onChoose={(category) => {
+          if (typeof category !== 'number') return
+          void (picker.payments ? chooseSeveral(picker.payments, category) : choose(picker.transaction!, category))
+        }}
       />
       {sheet.transaction && (
         <TransactionSheet

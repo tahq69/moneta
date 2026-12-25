@@ -189,6 +189,13 @@ export function useTransactionActions(saveAccount: (fields: AccountFields) => Pr
   return {
     /** Without a category it has none again. The note stays. */
     choose: (transaction: Transaction, category?: number) => update(transaction, { category, note: transaction.note ?? '' }),
+    chooseSeveral: async (payments: number[], category: number) => {
+      const { undo, ...result } = await cash(unwrap(api.PUT('/api/category-payments', { body: { payments, category } })))
+      return {
+        ...result,
+        undo: undo ? () => cash(unwrap(api.POST('/api/undo/{id}', { params: { path: { id: undo } } }))) : undefined,
+      }
+    },
     save: (transaction: Transaction, { category, note }: TransactionFields) => update(transaction, { category, note: note ?? '' }),
     cash: tools,
     /** Payments in other accounts that can be the other side of this one. */

@@ -572,6 +572,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/category-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose one category for several payments by hand; transfers and payments of debts stay what they are */
+        put: operations["categorize-payments"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/computer": {
         parameters: {
             query?: never;
@@ -2330,6 +2347,40 @@ export interface components {
             categories: components["schemas"]["Category"][];
             /** @description The categories chosen by hand last, the newest first */
             recent: number[];
+        };
+        "Categorize-paymentsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Categorize-paymentsRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            category: number;
+            payments: number[];
+        };
+        CategorizedBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CategorizedBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Transfers and payments of debts, left as they were
+             */
+            left: number;
+            /**
+             * Format: int64
+             * @description How many payments have the category now
+             */
+            payments: number;
+            /**
+             * Format: int64
+             * @description Undoes it, while nothing else was changed; 0: nothing changed
+             */
+            undo: number;
         };
         Category: {
             /**
@@ -6024,6 +6075,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "categorize-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Categorize-paymentsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizedBody"];
+                };
             };
             /** @description Error */
             default: {

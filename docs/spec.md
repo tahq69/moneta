@@ -319,8 +319,10 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots and in ca
   - Choose tags…
   - Edit note
 - **Bulk selection** (idea): select rows and open the same wizard for all of them (the conditions
-  start empty and the selection is the "matches"). First only for tags: "Choose several" puts a tick on every row, a
+  start empty and the selection is the "matches"). For tags and categories: "Choose several" puts a tick on every row, a
   button chooses a whole day or everything on the page, and one tag list adds or removes tags for all of them (§7.9).
+  "Category" opens the list of categories once for all of them: they are chosen by hand (locked), in one step with one
+  undo. Transfers and payments of debts stay what they are, and the message says how many.
 - Tag chips on rows and a tag filter (§7.9). With the filter on, the page leads to what the tag cost.
 - The **month summary** stands beside the list (above it on phones): a ring of what came in, filled with
   what was spent by category, and the same as a list. Choosing a category there filters the payments and

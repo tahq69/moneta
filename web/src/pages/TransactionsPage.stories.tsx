@@ -509,6 +509,31 @@ export const TagSeveralOnPhone = meta.story({
   },
 })
 
+/** One category for several payments at once. A transfer among them stays, and the message says so. */
+export const CategorySeveral = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Choose several' }))
+    const bar = within(await canvas.findByRole('region', { name: 'Several payments' }))
+    await expect(bar.getByRole('button', { name: 'Category' })).toBeDisabled()
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Old Town Bistro' }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Cinema Riverside' }))
+    await userEvent.click(bar.getByRole('button', { name: 'Category' }))
+    await userEvent.click((await screen.findAllByRole('option', { name: 'Transport › Fuel' }))[0])
+    await screen.findByText('2 payments: Transport › Fuel.')
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  },
+})
+export const CategorySeveralOnPhone = meta.story({
+  globals: onPhone,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Choose several' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Choose all here' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Category' }))
+    await userEvent.click((await screen.findAllByRole('option', { name: 'Transport › Fuel' }))[0])
+    await screen.findByText(/payments: Transport › Fuel\. \d+ transfers? or debt payments? left as (it was|they were)\./)
+  },
+})
+
 /** A trip is often a few whole days. */
 export const WholeDay = meta.story({
   play: async ({ canvas, userEvent }) => {

@@ -279,6 +279,26 @@ func registerTransactions(a huma.API, d Deps) {
 	})
 
 	huma.Register(a, huma.Operation{
+		OperationID: "categorize-payments",
+		Method:      http.MethodPut,
+		Path:        "/api/category-payments",
+		Summary:     "Choose one category for several payments by hand; transfers and payments of debts stay what they are",
+		Tags:        tags,
+	}, func(ctx context.Context, in *struct {
+		Body struct {
+			Category int64   `json:"category" minimum:"1"`
+			Payments []int64 `json:"payments" nullable:"false" minItems:"1" maxItems:"100000"`
+		}
+	},
+	) (*CategorizedOutput, error) {
+		done, err := d.Transactions.Categorize(ctx, mustUser(ctx), in.Body.Payments, in.Body.Category)
+		if err != nil {
+			return nil, err
+		}
+		return &CategorizedOutput{Body: CategorizedBody{Payments: done.Payments, Left: done.Left, Undo: done.Undo}}, nil
+	})
+
+	huma.Register(a, huma.Operation{
 		OperationID:   "create-cash-payment",
 		Method:        http.MethodPost,
 		Path:          "/api/cash",
@@ -424,6 +444,18 @@ func registerTransactions(a huma.API, d Deps) {
 	) (*struct{}, error) {
 		return nil, d.Transfers.DeleteCount(ctx, mustUser(ctx), in.ID)
 	})
+}
+
+// CategorizedBody is what choosing a category for several payments did.
+type CategorizedBody struct {
+	Payments int   `json:"payments" doc:"How many payments have the category now"`
+	Left     int   `json:"left" doc:"Transfers and payments of debts, left as they were"`
+	Undo     int64 `json:"undo" doc:"Undoes it, while nothing else was changed; 0: nothing changed"`
+}
+
+// CategorizedOutput answers categorize-payments.
+type CategorizedOutput struct {
+	Body CategorizedBody
 }
 
 func cashOutput(id int64, err error) (*CashOutput, error) {
