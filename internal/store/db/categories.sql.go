@@ -74,7 +74,7 @@ func (q *Queries) CountPaymentsByCategory(ctx context.Context, householdID int64
 const createCategory = `-- name: CreateCategory :one
 INSERT INTO categories (household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at
+RETURNING id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at, position
 `
 
 type CreateCategoryParams struct {
@@ -117,6 +117,7 @@ func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) 
 		&i.Tax,
 		&i.SeedKey,
 		&i.CreatedAt,
+		&i.Position,
 	)
 	return i, err
 }
@@ -139,7 +140,7 @@ func (q *Queries) DeleteCategory(ctx context.Context, arg DeleteCategoryParams) 
 }
 
 const getCategory = `-- name: GetCategory :one
-SELECT id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at FROM categories WHERE id = ? AND household_id = ?
+SELECT id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at, position FROM categories WHERE id = ? AND household_id = ?
 `
 
 type GetCategoryParams struct {
@@ -163,12 +164,13 @@ func (q *Queries) GetCategory(ctx context.Context, arg GetCategoryParams) (Categ
 		&i.Tax,
 		&i.SeedKey,
 		&i.CreatedAt,
+		&i.Position,
 	)
 	return i, err
 }
 
 const listCategories = `-- name: ListCategories :many
-SELECT id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at FROM categories WHERE household_id = ? ORDER BY id
+SELECT id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at, position FROM categories WHERE household_id = ? ORDER BY position, id
 `
 
 func (q *Queries) ListCategories(ctx context.Context, householdID int64) ([]Category, error) {
@@ -193,6 +195,7 @@ func (q *Queries) ListCategories(ctx context.Context, householdID int64) ([]Cate
 			&i.Tax,
 			&i.SeedKey,
 			&i.CreatedAt,
+			&i.Position,
 		); err != nil {
 			return nil, err
 		}
@@ -221,6 +224,24 @@ type MoveCategoryPaymentsParams struct {
 // The payments of a deleted category go to another one; who chose them stays.
 func (q *Queries) MoveCategoryPayments(ctx context.Context, arg MoveCategoryPaymentsParams) error {
 	_, err := q.db.ExecContext(ctx, moveCategoryPayments, arg.ToID, arg.FromID, arg.HouseholdID)
+	return err
+}
+
+const putCategoryLast = `-- name: PutCategoryLast :exec
+UPDATE categories SET position = (
+    SELECT max(c.position) + 1 FROM categories c WHERE c.household_id = categories.household_id
+)
+WHERE categories.id = ? AND categories.household_id = ?
+`
+
+type PutCategoryLastParams struct {
+	ID          int64
+	HouseholdID int64
+}
+
+// A new category, and one moved into or out of another, comes after all the others.
+func (q *Queries) PutCategoryLast(ctx context.Context, arg PutCategoryLastParams) error {
+	_, err := q.db.ExecContext(ctx, putCategoryLast, arg.ID, arg.HouseholdID)
 	return err
 }
 
@@ -270,6 +291,21 @@ func (q *Queries) SetCategoriesSeeded(ctx context.Context, id int64) error {
 	return err
 }
 
+const setCategoryPosition = `-- name: SetCategoryPosition :exec
+UPDATE categories SET position = ? WHERE id = ? AND household_id = ?
+`
+
+type SetCategoryPositionParams struct {
+	Position    int64
+	ID          int64
+	HouseholdID int64
+}
+
+func (q *Queries) SetCategoryPosition(ctx context.Context, arg SetCategoryPositionParams) error {
+	_, err := q.db.ExecContext(ctx, setCategoryPosition, arg.Position, arg.ID, arg.HouseholdID)
+	return err
+}
+
 const setChildrenColor = `-- name: SetChildrenColor :exec
 UPDATE categories SET color = ? WHERE parent_id = ? AND household_id = ?
 `
@@ -289,7 +325,7 @@ func (q *Queries) SetChildrenColor(ctx context.Context, arg SetChildrenColorPara
 const updateCategory = `-- name: UpdateCategory :one
 UPDATE categories SET parent_id = ?, name_en = ?, name_lv = ?, name_ru = ?, icon = ?, color = ?, tax = ?
 WHERE id = ? AND household_id = ?
-RETURNING id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at
+RETURNING id, household_id, parent_id, kind, name_en, name_lv, name_ru, icon, color, tax, seed_key, created_at, position
 `
 
 type UpdateCategoryParams struct {
@@ -330,6 +366,7 @@ func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) 
 		&i.Tax,
 		&i.SeedKey,
 		&i.CreatedAt,
+		&i.Position,
 	)
 	return i, err
 }

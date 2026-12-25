@@ -555,6 +555,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/categories/{id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a category at another place among those beside it */
+        put: operations["move-category"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/computer": {
         parameters: {
             query?: never;
@@ -3320,6 +3337,19 @@ export interface components {
              */
             to?: number;
         };
+        "Move-categoryRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Move-categoryRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description From 0, among those of its kind inside the same category
+             */
+            position: number;
+        };
         "Move-ruleRequest": {
             /**
              * Format: uri
@@ -5954,6 +5984,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "move-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Move-categoryRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

@@ -185,6 +185,79 @@ func TestCategories(t *testing.T) {
 	c.do(http.MethodDelete, categoryPath(taxi.ID), nil).want(http.StatusNotFound)
 }
 
+// names are the English names of the categories of one kind inside one category (0: the main
+// ones), in the order of the lists.
+func (c *client) names(kind string, parent int64) []string {
+	c.app.t.Helper()
+	var out []string
+	for _, x := range c.categories().Categories {
+		if x.Kind == kind && x.Parent == parent {
+			out = append(out, x.Names.En)
+		}
+	}
+	return out
+}
+
+func movePath(id int64) string { return categoryPath(id) + "/position" }
+
+func TestCategoryOrder(t *testing.T) {
+	app := newTestApp(t)
+	c := app.setUp()
+	mains := c.names("spending", 0)
+	income := c.names("income", 0)
+	transport := c.category("Transport")
+	inside := c.names("spending", transport.ID)
+
+	// A main category moves among the main ones of its kind.
+	last := c.category(mains[len(mains)-1])
+	c.do(http.MethodPut, movePath(last.ID), obj{"position": 0}).want(http.StatusNoContent)
+	want := append([]string{last.Names.En}, mains[:len(mains)-1]...)
+	if got := c.names("spending", 0); !slices.Equal(got, want) {
+		t.Fatalf("main ones %v, want %v", got, want)
+	}
+	// One inside moves inside its parent; a place past the end is the last one.
+	c.do(http.MethodPut, movePath(c.category(inside[0]).ID), obj{"position": 99}).want(http.StatusNoContent)
+	wantInside := append(slices.Clone(inside[1:]), inside[0])
+	if got := c.names("spending", transport.ID); !slices.Equal(got, wantInside) {
+		t.Fatalf("inside %v, want %v", got, wantInside)
+	}
+	if got := c.names("income", 0); !slices.Equal(got, income) {
+		t.Fatalf("income moved too: %v", got)
+	}
+
+	// New ones go to the end, and so does one that moves into another category.
+	var made categoryBody
+	fishing := obj{"names": obj{"en": "Fishing"}, "kind": "spending", "icon": "shapes", "color": 1}
+	c.do(http.MethodPost, "/api/categories", fishing).want(http.StatusCreated).decode(&made)
+	if got := c.names("spending", 0); got[len(got)-1] != "Fishing" {
+		t.Fatalf("a new one is at %v", got)
+	}
+	c.do(http.MethodPut, categoryPath(made.ID), with(fishing, obj{"parent": transport.ID})).want(http.StatusOK)
+	if got := c.names("spending", transport.ID); !slices.Equal(got, append(wantInside, "Fishing")) {
+		t.Fatalf("moved into Transport: %v", got)
+	}
+	// Changing anything else does not move it.
+	c.do(http.MethodPut, categoryPath(last.ID), obj{"names": obj{"en": "Renamed"}, "kind": "spending", "icon": "shapes", "color": 2}).
+		want(http.StatusOK)
+	if got := c.names("spending", 0); got[0] != "Renamed" {
+		t.Fatalf("renaming moved it: %v", got)
+	}
+
+	c.do(http.MethodPut, movePath(999999), obj{"position": 0}).want(http.StatusNotFound)
+	c.do(http.MethodPut, movePath(made.ID), obj{"position": -1}).want(http.StatusUnprocessableEntity)
+
+	// Another household can neither move these nor sees its own order change.
+	other := app.otherHousehold()
+	if theirs := other.names("spending", 0); !slices.Equal(theirs, mains) {
+		t.Fatalf("their order %v, want the ready-made %v", theirs, mains)
+	}
+	before := c.names("spending", 0)
+	other.do(http.MethodPut, movePath(last.ID), obj{"position": 3}).want(http.StatusNotFound)
+	if got := c.names("spending", 0); !slices.Equal(got, before) {
+		t.Fatalf("another household moved it: %v", got)
+	}
+}
+
 func TestTransactions(t *testing.T) {
 	_, c, checking := imported(t)
 	page := c.transactions("")

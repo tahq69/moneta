@@ -89,4 +89,8 @@ func TestUpdateFrom010KeepsEverything(t *testing.T) {
 	if changed != 1 {
 		t.Errorf("repairs rules in the old database: %d, want 1", changed)
 	}
+	// 00004: categories keep the order they had, so nothing moves by itself.
+	if got := texts(t.Context(), t, s.sql, "SELECT id || '' FROM categories WHERE position <> id"); len(got) != 0 {
+		t.Errorf("categories out of the old order: %v", got)
+	}
 }

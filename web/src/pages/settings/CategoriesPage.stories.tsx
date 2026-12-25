@@ -25,6 +25,47 @@ export const Income = meta.story({
   },
 })
 
+/** The names of the lines, top to bottom. */
+const order = (canvas: { getAllByRole: (role: 'button', options: { name: RegExp }) => HTMLElement[] }) =>
+  canvas.getAllByRole('button', { name: /^Move / }).map((handle) => handle.getAttribute('aria-label')!.slice(6, -1))
+
+/** With the keyboard: a main category goes down with the ones inside it, one inside stays inside. */
+export const Reordered = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const move = async (name: string) => {
+      const before = order(canvas)
+      canvas.getByRole('button', { name: `Move “${name}”` }).focus()
+      await userEvent.keyboard(' ')
+      await screen.findByText(new RegExp(`“${name}” is taken`))
+      await userEvent.keyboard('{ArrowDown}')
+      await screen.findByText(new RegExp(`“${name}” is now number 2`))
+      await userEvent.keyboard(' ')
+      await waitFor(() => expect(order(canvas)).not.toEqual(before))
+    }
+    await canvas.findByRole('button', { name: /^Groceries/ })
+    const first = order(canvas)[0]
+    await move(first)
+    await expect(order(canvas).indexOf(first)).toBeGreaterThan(0)
+    await move('Fuel')
+  },
+})
+
+/** A tall block, a category with others inside, goes up past a short one. */
+export const ReorderedUp = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole('button', { name: /^Groceries/ })
+    const [first, second] = order(canvas)
+    canvas.getByRole('button', { name: `Move “${second}”` }).focus()
+    await userEvent.keyboard(' ')
+    await screen.findByText(new RegExp(`“${second}” is taken`))
+    await userEvent.keyboard('{ArrowUp}')
+    await screen.findByText(new RegExp(`“${second}” is now number 1`))
+    await userEvent.keyboard(' ')
+    await waitFor(() => expect(order(canvas)[0]).toBe(second))
+    await expect(order(canvas)).toContain(first)
+  },
+})
+
 export const AddInside = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Add a category' }))

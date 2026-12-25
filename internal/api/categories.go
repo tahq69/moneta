@@ -115,6 +115,23 @@ func registerCategories(a huma.API, d Deps) {
 	})
 
 	huma.Register(a, huma.Operation{
+		OperationID:   "move-category",
+		Method:        http.MethodPut,
+		Path:          "/api/categories/{id}/position",
+		Summary:       "Put a category at another place among those beside it",
+		Tags:          tags,
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, in *struct {
+		CategoryPath
+		Body struct {
+			Position int `json:"position" minimum:"0" doc:"From 0, among those of its kind inside the same category"`
+		}
+	},
+	) (*struct{}, error) {
+		return nil, d.Categories.Move(ctx, mustUser(ctx), in.ID, in.Body.Position)
+	})
+
+	huma.Register(a, huma.Operation{
 		OperationID:   "delete-category",
 		Method:        http.MethodDelete,
 		Path:          "/api/categories/{id}",

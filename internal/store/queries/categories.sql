@@ -1,5 +1,5 @@
 -- name: ListCategories :many
-SELECT * FROM categories WHERE household_id = ? ORDER BY id;
+SELECT * FROM categories WHERE household_id = ? ORDER BY position, id;
 
 -- name: GetCategory :one
 SELECT * FROM categories WHERE id = ? AND household_id = ?;
@@ -13,6 +13,16 @@ RETURNING *;
 UPDATE categories SET parent_id = ?, name_en = ?, name_lv = ?, name_ru = ?, icon = ?, color = ?, tax = ?
 WHERE id = ? AND household_id = ?
 RETURNING *;
+
+-- A new category, and one moved into or out of another, comes after all the others.
+-- name: PutCategoryLast :exec
+UPDATE categories SET position = (
+    SELECT max(c.position) + 1 FROM categories c WHERE c.household_id = categories.household_id
+)
+WHERE categories.id = ? AND categories.household_id = ?;
+
+-- name: SetCategoryPosition :exec
+UPDATE categories SET position = ? WHERE id = ? AND household_id = ?;
 
 -- A category inside another one has the colour of its parent.
 -- name: SetChildrenColor :exec

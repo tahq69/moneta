@@ -3263,6 +3263,30 @@
         ],
         "type": "object"
       },
+      "Move-categoryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Move-categoryRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "position": {
+            "description": "From 0, among those of its kind inside the same category",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position"
+        ],
+        "type": "object"
+      },
       "Move-ruleRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8040,6 +8064,51 @@
           }
         },
         "summary": "Change a category; the ones inside take its colour",
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/api/categories/{id}/position": {
+      "put": {
+        "operationId": "move-category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Move-categoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put a category at another place among those beside it",
         "tags": [
           "categories"
         ]

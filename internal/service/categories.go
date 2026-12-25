@@ -141,7 +141,45 @@ func createSeed(ctx context.Context, q *db.Queries, householdID int64, kind stri
 	if err != nil {
 		return 0, fmt.Errorf("adding the category %s: %w", c.Key, err)
 	}
-	return row.ID, nil
+	return row.ID, putLast(ctx, q, householdID, row.ID)
+}
+
+func putLast(ctx context.Context, q *db.Queries, householdID, id int64) error {
+	if err := q.PutCategoryLast(ctx, db.PutCategoryLastParams{ID: id, HouseholdID: householdID}); err != nil {
+		return fmt.Errorf("placing the category: %w", err)
+	}
+	return nil
+}
+
+// Move puts a category at another place, from 0, among those of its kind inside the same
+// category, or among the main ones. The household has one order.
+func (s *Categories) Move(ctx context.Context, user db.User, id int64, to int) error {
+	return s.store.Tx(ctx, func(q *db.Queries) error {
+		all, err := q.ListCategories(ctx, user.HouseholdID)
+		if err != nil {
+			return fmt.Errorf("listing categories: %w", err)
+		}
+		i := slices.IndexFunc(all, func(c db.Category) bool { return c.ID == id })
+		if i < 0 {
+			return ErrNotFound
+		}
+		moved := all[i]
+		beside := slices.DeleteFunc(all, func(c db.Category) bool { return c.Kind != moved.Kind || c.ParentID != moved.ParentID })
+		// They share out the positions they had, so the others stay where they are.
+		positions := make([]int64, len(beside))
+		for i, c := range beside {
+			positions[i] = c.Position
+		}
+		beside = slices.DeleteFunc(beside, func(c db.Category) bool { return c.ID == id })
+		beside = slices.Insert(beside, min(max(to, 0), len(beside)), moved)
+		for i, c := range beside {
+			err := q.SetCategoryPosition(ctx, db.SetCategoryPositionParams{Position: positions[i], ID: c.ID, HouseholdID: user.HouseholdID})
+			if err != nil {
+				return fmt.Errorf("ordering categories: %w", err)
+			}
+		}
+		return nil
+	})
 }
 
 // CategoryInput is what the category form sends. The kind is chosen once, when it is made.
@@ -222,6 +260,8 @@ func (s *Categories) save(ctx context.Context, user db.User, id int64, in Catego
 			return ErrCategoryNameTaken
 		}
 		tax := sql.NullString{String: in.Tax, Valid: in.Tax != ""}
+		// A new one, and one that moves into or out of another, goes to the end.
+		last := id == 0 || slices.ContainsFunc(all, func(c db.Category) bool { return c.ID == id && c.ParentID != parent })
 		var row db.Category
 		if id == 0 {
 			row, err = q.CreateCategory(ctx, db.CreateCategoryParams{
@@ -241,6 +281,11 @@ func (s *Categories) save(ctx context.Context, user db.User, id int64, in Catego
 		}
 		if err != nil {
 			return fmt.Errorf("saving the category: %w", err)
+		}
+		if last {
+			if err := putLast(ctx, q, user.HouseholdID, row.ID); err != nil {
+				return err
+			}
 		}
 		counts, err := paymentCounts(ctx, q, user.HouseholdID)
 		if err != nil {

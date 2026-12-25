@@ -522,6 +522,11 @@ For spending, "Tax refund": what its payments count as there (releases/vx.x.x.md
 user's own categories one name is enough; names in the other languages are optional, and where
 one is missing the app shows the name that was entered.
 
+**New**: people put the categories in their own order, with the handle of a line (mouse, finger or keyboard). Main
+categories move among those of their kind, inner ones inside their parent. The household has one order, and every list
+to choose a category from shows it (the recently used ones stay on top). A new category, and one moved into another,
+goes to the end. Sums, charts and the month summary stay sorted by amount.
+
 **New** (idea): merge two categories; drag a child to another parent.
 
 ### 6.6 Settings → Rules

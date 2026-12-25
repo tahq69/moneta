@@ -572,7 +572,7 @@
   },
   "categories": {
     "one": "Kategorija",
-    "description": "Pa kurām grupām sadalīti jūsu maksājumi.",
+    "description": "Pa kurām grupām sadalīti jūsu maksājumi. Velciet tās savā secībā: tāda tā būs arī izvēles sarakstos.",
     "add": "Pievienot kategoriju",
     "newTitle": "Jauna kategorija",
     "choose": "Izvēlieties kategoriju",

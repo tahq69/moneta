@@ -230,6 +230,10 @@ the owner's confirmation.
 | 2026-12-24 | 1.1 brings only improvements to what exists, no new features. The tax refund report has no release; it and all other ideas without one are in [releases/vx.x.x.md](releases/vx.x.x.md) (was `spec-v1.1.md`) | Owner decision |
 | 2026-12-25 | A whole year is the same `month` filter with four digits (`month=2025`), in the address, the API and the answer; the router gets it as a number, else it writes the text with quotes | One field says what time the page is about, so arrows, filters and summary need no second one |
 
+- Categories have one order for the household, like the categories themselves (0.1.1, assumed, confirm later). It is
+  `categories.position` (migration 00004, filled from the ids, the order the lists had; 00003 is that of "Used lately").
+  A new category, and one moved into or out of another, goes to the end.
+
 ## Notes for later milestones
 
 - M2: the invented Revolut format of the prototype (`web/.storybook/fakeStatements.ts`) still uses "Completed Date" as the

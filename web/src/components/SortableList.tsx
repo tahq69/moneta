@@ -1,6 +1,6 @@
 import {
   type Announcements,
-  closestCenter,
+  type CollisionDetection,
   DndContext,
   type DragEndEvent,
   KeyboardSensor,
@@ -19,6 +19,24 @@ import { useTranslation } from 'react-i18next'
 
 import { reducedMotion } from '@/lib/motion'
 
+// Lines differ in height, the more so with a list inside, so their centres say little: a tall one would stay closest
+// to its own place. The pointer counts, or with the keyboard the edge that goes ahead: the top going up, the bottom
+// going down, which is where dnd-kit puts the line it moves.
+const nearestLine: CollisionDetection = ({ active, collisionRect, droppableContainers, droppableRects, pointerCoordinates }) => {
+  const edge = collisionRect.top < (active.rect.current.initial?.top ?? collisionRect.top) ? 'top' : 'bottom'
+  return droppableContainers
+    .flatMap((droppableContainer) => {
+      const { id } = droppableContainer
+      const rect = droppableRects.get(id)
+      if (!rect) return []
+      const value = pointerCoordinates
+        ? Math.max(rect.top - pointerCoordinates.y, pointerCoordinates.y - rect.bottom, 0)
+        : Math.abs(collisionRect[edge] - rect[edge])
+      return [{ id, data: { droppableContainer, value } }]
+    })
+    .toSorted((a, b) => a.data.value - b.data.value)
+}
+
 type Props<Item> = {
   items: Item[]
   nameOf: (item: Item) => string
@@ -27,10 +45,12 @@ type Props<Item> = {
   /** Without handles: the order cannot be changed now, such as when only some items are shown. */
   fixed?: boolean
   children: (item: Item, place: number) => ReactNode
+  /** What goes along with a line, under it, such as a list of its own. */
+  inside?: (item: Item) => ReactNode
 }
 
 /** A list whose order people change with the handle of a line: with a mouse, a finger, or the arrow keys. */
-export function SortableList<Item extends { id: number }>({ items, nameOf, onMove, fixed, children }: Props<Item>) {
+export function SortableList<Item extends { id: number }>({ items, nameOf, onMove, fixed, children, inside }: Props<Item>) {
   const { t } = useTranslation()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -65,7 +85,7 @@ export function SortableList<Item extends { id: number }>({ items, nameOf, onMov
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={nearestLine}
       modifiers={[restrictToVerticalAxis, restrictToParentElement]}
       accessibility={{ announcements, screenReaderInstructions: { draggable: t('sort.how') } }}
       onDragEnd={end}
@@ -73,7 +93,7 @@ export function SortableList<Item extends { id: number }>({ items, nameOf, onMov
       <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={fixed}>
         <ul>
           {items.map((item, i) => (
-            <Line key={item.id} id={item.id} name={nameOf(item)} fixed={fixed}>
+            <Line key={item.id} id={item.id} name={nameOf(item)} fixed={fixed} inside={inside?.(item)}>
               {children(item, i)}
             </Line>
           ))}
@@ -83,29 +103,34 @@ export function SortableList<Item extends { id: number }>({ items, nameOf, onMov
   )
 }
 
-function Line({ id, name, fixed, children }: { id: number; name: string; fixed?: boolean; children: ReactNode }) {
+type LineProps = { id: number; name: string; fixed?: boolean; inside?: ReactNode; children: ReactNode }
+
+function Line({ id, name, fixed, inside, children }: LineProps) {
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition: reducedMotion() ? undefined : transition }}
-      className={cn('flex items-center gap-1 rounded-2xl', isDragging && 'relative z-10 bg-popover shadow-lg')}
+      className={cn('rounded-2xl', isDragging && 'relative z-10 bg-popover shadow-lg')}
     >
-      {!fixed && (
-        <button
-          ref={setActivatorNodeRef}
-          type="button"
-          aria-label={t('sort.handle', { name })}
-          aria-describedby={attributes['aria-describedby']}
-          {...listeners}
-          // touch-none: a finger on the handle moves the line and not the page.
-          className="-ml-3 grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring active:cursor-grabbing"
-        >
-          <GripVerticalIcon aria-hidden className="size-5" />
-        </button>
-      )}
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="flex items-center gap-1">
+        {!fixed && (
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            aria-label={t('sort.handle', { name })}
+            aria-describedby={attributes['aria-describedby']}
+            {...listeners}
+            // touch-none: a finger on the handle moves the line and not the page.
+            className="-ml-3 grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring active:cursor-grabbing"
+          >
+            <GripVerticalIcon aria-hidden className="size-5" />
+          </button>
+        )}
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+      {inside}
     </li>
   )
 }

@@ -49,6 +49,8 @@ export function useCategoryActions() {
           ? unwrap(api.PUT('/api/categories/{id}', { params: { path: { id: category.id } }, body }))
           : unwrap(api.POST('/api/categories', { body })),
       ),
+    move: ({ id }: Category, position: number) =>
+      changed(unwrap(api.PUT('/api/categories/{id}/position', { params: { path: { id } }, body: { position } }))),
     remove: ({ id }: Category, to?: number) =>
       changed(unwrap(api.DELETE('/api/categories/{id}', { params: { path: { id }, query: { to } } }))),
   }

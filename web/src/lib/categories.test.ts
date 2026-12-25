@@ -1,4 +1,4 @@
-import { type Category, categoryTree, matchesCategory, viewCategories } from '@/lib/categories'
+import { type Category, categoryTree, matchesCategory, moveCategory, viewCategories } from '@/lib/categories'
 
 const category = (id: number, names: Category['names'], more: Partial<Category> = {}): Category => ({
   id,
@@ -43,6 +43,13 @@ describe('matchesCategory', () => {
     ['', [1, 2, 3, 4, 5]],
     ['xyz', []],
   ])('%s', (query, ids) => expect(found(query)).toEqual(ids))
+})
+
+it('moves a category among those beside it only', () => {
+  const ids = (moved: number, to: number) => moveCategory(categories, categories[moved - 1], to).map((c) => c.id)
+  expect(ids(4, 0)).toEqual([4, 1, 3, 2, 5]) // the main spending ones share their places
+  expect(ids(1, 2)).toEqual([2, 4, 3, 1, 5])
+  expect(ids(3, 1)).toEqual([1, 2, 3, 4, 5]) // alone inside Transport
 })
 
 it('lists every category after the one it is in', () => {

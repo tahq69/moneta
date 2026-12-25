@@ -9,20 +9,24 @@ import { ListRow } from '@/components/ListRow'
 import { LoadFailed } from '@/components/LoadFailed'
 import { CategoryMark } from '@/components/Mark'
 import { PanelSection } from '@/components/PanelSection'
+import { SortableList } from '@/components/SortableList'
 import { TogglePill } from '@/components/TogglePill'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
+  besideOf,
   type Category,
   type CategoryFields,
   type CategoryKind,
   categoryName,
-  categoryTree,
+  moveCategory,
   useCategories,
 } from '@/lib/categories'
 
 type Actions = {
   onSave: (fields: CategoryFields, category?: Category) => Promise<unknown>
+  /** The category goes to another place among those beside it, from 0. */
+  onMove: (category: Category, to: number) => Promise<unknown>
   /** What used it goes to another category. Without `to` nothing used it. */
   onDelete: (category: Category, to?: number) => Promise<unknown>
 }
@@ -36,13 +40,14 @@ type Props = Actions & {
 /** The categories of the household on the server. */
 export function Categories() {
   const list = useCategoryList()
-  const { save, remove } = useCategoryActions()
+  const { save, move, remove } = useCategoryActions()
   return (
     <CategoriesPage
       categories={list.data?.categories}
       error={list.error?.message}
       onRetry={() => void list.refetch()}
       onSave={save}
+      onMove={move}
       onDelete={remove}
     />
   )
@@ -70,10 +75,13 @@ export function CategoriesPage({ categories, error, onRetry, ...actions }: Props
   )
 }
 
-function CategoryList({ categories, onSave, onDelete }: Actions & { categories: Category[] }) {
+function CategoryList({ categories, onSave, onMove, onDelete }: Actions & { categories: Category[] }) {
   const { t, i18n } = useTranslation()
   const [kind, setKind] = useState<CategoryKind>('spending')
   const views = useCategories(categories)
+  // The order people just chose shows while it is being saved.
+  const [moved, setMoved] = useState<Category[]>()
+  const shown = moved ?? categories
   // The category stays while the sheet slides out, and every opening starts afresh.
   const [sheet, setSheet] = useState<{ open: boolean; category?: Category; time: number }>({ open: false, time: 0 })
   const show = (category?: Category) => setSheet((s) => ({ open: true, category, time: s.time + 1 }))
@@ -85,6 +93,39 @@ function CategoryList({ categories, onSave, onDelete }: Actions & { categories: 
       .join(' · ')
   const unused = ({ id }: Category) =>
     categories.some(({ parent }) => parent === id) ? undefined : t('categories.unused')
+
+  async function place(category: Category, to: number) {
+    setMoved(moveCategory(shown, category, to))
+    try {
+      await onMove(category, to)
+    } catch (problem) {
+      toast.error((problem as Error).message)
+    } finally {
+      setMoved(undefined)
+    }
+  }
+  const nameOf = (category: Category) => categoryName(category, i18n.language)
+  const row = (category: Category) => (
+    <ListRow
+      mark={<CategoryMark category={views.get(category.id)} />}
+      title={nameOf(category)}
+      detail={uses(category) || unused(category)}
+      onClick={() => show(category)}
+    />
+  )
+  const list = (parent?: number) => {
+    const items = besideOf(shown, kind, parent)
+    return (
+      <SortableList
+        items={items}
+        nameOf={nameOf}
+        onMove={(from, to) => void place(items[from], to)}
+        inside={parent === undefined ? ({ id }) => <div className="pl-10">{list(id)}</div> : undefined}
+      >
+        {row}
+      </SortableList>
+    )
+  }
 
   async function remove(category: Category, to?: number) {
     const name = categoryName(category, i18n.language)
@@ -118,18 +159,7 @@ function CategoryList({ categories, onSave, onDelete }: Actions & { categories: 
           {t('categories.add')}
         </Button>
       </div>
-      <ul>
-        {categoryTree(categories, kind).map((category) => (
-          <li key={category.id} className={category.parent === undefined ? undefined : 'pl-14'}>
-            <ListRow
-              mark={<CategoryMark category={views.get(category.id)} />}
-              title={categoryName(category, i18n.language)}
-              detail={uses(category) || unused(category)}
-              onClick={() => show(category)}
-            />
-          </li>
-        ))}
-      </ul>
+      {list()}
       <CategorySheet
         key={sheet.time}
         open={sheet.open}

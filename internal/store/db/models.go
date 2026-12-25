@@ -112,6 +112,7 @@ type Category struct {
 	Tax         sql.NullString
 	SeedKey     sql.NullString
 	CreatedAt   string
+	Position    int64
 }
 
 type ChainAnswer struct {

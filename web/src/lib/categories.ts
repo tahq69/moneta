@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { CategoryIconName } from '@/lib/categoryIcons'
 import { type Language, LANGUAGES } from '@/lib/i18n'
+import { moveItem } from '@/lib/rules'
 import type { TaxRule } from '@/lib/tax'
 
 // What the pages of categories show (docs/spec.md §6.4, §6.5, §10.4). The pages get these as props;
@@ -87,6 +88,18 @@ export function matchesCategory({ words }: CategoryView, query: string) {
   return plain(query)
     .split(/\s+/)
     .every((word) => words.includes(word))
+}
+
+/** The main categories of a kind, or those inside one of them, in their order. */
+export const besideOf = <C extends { parent?: number; kind: CategoryKind }>(all: C[], kind: CategoryKind, parent?: number): C[] =>
+  all.filter((c) => c.kind === kind && c.parent === parent)
+
+/** The category at another place among those beside it, as the server does it. */
+export function moveCategory<C extends { id: number; parent?: number; kind: CategoryKind }>(all: C[], moved: C, to: number): C[] {
+  const beside = besideOf(all, moved.kind, moved.parent)
+  const ordered = moveItem(beside, beside.findIndex((c) => c.id === moved.id), to)
+  let next = 0
+  return all.map((c) => (c.kind === moved.kind && c.parent === moved.parent ? ordered[next++] : c))
 }
 
 /** Parents in their order, each followed by the ones inside it. */

@@ -559,7 +559,7 @@
   },
   "categories": {
     "one": "Category",
-    "description": "What your payments are sorted into.",
+    "description": "What your payments are sorted into. Drag them into your own order: lists to choose from show it.",
     "add": "Add a category",
     "newTitle": "New category",
     "choose": "Choose a category",

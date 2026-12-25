@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { Category, CategoryFields } from '@/lib/categories'
+import { type Category, type CategoryFields, moveCategory } from '@/lib/categories'
 import type { TagLink } from '@/lib/tags'
 import {
   type Filters,
@@ -240,6 +240,10 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
             ? list.map((c) => (c.id === id ? { ...c, ...fields } : c.parent === id ? { ...c, color: fields.color } : c))
             : [...list, { id, payments: 0, rules: 0, ...fields }],
         )
+      },
+      async onMove(category: Category, to: number) {
+        await answer()
+        setCategories((list) => moveCategory(list, category, to))
       },
       async onDelete({ id }: Category, to?: number) {
         await answer()
