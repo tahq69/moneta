@@ -240,6 +240,7 @@ the owner's confirmation.
 - 2026-12-25, filters of Transactions (owner): all but the search are in one "Filters" row that opens, closed at first,
   with a tag for each filter that is on. Phones keep the button and sheet. The amounts are two fields without labels
   there on wide screens; a minus is ignored, only the size counts.
+- 2026-12-25, category list (owner, judged on before and after pictures): where a mouse points its lines are 32px with a small picture, so about twice as many show; for a finger, and in every other list, they stay as they were.
 
 ## Notes for later milestones
 

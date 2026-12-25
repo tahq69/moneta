@@ -93,7 +93,7 @@ export function CategoryPicker(props: Props) {
   const list = (className: string) => (
     <>
       {shown.length === 0 && <p className="px-4 py-6 text-center text-muted-foreground">{t('common.nothingFound')}</p>}
-      <ComboboxList aria-label={t('categories.choose')} className={className}>
+      <ComboboxList data-dense aria-label={t('categories.choose')} className={className}>
         {(group: Group) => (
           <ComboboxGroup key={group.value} items={group.items}>
             {group.value !== 'filter' && (
@@ -146,7 +146,7 @@ export function CategoryPicker(props: Props) {
         >
           {search}
           <ComboboxEmpty className="sr-only">{t('common.nothingFound')}</ComboboxEmpty>
-          {list('max-h-[min(26rem,calc(var(--available-height)-3.5rem))]')}
+          {list('max-h-[min(32rem,calc(var(--available-height)-3.5rem))]')}
         </ComboboxContent>
       </ComboboxPrimitive.Portal>
     </Combobox>

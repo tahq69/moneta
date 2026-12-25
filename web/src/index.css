@@ -230,6 +230,25 @@ body::before {
   padding-inline-start: 0.75rem;
 }
 
+/* A long list to choose one of, where a mouse points: lower rows, so more of it shows. Fingers keep the size above. */
+@media (pointer: fine) {
+  [data-dense] [data-slot='combobox-item'] {
+    min-height: 2rem;
+    padding-block: 0.25rem;
+  }
+  [data-dense] [data-slot='combobox-label'] {
+    padding-block: 0.5rem 0.25rem;
+  }
+  [data-dense] [data-slot='mark'] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  [data-dense] [data-slot='mark'] svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+
 /* A box to tick that a finger can hit. With only some of what it stands for ticked, it shows a line. */
 [data-slot='checkbox'] {
   width: 1.25rem;

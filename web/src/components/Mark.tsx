@@ -36,6 +36,7 @@ export function Mark({ color, children }: { color?: string; children: ReactNode 
   return (
     <span
       aria-hidden
+      data-slot="mark"
       className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary font-medium [&_svg]:size-5"
       style={color ? { background: `color-mix(in srgb, ${color} 30%, transparent)` } : undefined}
     >

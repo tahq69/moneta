@@ -517,6 +517,7 @@ there, and with "Cash payment" (§5.5) and "Count the cash" (§7.12).
 - Recently used categories on top; then the tree grouped by spending / income. Each person says how many are shown
   there, from 0 to 10 (4 until changed; 0 leaves the group out). What is in the group is that of the household.
 - On phones: a bottom sheet at full width with a search field.
+- Where a mouse points, the lines are low, so that many show at once; for a finger they stay high.
 - A search finds names with or without the marks over letters ("partika" finds "Pārtika").
 - In the transactions table the category column has a minimum width; the trigger shows the full
   name with a tooltip if it ever has to be cut.
