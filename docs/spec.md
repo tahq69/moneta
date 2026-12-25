@@ -1410,7 +1410,7 @@ New pages are designed there first, before the functions behind them exist.
 | --- | --- | --- |
 | Unit (Go) | `go test`, table-driven tests | Importers (golden files: fake statement → expected rows), rules engine, matching, payoff simulation, recurring detection, forecast, display names |
 | API (Go) | `httptest` + a temporary SQLite file per test, with real migrations | Every endpoint, household isolation, error messages in all three languages |
-| Migrations and updates (Go) | Fake databases created by each released version, kept in `testdata/db/v1.2.0.db` | The new version opens each old database, migrates it, and the key numbers (balances, counts, rules) are unchanged. This is how "updates never lose data" is tested |
+| Migrations and updates (Go) | Invented rows as each released version stored them, kept in `testdata/db/v1.2.0.sql` and put into that version's schema (no database file in git) | The new version opens each old database, migrates it, and the key numbers (balances, counts, rules) are unchanged. This is how "updates never lose data" is tested |
 | Components (web) | Storybook stories run as tests (Vitest in Edge, fake API), Vitest + React Testing Library for logic | Every component, block and page in each of its states, in light and dark, with an accessibility check; the wizard steps, the column mapper, the category picker, money and date formatting |
 | End to end | Playwright against the built .exe with a temporary data folder | First-run wizard → import a fake statement → categorize with the wizard → rule created → dashboard numbers; at desktop and phone widths, light and dark |
 | Installer smoke test (`task smoke`, Windows) | Node script (`installer/smoke.mjs`) | Install an old version silently, add data through the API, update from inside the app, run the installer over the running app, uninstall; the data is still there after each step. A release also does this from the previous release |
@@ -1528,7 +1528,7 @@ insurance payments), the Revolut rows ("to / from investment account", "to / fro
 | Phone | bite latvija, "bite ", lmt, tele2, "tet " |
 | Subscriptions | apple.com/bill, spotify, netflix, youtube, google, claude, openai, microsoft, disney |
 | Utilities | enefit, latvenergo, elektrum, rīgas ūdens, gaso, eco baltia, clean r, namu pārvald, dzīvokļu |
-| Repairs | depo, optimera, ksenukai, buvmaterial, būvmateriāl, k-rauta, ligo- |
+| Repairs | depo-veikals, optimera, ksenukai, buvmaterial, būvmateriāl, k-rauta, ligo- |
 | Insurance | insurance, apdrošin, mans.if.lv, balta, ergo insurance, gjensidige, compensa, "bta ", dzīvības apdrošināšan; equals "card payment: if" |
 | Pharmacy | apotheka, aptieka, benu, euroaptieka |
 | Cafes and restaurants | coffee, kafe, cafe, kafejn, kebab, street food, taco, pizza, mcdonald, hesburger, lido, wolt, restor, bistro |

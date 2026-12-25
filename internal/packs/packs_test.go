@@ -81,3 +81,31 @@ func TestRulePacksOrder(t *testing.T) {
 		}
 	}
 }
+
+// The DIY store is written "DEPO-VEIKALS": "depo" alone is also the start of a deposit.
+func TestRepairsAreNotDeposits(t *testing.T) {
+	var repairs []rules.Condition
+	for _, p := range RulePacks() {
+		for _, r := range p.Rules {
+			if p.SeedKey(r) == "latvia/repairs" {
+				repairs = r.Conditions
+			}
+		}
+	}
+	for who, want := range map[string]bool{
+		"DEPO-VEIKALS":  true,
+		"Depo-veikals":  true,
+		"Optimera":      true,
+		"Ksenukai":      true,
+		"Būvmateriāli":  true,
+		"K-Rauta":       true,
+		"Ligo-serviss":  true,
+		"Deposit":       false,
+		"Depozīts":      false,
+		"Term depozita": false,
+	} {
+		if got := rules.Fits(repairs, rules.Payment{Amount: -100, Who: who}); got != want {
+			t.Errorf("%q: %v, want %v", who, got, want)
+		}
+	}
+}

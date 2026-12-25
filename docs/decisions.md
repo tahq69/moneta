@@ -158,6 +158,7 @@ the owner's confirmation.
 | 2026-12-18 | An account with payments cannot be deleted, only archived. Undoing its imports frees it again | Spec §6.1 |
 | 2026-12-18 | The file goes to the server as base64 in JSON, with how to read it in the same request; nothing is kept between reading and importing | One request each time, and the import reads exactly what was shown |
 | 2026-12-18 | The ready-made categories are data in `internal/packs`, given to a household the first time categories are asked for, and only once: those it deletes stay deleted | A migration cannot know the households of a restored backup; the rule packs (M4) find them by their key |
+| 2026-12-25 | A fix of a ready-made rule reaches households by a migration, only where their copy still has the ready-made words. Sorted payments stay until "Apply all rules" (release 0.1.1) | A rule people changed is theirs, and nothing changes unseen |
 | 2026-12-18 | A payment without a category counts by its sign in the month summary: money in is income, money out is spending (assumed, confirm later) | Wages that are not sorted yet are still money that came in |
 | 2026-12-18 | Money back in a spending category makes that category smaller instead of being income (assumed, confirm later) | A returned purchase did not cost anything |
 | 2026-12-18 | "Last used categories" are the four chosen by hand last | Spec §6.4; rules choose many at once and would push them out |

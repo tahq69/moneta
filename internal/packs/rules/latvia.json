@@ -9,7 +9,7 @@
     { "key": "phone", "category": "phone", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["bite latvija", "bite ", "lmt", "tele2", "tet "] }] },
     { "key": "subscriptions", "category": "subscriptions", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["apple.com/bill", "spotify", "netflix", "youtube", "google", "claude", "openai", "microsoft", "disney"] }] },
     { "key": "utilities", "category": "utilities", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["enefit", "latvenergo", "elektrum", "rīgas ūdens", "gaso", "eco baltia", "clean r", "namu pārvald", "dzīvokļu"] }] },
-    { "key": "repairs", "category": "repairs", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["depo", "optimera", "ksenukai", "būvmateriāl", "k-rauta", "ligo-"] }] },
+    { "key": "repairs", "category": "repairs", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["depo-veikals", "optimera", "ksenukai", "būvmateriāl", "k-rauta", "ligo-"] }] },
     { "key": "insurance", "category": "insurance", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["insurance", "apdrošin", "mans.if.lv", "balta", "ergo insurance", "gjensidige", "compensa", "bta "] }] },
     { "key": "insurance-if", "category": "insurance", "conditions": [{ "kind": "text", "place": "any", "fit": "is", "words": ["card payment: if"] }] },
     { "key": "pharmacy", "category": "pharmacy", "conditions": [{ "kind": "text", "place": "any", "fit": "contains", "words": ["apotheka", "aptieka", "benu", "euroaptieka"] }] },

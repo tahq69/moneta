@@ -92,7 +92,7 @@ internal/packs/      ready-made statement formats, categories and rules (rules/*
 web/                 React app (Vite); web/embed.go embeds web/dist into the Go binary; web/licenses.ts writes
                      licenses.txt of what ships into the build
 web/.storybook/      Storybook setup; fakeApi.ts answers the API calls of the stories
-testdata/            invented statements (fake old-version databases to come)
+testdata/            invented statements; db/ invented rows of each released version (.sql), for the upgrade test
 installer/           Inno Setup script, build.ps1, smoke test, release notes for GitHub
 tools/               separate Go module pinning dev tools
 docs/                spec.md, progress.md, decisions.md, releases/ (plans), open-banking.md (research behind M13)
