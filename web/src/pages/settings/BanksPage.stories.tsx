@@ -1,4 +1,4 @@
-import { expect, fn, screen } from 'storybook/test'
+import { expect, fn, screen, waitFor } from 'storybook/test'
 
 import { accounts, people } from '#.storybook/fakeHousehold'
 import preview from '#.storybook/preview'
@@ -131,3 +131,29 @@ export const FirstReading = meta.story({
     await expect(args.onUpdate).toHaveBeenCalledWith(1, ['b'])
   },
 })
+
+// A first reading of months: the button under the list must still be reached.
+export const LongFirstReading = meta.story({
+  args: {
+    data: withAccount({ started: false, updatedAt: undefined }),
+    onPreview: fn(() =>
+      Promise.resolve({
+        added: 60,
+        similar: 0,
+        lines: Array.from({ length: 60 }, (_, i) => ({ id: `l${i}`, status: 'new' as const, date: '2026-11-16', who: `Shop ${i + 1}`, amount: -100 })),
+      }),
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Everyday/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Look at the first reading' }))
+    const add = await screen.findByRole('button', { name: 'Add these payments' })
+    // The sheet of a phone grows from below, so ask until it stands.
+    await waitFor(() => {
+      add.scrollIntoView({ block: 'nearest' })
+      expect(add.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    })
+  },
+})
+
+export const LongFirstReadingOnPhoneSize = LongFirstReading.extend({ globals: { viewport: { value: 'phone' } } })
