@@ -80,7 +80,9 @@
   "profile": {
     "description": "Your name, as others in the household see it.",
     "save": "Save",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "look": "Language and look",
+    "lookDescription": "Only for you. A choice is saved at once."
   },
   "report": {
     "title": "Report a problem",

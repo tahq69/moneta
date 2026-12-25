@@ -639,7 +639,8 @@ Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
 
 - Members: list users and persons; add a user (username, display name, password); add a person
   without a login.
-- Profile: display name, password change, language, theme.
+- Profile: display name, password change, language, theme. The last two are the part "Language and look"; the menu at
+  the top has them too. Each person has their own, and a choice is saved at once.
 - Backups: list snapshots, create now, download, delete, restore from a list or an uploaded file
   (a pre-restore copy is made first).
 

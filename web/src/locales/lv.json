@@ -80,7 +80,9 @@
   "profile": {
     "description": "Jūsu vārds, kā to redz pārējie ģimenē.",
     "save": "Saglabāt",
-    "saved": "Saglabāts."
+    "saved": "Saglabāts.",
+    "look": "Valoda un izskats",
+    "lookDescription": "Tikai jums. Izvēle tiek saglabāta uzreiz."
   },
   "report": {
     "title": "Ziņot par problēmu",

@@ -1,5 +1,6 @@
-import { userEvent } from 'storybook/test'
+import { expect, screen, userEvent } from 'storybook/test'
 
+import { openMenu } from '#.storybook/a11y'
 import preview from '#.storybook/preview'
 import { PageStory } from '#.storybook/PageStory'
 import { fails } from '#.storybook/fakeApi'
@@ -54,6 +55,22 @@ export const Profile = meta.story({ args: { path: '/settings/profile' } })
 export const ProfileOnPhone = meta.story({
   args: { path: '/settings/profile' },
   globals: { viewport: { value: 'phone' } },
+})
+
+/** The profile and the menu at the top show and change the same choices. */
+export const ProfileAndMenuAgree = meta.story({
+  args: { path: '/settings/profile' },
+  parameters: { a11y: openMenu },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('combobox', { name: /Language/ }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Latviešu' }))
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Valoda, izskats un konts' }))
+    await expect(await screen.findByRole('menuitemradio', { name: 'Latviešu' })).toBeChecked()
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Tumšs' }))
+
+    await expect(await canvas.findByRole('combobox', { name: /Izskats/ })).toHaveTextContent('Tumšs')
+  },
 })
 
 export const ProfileWrongPassword = meta.story({

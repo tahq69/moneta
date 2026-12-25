@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'next-themes'
 
 import type { Session, User } from '@/api/session'
@@ -117,6 +117,31 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Обзор' })).toBeInTheDocument()
     await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
+  })
+
+  it('gives each person their own choices after logging in on the same computer', async () => {
+    const answers: Parameters<typeof fakeApi>[0] = {
+      'GET /api/session': session({}),
+      'POST /api/session': { body: anna },
+      'DELETE /api/session': { body: null },
+    }
+    fakeApi(answers)
+    show()
+    const logIn = async () => {
+      fireEvent.change(await screen.findByLabelText(/^(Username|Имя пользователя)$/), { target: { value: 'x' } })
+      fireEvent.change(screen.getByLabelText(/^(Password|Пароль)$/), { target: { value: 'secret password' } })
+      fireEvent.click(screen.getByRole('button', { name: /^(Log in|Войти)$/ }))
+    }
+    await logIn()
+    await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
+    expect(document.documentElement.lang).toBe('ru')
+
+    // Anna leaves, Juris logs in.
+    await act(() => queryClient.resetQueries())
+    answers['POST /api/session'] = { body: { ...anna, id: 2, language: 'lv', theme: 'light' } satisfies User }
+    await logIn()
+    await waitFor(() => expect(document.documentElement).toHaveClass('light'))
+    expect(document.documentElement.lang).toBe('lv')
   })
 
   it('says what to do when the server does not answer', async () => {

@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { LogOutIcon, SlidersHorizontalIcon, UserIcon } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { type Theme, useLogOut, useSession, useUpdateProfile } from '@/api/session'
+import { type Theme, useLogOut, useSession } from '@/api/session'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -16,20 +15,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/i18n'
-
-const THEMES: Theme[] = ['light', 'dark', 'system']
+import { type Language, LANGUAGE_NAMES, LANGUAGES } from '@/lib/i18n'
+import { THEMES, usePreferences } from '@/lib/usePreferences'
 
 export function PreferencesMenu() {
-  const { t, i18n } = useTranslation()
-  const { theme, setTheme } = useTheme()
+  const { t } = useTranslation()
+  const { language, theme, chooseLanguage, chooseTheme } = usePreferences()
   const session = useSession()
-  const updateProfile = useUpdateProfile()
   const logOut = useLogOut()
-
-  // Both take effect at once in this browser and are saved for the user.
-  const save = (change: { language?: Language; theme?: Theme }) =>
-    updateProfile.mutate(change, { onError: () => toast.error(t('preferences.saveFailed')) })
 
   return (
     <DropdownMenu>
@@ -41,15 +34,12 @@ export function PreferencesMenu() {
       <DropdownMenuContent align="end" collisionPadding={16} className="w-56">
         <DropdownMenuLabel>{t('preferences.language')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
-          value={i18n.language}
-          onValueChange={(value) => {
-            setLanguage(value as Language)
-            save({ language: value as Language })
-          }}
+          value={language}
+          onValueChange={(value) => chooseLanguage(value as Language)}
         >
-          {LANGUAGES.map((language) => (
-            <DropdownMenuRadioItem key={language} value={language} lang={language}>
-              {LANGUAGE_NAMES[language]}
+          {LANGUAGES.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value} lang={value}>
+              {LANGUAGE_NAMES[value]}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -57,10 +47,7 @@ export function PreferencesMenu() {
         <DropdownMenuLabel>{t('preferences.theme')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={theme}
-          onValueChange={(value) => {
-            setTheme(value)
-            save({ theme: value as Theme })
-          }}
+          onValueChange={(value) => chooseTheme(value as Theme)}
         >
           {THEMES.map((value) => (
             <DropdownMenuRadioItem key={value} value={value}>

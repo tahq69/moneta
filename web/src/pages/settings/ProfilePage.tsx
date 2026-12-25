@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { useChangePassword, useSession, useUpdateProfile } from '@/api/session'
 import { FormError } from '@/components/FormError'
+import { LookSection } from '@/components/LookSection'
 import { PanelSection } from '@/components/PanelSection'
 import { SubmitButton } from '@/components/SubmitButton'
 import { TextField } from '@/components/TextField'
@@ -14,6 +15,7 @@ export function ProfilePage() {
     <>
       <NameForm />
       <PasswordForm />
+      <LookSection />
     </>
   )
 }
