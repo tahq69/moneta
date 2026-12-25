@@ -168,6 +168,8 @@ needs them; don't make empty ones.
   is. Hooks per area live next to it (`@/api/session`).
 - **shadcn**: add components with `pnpm --dir web dlx shadcn@latest add <name>`; never edit the
   files in `src/components/ui/`. Compose them in `src/components/`.
+- A choice must not look like a button. In forms one choice is a `RadioList` (a `RadioGrid` for pictures), several are
+  checkboxes in a list, on or off is a `SwitchField`. `TogglePill` is only for switching views and filtering what is shown.
 - Theme tokens only (`bg-background`, `text-muted-foreground`, `text-positive`,
   `text-negative`, `warning`); light and dark. Charts: palette `--series-1..8` in a fixed order
   by entity, one y-axis, and every chart has a table view.
@@ -196,7 +198,8 @@ needs them; don't make empty ones.
   passed to pages as `here`.
 - Forms: `TextField`, `MoneyField` (cents), `PercentField` (rates), `DateField` (never `<input type="date">`), `SelectField` (short
   lists), `SwitchField`, `FileField`, `SourceField` (a file or pasted text), `AccountField` (the other side of a
-  transfer), `DebtField`, `SeriesField` (a recurring payment), `RadioGrid` (pictures, colours), `RadioList` (choices that need more than a name),
+  transfer), `DebtField`, `SeriesField` (a recurring payment), `RadioGrid` (pictures, colours), `RadioList` (one choice out of a few,
+  with or without details),
   `SearchField`, `FormError`, `SubmitButton`. Creating and changing a thing happens in a `FormSheet` with a `SheetForm`; `ConfirmDialog` asks before deleting. Lists are made of `ListRow` (a long one in a
   `LongList`). Names of accounts come only from `@/lib/accounts`, names and colours of categories from `useCategories`
   (`@/lib/categories`). Something to know about what is shown is a `Message`; a problem with a form is a `FormError`.

@@ -32,7 +32,7 @@ export const ForWhom = meta.story({
   play: async ({ args, userEvent }) => {
     const clinic = await ask(/^Little Oak Clinic/)
     await expect(clinic.getByRole('button', { name: 'Save' })).toBeDisabled()
-    await userEvent.click(clinic.getByRole('button', { name: 'Mia' }))
+    await userEvent.click(clinic.getByRole('radio', { name: 'Mia' }))
     await userEvent.click(clinic.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(args.onAnswer).toHaveBeenCalledWith([2, 1], { kind: 'health', person: 3 }))
   },
@@ -41,7 +41,7 @@ export const ForWhom = meta.story({
 export const DoesItCount = meta.story({
   play: async ({ args, userEvent }) => {
     const books = await ask(/^Second Page Books/)
-    await userEvent.click(books.getByRole('button', { name: 'Does not count' }))
+    await userEvent.click(books.getByRole('radio', { name: 'Does not count' }))
     await userEvent.click(books.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(args.onAnswer).toHaveBeenCalledWith([3], { kind: 'none' }))
   },
@@ -57,7 +57,7 @@ export const Refused = meta.story({
   args: { onAnswer: fn(() => Promise.reject(new Error('Cannot reach Moneta. Start it again from the Start menu, then try again.'))) },
   play: async ({ userEvent }) => {
     const books = await ask(/^Second Page Books/)
-    await userEvent.click(books.getByRole('button', { name: 'Does not count' }))
+    await userEvent.click(books.getByRole('radio', { name: 'Does not count' }))
     await userEvent.click(books.getByRole('button', { name: 'Save' }))
     await books.findByRole('alert')
   },

@@ -141,7 +141,7 @@ export const ChosenByHand = meta.story({
 export const AnotherRuleDecides = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: /^Another rule decides/ }))
-    await userEvent.click(canvas.getAllByRole('button', { name: 'Put this rule first' })[0])
+    await userEvent.click(canvas.getAllByRole('switch', { name: 'Put this rule first' })[0])
     await expect(args.onExtras).toHaveBeenLastCalledWith(expect.objectContaining({ before: [1] }))
   },
 })

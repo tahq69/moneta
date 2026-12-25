@@ -6,9 +6,9 @@ import { CategoryField } from '@/components/CategoryField'
 import { DateField } from '@/components/DateField'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
 import { Message } from '@/components/Message'
+import { RadioList } from '@/components/RadioList'
 import { MoneyField } from '@/components/MoneyField'
 import { TextField } from '@/components/TextField'
-import { TogglePill } from '@/components/TogglePill'
 import { Button } from '@/components/ui/button'
 import { WalletField } from '@/components/WalletField'
 import type { Account, Person } from '@/lib/accounts'
@@ -121,21 +121,19 @@ function CashPaymentForm({ accounts, people, categories, recent, today, wallet, 
           />
         </div>
       )}
-      <div role="group" aria-label={t('cash.direction')} className="flex gap-2">
-        {[true, false].map((value) => (
-          <TogglePill
-            key={String(value)}
-            pressed={out === value}
-            onClick={() => {
-              if (out === value) return
-              setOut(value)
-              setCategory(undefined) // it belongs to the other direction
-            }}
-          >
-            {t(value ? 'cash.paid' : 'cash.got')}
-          </TogglePill>
-        ))}
-      </div>
+      <RadioList
+        label={t('cash.direction')}
+        hideLabel
+        options={[
+          { value: 'out', title: t('cash.paid') },
+          { value: 'in', title: t('cash.got') },
+        ]}
+        value={out ? 'out' : 'in'}
+        onValueChange={(value) => {
+          setOut(value === 'out')
+          setCategory(undefined) // it belongs to the other direction
+        }}
+      />
       <MoneyField
         label={t('cash.amount')}
         digits

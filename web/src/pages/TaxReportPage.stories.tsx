@@ -57,7 +57,7 @@ export const AnswerQuestions = meta.story({
     const before = Number.parseInt(row.textContent!)
     await userEvent.click(row)
     const clinic = within(await screen.findByRole('region', { name: /^Little Oak Clinic/ }))
-    await userEvent.click(clinic.getByRole('button', { name: 'Mia' }))
+    await userEvent.click(clinic.getByRole('radio', { name: 'Mia' }))
     await userEvent.click(clinic.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('region', { name: /^Little Oak Clinic/ })).not.toBeInTheDocument())
     await screen.findByText('Health: counts for Mia.')

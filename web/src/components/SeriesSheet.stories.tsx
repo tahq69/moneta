@@ -41,7 +41,7 @@ export const NewOneOnPhone = meta.story({ globals: onPhone })
 /** Money that comes in can be the payday. */
 export const Income = meta.story({
   play: async ({ userEvent }) => {
-    await userEvent.click(await screen.findByRole('button', { name: 'Money in' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Money in' }))
     await screen.findByRole('switch', { name: 'Payday' })
   },
 })

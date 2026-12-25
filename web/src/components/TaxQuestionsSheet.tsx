@@ -1,10 +1,10 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { FormError } from '@/components/FormError'
 import { FormSheet } from '@/components/FormSheet'
 import { Message } from '@/components/Message'
-import { TogglePill } from '@/components/TogglePill'
+import { RadioList } from '@/components/RadioList'
 import { Button } from '@/components/ui/button'
 import type { Person } from '@/lib/accounts'
 import { formatDate, formatMoney } from '@/lib/format'
@@ -90,19 +90,19 @@ function Question({ question, people, onAnswer, onSplit }: QuestionProps) {
         </p>
       </div>
       {/* A doctor counts in any case, unless people say it does not. */}
-      <Pills
+      <RadioList
         label={t('tax.doesItCount')}
         options={[
-          ...(question.kind ? [question.kind] : (['health', 'learning'] as const)).map((value) => ({ value, name: t(`tax.kinds.${value}`) })),
-          { value: 'none' as const, name: t('tax.none') },
+          ...(question.kind ? [question.kind] : (['health', 'learning'] as const)).map((value) => ({ value, title: t(`tax.kinds.${value}`) })),
+          { value: 'none' as const, title: t('tax.none') },
         ]}
         value={kind}
         onValueChange={setKind}
       />
       {kind !== undefined && kind !== 'none' && (
-        <Pills
+        <RadioList
           label={t('tax.forWhom')}
-          options={people.map(({ id, name }) => ({ value: id, name }))}
+          options={people.map(({ id, name }) => ({ value: id, title: name }))}
           value={person}
           onValueChange={setPerson}
         />
@@ -119,30 +119,5 @@ function Question({ question, people, onAnswer, onSplit }: QuestionProps) {
         )}
       </div>
     </section>
-  )
-}
-
-type PillsProps<Value> = {
-  label: string
-  options: { value: Value; name: string }[]
-  value?: Value
-  onValueChange: (value: Value) => void
-}
-
-function Pills<Value extends string | number>({ label, options, value, onValueChange }: PillsProps<Value>) {
-  const id = useId()
-  return (
-    <div>
-      <p id={id} className="mb-2 text-sm font-medium">
-        {label}
-      </p>
-      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-2">
-        {options.map((option) => (
-          <TogglePill key={option.value} pressed={option.value === value} onClick={() => onValueChange(option.value)}>
-            {option.name}
-          </TogglePill>
-        ))}
-      </div>
-    </div>
   )
 }

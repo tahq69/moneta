@@ -103,7 +103,7 @@ export const NewRule = meta.story({
     await userEvent.click(canvas.getByRole('button', { name: /^Category/ }))
     await userEvent.click((await screen.findAllByRole('option', { name: 'Home and household' }))[0])
     await canvas.findByText('No payment changes now')
-    await userEvent.click(await canvas.findByRole('button', { name: 'Put this rule first' }))
+    await userEvent.click(await canvas.findByRole('switch', { name: 'Put this rule first' }))
     await canvas.findByText('8 payments will go to “Home and household”')
   },
 })
@@ -198,7 +198,7 @@ export const InRussian = meta.story(inLanguage('ru'))
 export const Transfer = meta.story({
   args: { path: '/rules/new?payment=203&transfer=7' },
   play: async ({ canvas, userEvent }) => {
-    await expect(await canvas.findByRole('button', { name: 'Mark as transfers' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(await canvas.findByRole('radio', { name: 'Mark as transfers' })).toBeChecked()
     await canvas.findByText('No payment changes now')
     await canvas.findByText('Other side: Anna, 8 Nov 2026')
     await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
@@ -211,7 +211,7 @@ export const TransferOnPhone = meta.story({ args: { path: '/rules/new?payment=20
 export const BecomesTransfer = meta.story({
   args: { path: '/rules/new?payment=4' },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Mark as transfers' }))
+    await userEvent.click(await canvas.findByRole('radio', { name: 'Mark as transfers' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
     await canvas.findByText('Choose the account on the other side.')
     await userEvent.click(canvas.getByLabelText(/^The account on the other side/))
@@ -226,7 +226,7 @@ export const BecomesTransfer = meta.story({
 export const PaysADebt = meta.story({
   args: { path: `/rules/new?payment=${idOf('Northern Credit')}&debt=2` },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole('button', { name: 'Mark as payments of a debt' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(await canvas.findByRole('radio', { name: 'Mark as payments of a debt' })).toBeChecked()
     await expect(canvas.getByLabelText('Debt')).toHaveTextContent('Kitchen')
     // The interest comes with the same number, so the word beside it counts too.
     for (const word of ['NC-5518,', 'principal']) {
@@ -240,7 +240,7 @@ export const DebtByItsNumber = meta.story({
   args: { path: '/rules/new' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(await canvas.findByRole('textbox', { name: 'Words' }), 'principal')
-    await userEvent.click(canvas.getByRole('button', { name: 'Mark as payments of a debt' }))
+    await userEvent.click(canvas.getByRole('radio', { name: 'Mark as payments of a debt' }))
     await userEvent.click(canvas.getByLabelText('Debt'))
     await userEvent.click(await screen.findByRole('option', { name: 'Debt by its contract number' }))
     await userEvent.click(await canvas.findByRole('button', { name: 'No such debt 1' }))
@@ -268,7 +268,7 @@ export const FromADebt = meta.story({
 export const Recurring = meta.story({
   args: { path: `/rules/new?payment=${idOf('Northern Mobile')}` },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Mark as recurring' }))
+    await userEvent.click(await canvas.findByRole('radio', { name: 'Mark as recurring' }))
     await expect(canvas.getByLabelText('Which one is it?')).toHaveTextContent('A new one')
     await expect(canvas.getByRole('textbox', { name: 'Name' })).toHaveValue('Northern Mobile')
     await canvas.findByText(/Every month/)
@@ -278,7 +278,7 @@ export const RecurringOnPhone = meta.story({
   args: Recurring.input.args,
   globals: onPhone,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Mark as recurring' }))
+    await userEvent.click(await canvas.findByRole('radio', { name: 'Mark as recurring' }))
   },
 })
 
@@ -296,8 +296,8 @@ export const FromARecurringPayment = meta.story({
 export const ChangeARecurringOne = meta.story({
   args: { path: '/rules/24' },
   play: async ({ canvas }) => {
-    await canvas.findByRole('button', { name: 'Mark as recurring' })
-    await expect(canvas.queryByRole('button', { name: 'Give a category' })).not.toBeInTheDocument()
+    await canvas.findByRole('radio', { name: 'Mark as recurring' })
+    await expect(canvas.queryByRole('radio', { name: 'Give a category' })).not.toBeInTheDocument()
   },
 })
 
@@ -305,7 +305,7 @@ export const ChangeARecurringOne = meta.story({
 export const OnlyTags = meta.story({
   args: { path: '/rules/new?tag=2' },
   play: async ({ canvas, userEvent }) => {
-    await expect(await canvas.findByRole('button', { name: 'Only add tags' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(await canvas.findByRole('radio', { name: 'Only add tags' })).toBeChecked()
     await userEvent.type(canvas.getByRole('textbox', { name: 'Words' }), 'old town')
     await canvas.findByText(/payments will get “Car”$/)
     await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
@@ -337,7 +337,7 @@ export const AlsoTags = meta.story({
 export const TagsMissing = meta.story({
   args: { path: '/rules/new' },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Only add tags' }))
+    await userEvent.click(await canvas.findByRole('radio', { name: 'Only add tags' }))
     await userEvent.type(canvas.getByRole('textbox', { name: 'Words' }), 'old town')
     await userEvent.click(canvas.getByRole('button', { name: 'Create the rule' }))
     await canvas.findByText('Choose the tags these payments get.')

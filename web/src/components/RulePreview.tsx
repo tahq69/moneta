@@ -114,12 +114,13 @@ export function RulePreview({ preview, kind = 'category', extras, onExtras, ...n
           <section key={rule.id} aria-label={rule.name}>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <p className="min-w-0 text-pretty wrap-break-word">{t('rules.otherDecides', { rule: rule.name })}</p>
-              <TogglePill
-                pressed={extras.before.includes(rule.id)}
-                onClick={() => onExtras({ ...extras, before: toggle(extras.before, rule.id) })}
-              >
-                {t('rules.putFirst')}
-              </TogglePill>
+              <div className="w-full">
+                <SwitchField
+                  label={t('rules.putFirst')}
+                  checked={extras.before.includes(rule.id)}
+                  onCheckedChange={() => onExtras({ ...extras, before: toggle(extras.before, rule.id) })}
+                />
+              </div>
             </div>
             <LongList step={STEP} items={shown.list.filter((m) => m.rule?.id === rule.id)}>
               {line}

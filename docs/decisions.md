@@ -245,3 +245,6 @@ the owner's confirmation.
 - M9 (done): wrong passwords wait, backups rotate, phone access listens on the home network. Not done: a performance check
   with several years of rows, a day of use on a real phone, the update wizard beyond notes, code signing.
 
+
+- 2026-12-25 (owner): choices in forms looked like buttons, so they are lists now (`RadioList` with an animated dot,
+  checkboxes, switches). Buttons stay round. Pills are left only for views and filters.

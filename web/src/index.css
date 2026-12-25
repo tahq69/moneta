@@ -342,6 +342,16 @@ body::-webkit-scrollbar-track {
   }
 }
 
+/* The dot of a chosen line in a RadioList. */
+@keyframes radio-pop {
+  30% {
+    scale: 0.75;
+  }
+  65% {
+    scale: 1.25;
+  }
+}
+
 /* The pages of a wizard: one slides out, the next follows from the other side, its parts one after another.
    --way is 1 on the way on and -1 on the way back; --order says whose turn it is. */
 .step-in {

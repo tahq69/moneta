@@ -67,7 +67,7 @@ export const SeveralInARow = meta.story({
 
 export const Received = meta.story({
   play: async ({ args, userEvent }) => {
-    await userEvent.click(await screen.findByRole('button', { name: 'Received' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Received' }))
     await userEvent.type(screen.getByLabelText('How much?'), '20')
     await userEvent.type(screen.getByLabelText('From whom (optional)'), 'Grandmother')
     await screen.findByText('Then there is €100.00 left.')

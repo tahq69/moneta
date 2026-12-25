@@ -11,9 +11,10 @@ import { PackList } from '@/components/PackList'
 import { PeopleEditor } from '@/components/PeopleEditor'
 import { SubmitButton } from '@/components/SubmitButton'
 import { TextField } from '@/components/TextField'
-import { TogglePill } from '@/components/TogglePill'
+import { RadioList } from '@/components/RadioList'
 import { WizardFrame } from '@/components/WizardFrame'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { FieldGroup } from '@/components/ui/field'
 import type { components } from '@/api/schema'
 import { type Account, type AccountFields, accountName, BANKS, type Person, type PersonFields } from '@/lib/accounts'
@@ -228,20 +229,20 @@ function LanguageStep({ onNext }: { onNext: () => void }) {
   const { t, i18n } = useTranslation()
   return (
     <StepForm onNext={onNext}>
-      <div role="group" aria-label={t('preferences.language')} className="flex flex-col gap-2">
-        {LANGUAGES.map((language: Language) => (
-          <TogglePill
-            key={language}
-            quiet
-            lang={language}
-            pressed={i18n.language === language}
-            className="h-14! justify-start text-lg"
-            onClick={() => setLanguage(language)}
-          >
-            {LANGUAGE_NAMES[language]}
-          </TogglePill>
-        ))}
-      </div>
+      <RadioList
+        label={t('preferences.language')}
+        hideLabel
+        options={LANGUAGES.map((language: Language) => ({
+          value: language,
+          title: (
+            <span lang={language} className="text-lg">
+              {LANGUAGE_NAMES[language]}
+            </span>
+          ),
+        }))}
+        value={i18n.language as Language}
+        onValueChange={(language) => void setLanguage(language)}
+      />
     </StepForm>
   )
 }
@@ -382,15 +383,11 @@ function BanksStep({ answers, change, onBack, onNext }: StepProps) {
       }}
       submit={banks.length ? undefined : t('common.skip')}
     >
-      <div role="group" aria-label={t('wizard.banks.title')} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t('wizard.banks.title')} className="flex flex-col">
         {known.map((bank) => (
-          <TogglePill key={bank} pressed={banks.includes(bank)} onClick={() => toggle(bank)}>
-            {bank}
-          </TogglePill>
+          <BankLine key={bank} name={bank} checked={banks.includes(bank)} onToggle={() => toggle(bank)} />
         ))}
-        <TogglePill pressed={other} onClick={() => toggle(typed ?? '')}>
-          {t('accounts.bankOther')}
-        </TogglePill>
+        <BankLine name={t('accounts.bankOther')} checked={other} onToggle={() => toggle(typed ?? '')} />
       </div>
       {other && (
         <TextField
@@ -402,6 +399,16 @@ function BanksStep({ answers, change, onBack, onNext }: StepProps) {
         />
       )}
     </StepForm>
+  )
+}
+
+/** Several banks can be ticked, so boxes and not the dots of one choice. */
+function BankLine({ name, checked, onToggle }: { name: string; checked: boolean; onToggle: () => void }) {
+  return (
+    <label className="-mx-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 hover:bg-accent">
+      <Checkbox checked={checked} onCheckedChange={onToggle} />
+      <span className="min-w-0 wrap-anywhere">{name}</span>
+    </label>
   )
 }
 

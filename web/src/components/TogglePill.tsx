@@ -15,7 +15,8 @@ type Props = {
 }
 
 /**
- * A choice that is on or off. Several of them stand next to each other in a `role="group"`.
+ * A switch between views and filters, on or off. Several of them stand next to each other in a `role="group"`.
+ * A choice that is part of a form is a RadioList instead: it must not look like a button.
  * The colour spreads from the point that was pressed and draws back to it.
  */
 export function TogglePill({ pressed, onClick, quiet, lang, className, children }: Props) {

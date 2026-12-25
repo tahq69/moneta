@@ -29,7 +29,6 @@ import { Slide } from '@/components/Slide'
 import { StepTitle } from '@/components/StepTitle'
 import { TagsField } from '@/components/TagsField'
 import { TextField } from '@/components/TextField'
-import { TogglePill } from '@/components/TogglePill'
 import { WordPicker } from '@/components/WordPicker'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -384,13 +383,17 @@ function RuleWizard({ payment, rule, categories, recent, debts, allSeries, allTa
         />
       </section>
       <section aria-label={t('rules.result')} className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="w-full font-medium">{t('rules.result')}</h3>
-          {choices.map((value) => (
-            <TogglePill key={value} pressed={what === value} onClick={() => choose(value)}>
-              {t(`rules.results.${value}`)}
-            </TogglePill>
-          ))}
+        <div>
+          <h3 aria-hidden className="mb-2 font-medium">
+            {t('rules.result')}
+          </h3>
+          <RadioList
+            label={t('rules.result')}
+            hideLabel
+            options={choices.map((value) => ({ value, title: t(`rules.results.${value}`) }))}
+            value={what}
+            onValueChange={choose}
+          />
         </div>
         {what === 'debt' && (
           <>

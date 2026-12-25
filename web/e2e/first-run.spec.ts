@@ -10,7 +10,7 @@ test('first run, login and data that survives a restart', async ({ page, moneta,
   // First run: English is preselected, the rest follows the chosen language.
   await page.goto(moneta.url)
   await expect(page.getByRole('heading', { name: 'Welcome to Moneta' })).toBeVisible()
-  await page.getByRole('button', { name: 'Latviešu' }).click()
+  await page.getByRole('radio', { name: 'Latviešu' }).click()
   await next()
   await page.getByRole('button', { name: /Sākt jaunu budžetu/ }).click()
 
@@ -31,7 +31,7 @@ test('first run, login and data that survives a restart', async ({ page, moneta,
   await expect(page.getByRole('dialog')).toBeHidden()
   await next()
 
-  await page.getByRole('button', { name: 'Swedbank' }).click()
+  await page.getByRole('checkbox', { name: 'Swedbank' }).click()
   await next()
 
   await expect(page.getByText('6. solis no 7')).toBeVisible()

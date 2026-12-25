@@ -152,7 +152,7 @@ export const WalkThrough = meta.story({
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await next()
 
-    await userEvent.click(await canvas.findByRole('button', { name: 'Swedbank' }))
+    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Swedbank' }))
     await next()
 
     await expect(place(6)).toEqual(start)

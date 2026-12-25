@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { AccountField } from '@/components/AccountField'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
+import { RadioList } from '@/components/RadioList'
 import { SeriesInputs } from '@/components/SeriesInputs'
 import { SwitchField } from '@/components/SwitchField'
 import { TextField } from '@/components/TextField'
-import { TogglePill } from '@/components/TogglePill'
 import { Button } from '@/components/ui/button'
 import type { Account, Person } from '@/lib/accounts'
 import { type NewSeries, readDraft, type Series, type SeriesDraft, stepDate } from '@/lib/recurring'
@@ -79,13 +79,13 @@ function SeriesForm({ series, accounts, people, today, onSave, onEnded, onDelete
       }
     >
       {!series && (
-        <div role="group" aria-label={t('transactions.direction')} className="flex flex-wrap gap-2">
-          {DIRECTIONS.map((kind) => (
-            <TogglePill key={kind} pressed={draft.kind === kind} onClick={() => set({ kind })}>
-              {t(`transactions.directions.${kind}`)}
-            </TogglePill>
-          ))}
-        </div>
+        <RadioList
+          label={t('transactions.direction')}
+          hideLabel
+          options={DIRECTIONS.map((kind) => ({ value: kind, title: t(`transactions.directions.${kind}`) }))}
+          value={draft.kind}
+          onValueChange={(kind) => set({ kind })}
+        />
       )}
       <SeriesInputs draft={draft} onChange={setDraft} tried={tried} />
       {!series && (
