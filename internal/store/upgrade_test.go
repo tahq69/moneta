@@ -73,7 +73,7 @@ func TestUpdateFrom010KeepsEverything(t *testing.T) {
 	changed := 0
 	for table, want := range before {
 		for i, row := range want {
-			// 00002: the ready-made rule for repairs.
+			// 00002 (0.1.1): the ready-made rule for repairs.
 			if table == "rules" && strings.Contains(row, "'latvia/repairs'") {
 				want[i] = strings.Replace(row, `["depo",`, `["depo-veikals",`, 1)
 				changed++
@@ -89,7 +89,7 @@ func TestUpdateFrom010KeepsEverything(t *testing.T) {
 	if changed != 1 {
 		t.Errorf("repairs rules in the old database: %d, want 1", changed)
 	}
-	// 00004: categories keep the order they had, so nothing moves by itself.
+	// 00002: categories keep the order they had, so nothing moves by itself.
 	if got := texts(t.Context(), t, s.sql, "SELECT id || '' FROM categories WHERE position <> id"); len(got) != 0 {
 		t.Errorf("categories out of the old order: %v", got)
 	}

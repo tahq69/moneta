@@ -159,6 +159,7 @@ the owner's confirmation.
 | 2026-12-18 | The file goes to the server as base64 in JSON, with how to read it in the same request; nothing is kept between reading and importing | One request each time, and the import reads exactly what was shown |
 | 2026-12-18 | The ready-made categories are data in `internal/packs`, given to a household the first time categories are asked for, and only once: those it deletes stay deleted | A migration cannot know the households of a restored backup; the rule packs (M4) find them by their key |
 | 2026-12-25 | A fix of a ready-made rule reaches households by a migration, only where their copy still has the ready-made words. Sorted payments stay until "Apply all rules" (release 0.1.1) | A rule people changed is theirs, and nothing changes unseen |
+| 2026-12-25 | The three migrations of 0.1.1 became one, `00002_release_0_1_1.sql`, with the same schema and data. A database that a development build moved past it does not open (`task dev:reset`) | Owner decision; none of them was released |
 | 2026-12-25 | Each person has their own number of categories "Used lately" shows (0 to 10, 4 until changed), saved at once. What is in the group stays that of the household (assumed, confirm later; release 0.1.1) | One who dislikes the group does not take it from the others; Moneta does not record who chose a category |
 | 2026-12-25 | With several accounts ticked, a transfer between two of them is one line and does not count into the sum, as in the list of all accounts; with only one side ticked it shows what it did there (assumed, confirm later; release 0.1.1) | The list of several accounts reads like the list of all, and the sum says what moved in or out of them |
 | 2026-12-18 | A payment without a category counts by its sign in the month summary: money in is income, money out is spending (assumed, confirm later) | Wages that are not sorted yet are still money that came in |
@@ -234,7 +235,7 @@ the owner's confirmation.
   and says how many. Choosing it again when nothing changes keeps the undo of the change before.
 
 - Categories have one order for the household, like the categories themselves (0.1.1, assumed, confirm later). It is
-  `categories.position` (migration 00004, filled from the ids, the order the lists had; 00003 is that of "Used lately").
+  `categories.position` (migration `00002_release_0_1_1.sql`, filled from the ids, the order the lists had).
   A new category, and one moved into or out of another, goes to the end.
 
 - 2026-12-25, filters of Transactions (owner): all but the search are in one "Filters" row that opens, closed at first,

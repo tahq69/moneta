@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-25",
+  "notes": {
+    "en": [
+      "Sorting payments takes less work.",
+      { "text": "Filter payments by amount and by several accounts at once. The filters open in one row.", "to": "/transactions" },
+      { "text": "Give several payments a category in one step: press “Choose several”, mark them, then “Category”. You can undo it.", "to": "/transactions" },
+      { "text": "See a whole year at once: in the list of months, choose the year. “All months” is now called “All time”.", "to": "/transactions" },
+      { "text": "Put your categories in your own order. The list of categories is also more compact with a mouse.", "to": "/settings/categories" },
+      { "text": "In your profile choose the language, the theme and how many categories “Used lately” shows.", "to": "/settings/profile" },
+      { "text": "The ready-made rule for repairs no longer takes deposits for repairs. Payments already sorted wrongly change only when you press “Apply all rules”, which first shows what changes.", "to": "/settings/rules" },
+      "The preview of a rule now counts all payments that saving changes.",
+      "A long first reading from a bank scrolls, so you can reach the button that adds the payments.",
+      "Choices in forms are now lists, so they no longer look like buttons."
+    ],
+    "lv": [
+      "Maksājumu sakārtošana prasa mazāk darba.",
+      { "text": "Filtrējiet maksājumus pēc summas un pēc vairākiem kontiem reizē. Filtri atveras vienā rindā.", "to": "/transactions" },
+      { "text": "Piešķiriet kategoriju vairākiem maksājumiem uzreiz: nospiediet “Izvēlēties vairākus”, atzīmējiet tos un nospiediet “Kategorija”. To var atsaukt.", "to": "/transactions" },
+      { "text": "Skatiet visu gadu uzreiz: mēnešu sarakstā izvēlieties gadu.", "to": "/transactions" },
+      { "text": "Sakārtojiet kategorijas sev ērtā secībā. Kategoriju saraksts, lietojot peli, ir arī kompaktāks.", "to": "/settings/categories" },
+      { "text": "Profilā izvēlieties valodu, izskatu un to, cik kategoriju rāda “Nesen lietotās”.", "to": "/settings/profile" },
+      { "text": "Gatavā remonta kārtula vairs neuzskata depozītus par remontu. Jau nepareizi sašķiroti maksājumi mainās tikai tad, kad nospiežat “Lietot visas kārtulas”; vispirms tiek parādīts, kas mainīsies.", "to": "/settings/rules" },
+      "Kārtulas priekšskatījums tagad saskaita visus maksājumus, ko saglabāšana mainīs.",
+      "Garu pirmo nolasījumu no bankas var ritināt, tāpēc var piekļūt pogai, kas pievieno maksājumus.",
+      "Izvēles formās tagad ir saraksti, tāpēc tās vairs neizskatās pēc pogām."
+    ],
+    "ru": [
+      "Разбирать платежи стало проще.",
+      { "text": "Фильтруйте платежи по сумме и сразу по нескольким счетам. Фильтры открываются в одной строке.", "to": "/transactions" },
+      { "text": "Задайте категорию нескольким платежам за один раз: нажмите «Выбрать несколько», отметьте их и нажмите «Категория». Это можно отменить.", "to": "/transactions" },
+      { "text": "Смотрите сразу весь год: выберите год в списке месяцев.", "to": "/transactions" },
+      { "text": "Расставьте категории в своём порядке. Список категорий при работе мышью стал ещё и компактнее.", "to": "/settings/categories" },
+      { "text": "В профиле выберите язык, оформление и сколько категорий показывать в группе «Недавние».", "to": "/settings/profile" },
+      { "text": "Готовое правило для ремонта больше не считает депозиты ремонтом. Уже неверно разобранные платежи изменятся только после нажатия «Применить все правила»; сначала будет показано, что изменится.", "to": "/settings/rules" },
+      "Предпросмотр правила теперь считает все платежи, которые изменит сохранение.",
+      "Длинное первое чтение из банка прокручивается, и до кнопки добавления платежей можно добраться.",
+      "Варианты выбора в формах теперь показаны списками и больше не похожи на кнопки."
+    ]
+  }
+}
