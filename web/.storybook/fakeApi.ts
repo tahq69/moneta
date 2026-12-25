@@ -128,7 +128,7 @@ function household() {
 
 /** Anna is logged in. Changes to the profile and the login are remembered until the story restarts. */
 function defaultAnswers(language: Language, theme: Theme): Answers {
-  const anna: User = { id: 1, username: 'anna', displayName: 'Anna', language, theme }
+  const anna: User = { id: 1, username: 'anna', displayName: 'Anna', language, theme, recentCategories: 4 }
   let user: User | undefined = anna
   const logIn: Handler = () => Response.json((user = anna))
   return {

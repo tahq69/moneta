@@ -21,7 +21,7 @@ ORDER BY users.id;
 SELECT count(*) FROM accounts WHERE owner_id = ? AND household_id = ?;
 
 -- name: UpdateUserProfile :one
-UPDATE users SET display_name = ?, language = ?, theme = ?
+UPDATE users SET display_name = ?, language = ?, theme = ?, recent_categories = ?
 WHERE id = ? AND household_id = ?
 RETURNING *;
 

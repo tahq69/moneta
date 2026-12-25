@@ -29,7 +29,7 @@ func (q *Queries) CountOwnedAccounts(ctx context.Context, arg CountOwnedAccounts
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (household_id, username, display_name, password_hash, language, active, last_seen_version)
 VALUES (?, ?, ?, ?, ?, ?, ?)
-RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at
+RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at, recent_categories
 `
 
 type CreateUserParams struct {
@@ -65,6 +65,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.SessionVersion,
 		&i.LastSeenVersion,
 		&i.CreatedAt,
+		&i.RecentCategories,
 	)
 	return i, err
 }
@@ -87,7 +88,7 @@ func (q *Queries) DeletePerson(ctx context.Context, arg DeletePersonParams) (int
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at FROM users WHERE id = ? AND household_id = ?
+SELECT id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at, recent_categories FROM users WHERE id = ? AND household_id = ?
 `
 
 type GetUserParams struct {
@@ -110,12 +111,13 @@ func (q *Queries) GetUser(ctx context.Context, arg GetUserParams) (User, error) 
 		&i.SessionVersion,
 		&i.LastSeenVersion,
 		&i.CreatedAt,
+		&i.RecentCategories,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at FROM users WHERE username = ?
+SELECT id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at, recent_categories FROM users WHERE username = ?
 `
 
 // Login only: the household is not known yet.
@@ -134,12 +136,13 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username sql.NullString
 		&i.SessionVersion,
 		&i.LastSeenVersion,
 		&i.CreatedAt,
+		&i.RecentCategories,
 	)
 	return i, err
 }
 
 const listPeople = `-- name: ListPeople :many
-SELECT users.id, users.household_id, users.username, users.display_name, users.password_hash, users.language, users.theme, users.active, users.session_version, users.last_seen_version, users.created_at, (SELECT count(*) FROM accounts a WHERE a.owner_id = users.id) AS accounts
+SELECT users.id, users.household_id, users.username, users.display_name, users.password_hash, users.language, users.theme, users.active, users.session_version, users.last_seen_version, users.created_at, users.recent_categories, (SELECT count(*) FROM accounts a WHERE a.owner_id = users.id) AS accounts
 FROM users
 WHERE users.household_id = ?
 ORDER BY users.id
@@ -172,6 +175,7 @@ func (q *Queries) ListPeople(ctx context.Context, householdID int64) ([]ListPeop
 			&i.User.SessionVersion,
 			&i.User.LastSeenVersion,
 			&i.User.CreatedAt,
+			&i.User.RecentCategories,
 			&i.Accounts,
 		); err != nil {
 			return nil, err
@@ -210,7 +214,7 @@ UPDATE users SET
     session_version = session_version + (?3 IS NOT NULL),
     active          = ?4
 WHERE id = ?5 AND household_id = ?6
-RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at
+RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at, recent_categories
 `
 
 type UpdatePersonParams struct {
@@ -246,6 +250,7 @@ func (q *Queries) UpdatePerson(ctx context.Context, arg UpdatePersonParams) (Use
 		&i.SessionVersion,
 		&i.LastSeenVersion,
 		&i.CreatedAt,
+		&i.RecentCategories,
 	)
 	return i, err
 }
@@ -253,7 +258,7 @@ func (q *Queries) UpdatePerson(ctx context.Context, arg UpdatePersonParams) (Use
 const updateUserPassword = `-- name: UpdateUserPassword :one
 UPDATE users SET password_hash = ?, session_version = session_version + 1
 WHERE id = ? AND household_id = ?
-RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at
+RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at, recent_categories
 `
 
 type UpdateUserPasswordParams struct {
@@ -277,22 +282,24 @@ func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPassword
 		&i.SessionVersion,
 		&i.LastSeenVersion,
 		&i.CreatedAt,
+		&i.RecentCategories,
 	)
 	return i, err
 }
 
 const updateUserProfile = `-- name: UpdateUserProfile :one
-UPDATE users SET display_name = ?, language = ?, theme = ?
+UPDATE users SET display_name = ?, language = ?, theme = ?, recent_categories = ?
 WHERE id = ? AND household_id = ?
-RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at
+RETURNING id, household_id, username, display_name, password_hash, language, theme, active, session_version, last_seen_version, created_at, recent_categories
 `
 
 type UpdateUserProfileParams struct {
-	DisplayName string
-	Language    string
-	Theme       string
-	ID          int64
-	HouseholdID int64
+	DisplayName      string
+	Language         string
+	Theme            string
+	RecentCategories int64
+	ID               int64
+	HouseholdID      int64
 }
 
 func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error) {
@@ -300,6 +307,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		arg.DisplayName,
 		arg.Language,
 		arg.Theme,
+		arg.RecentCategories,
 		arg.ID,
 		arg.HouseholdID,
 	)
@@ -316,6 +324,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.SessionVersion,
 		&i.LastSeenVersion,
 		&i.CreatedAt,
+		&i.RecentCategories,
 	)
 	return i, err
 }

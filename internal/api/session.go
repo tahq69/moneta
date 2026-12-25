@@ -17,10 +17,12 @@ type User struct {
 	DisplayName string `json:"displayName"`
 	Language    string `json:"language" enum:"en,lv,ru"`
 	Theme       string `json:"theme" enum:"light,dark,system"`
+
+	RecentCategories int64 `json:"recentCategories" doc:"How many categories Used lately shows; 0 leaves it out"`
 }
 
 func toUser(u db.User) User {
-	return User{ID: u.ID, Username: u.Username.String, DisplayName: u.DisplayName, Language: u.Language, Theme: u.Theme}
+	return User{ID: u.ID, Username: u.Username.String, DisplayName: u.DisplayName, Language: u.Language, Theme: u.Theme, RecentCategories: u.RecentCategories}
 }
 
 type UserOutput struct{ Body User }

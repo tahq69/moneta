@@ -502,7 +502,8 @@ there, and with "Cash payment" (§5.5) and "Count the cash" (§7.12).
 - A searchable combobox (substring search in all three languages).
 - The popover is **at least 22rem wide**, or the width of the trigger if wider; it never truncates.
   Names show the full path: `Transport › Fuel`. Long names wrap.
-- Recently used categories on top; then the tree grouped by spending / income.
+- Recently used categories on top; then the tree grouped by spending / income. Each person says how many are shown
+  there, from 0 to 10 (4 until changed; 0 leaves the group out). What is in the group is that of the household.
 - On phones: a bottom sheet at full width with a search field.
 - A search finds names with or without the marks over letters ("partika" finds "Pārtika").
 - In the transactions table the category column has a minimum width; the trigger shows the full
@@ -642,8 +643,9 @@ Updates from a connected bank (§8.5, M13) stand in the same history, with undo.
 
 - Members: list users and persons; add a user (username, display name, password); add a person
   without a login.
-- Profile: display name, password change, language, theme. The last two are the part "Language and look"; the menu at
-  the top has them too. Each person has their own, and a choice is saved at once.
+- Profile: display name, password change, language, theme, how many categories are used lately (§6.4). The last three
+  are the part "Language and look"; the menu at the top has language and theme too. Each person has their own, and a
+  choice is saved at once.
 - Backups: list snapshots, create now, download, delete, restore from a list or an uploaded file
   (a pre-restore copy is made first).
 

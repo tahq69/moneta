@@ -66,7 +66,7 @@ func (s *Categories) List(ctx context.Context, user db.User) (categories []Categ
 		for _, row := range rows {
 			categories = append(categories, Category{Category: row, Payments: counts[row.ID], Rules: ruleCounts[row.ID]})
 		}
-		used, err := q.RecentCategories(ctx, user.HouseholdID)
+		used, err := q.RecentCategories(ctx, db.RecentCategoriesParams{HouseholdID: user.HouseholdID, Most: user.RecentCategories})
 		if err != nil {
 			return fmt.Errorf("listing recent categories: %w", err)
 		}

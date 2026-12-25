@@ -40,7 +40,7 @@ SELECT category_id FROM transactions
 WHERE household_id = ? AND source = 'manual' AND category_id IS NOT NULL
 GROUP BY category_id
 ORDER BY max(classified_at) DESC, category_id
-LIMIT 4;
+LIMIT sqlc.arg(most);
 
 -- name: CategoriesSeeded :one
 SELECT categories_seeded FROM households WHERE id = ?;

@@ -6440,6 +6440,12 @@
             ],
             "type": "string"
           },
+          "recentCategories": {
+            "format": "int64",
+            "maximum": 10,
+            "minimum": 0,
+            "type": "integer"
+          },
           "theme": {
             "enum": [
               "light",
@@ -6478,6 +6484,11 @@
             ],
             "type": "string"
           },
+          "recentCategories": {
+            "description": "How many categories Used lately shows; 0 leaves it out",
+            "format": "int64",
+            "type": "integer"
+          },
           "theme": {
             "enum": [
               "light",
@@ -6495,7 +6506,8 @@
           "username",
           "displayName",
           "language",
-          "theme"
+          "theme",
+          "recentCategories"
         ],
         "type": "object"
       }
@@ -9475,7 +9487,7 @@
             "description": "Error"
           }
         },
-        "summary": "Change your own name, language or theme",
+        "summary": "Change your own name, language, theme or how many categories are used lately",
         "tags": [
           "profile"
         ]

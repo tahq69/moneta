@@ -84,6 +84,11 @@
     "look": "Valoda un izskats",
     "lookDescription": "Tikai jums. Izvēle tiek saglabāta uzreiz."
   },
+  "recentCategories": {
+    "description": "Nesen izvēlētās kategorijas ir katra kategoriju saraksta augšā.",
+    "label": "Nesen lietotās kategorijas",
+    "none": "Nerādīt"
+  },
   "report": {
     "title": "Ziņot par problēmu",
     "description": "Pastāstiet, ja kaut kas nedarbojas, kā vajadzētu.",

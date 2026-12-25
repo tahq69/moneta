@@ -1004,7 +1004,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change your own name, language or theme */
+        /** Change your own name, language, theme or how many categories are used lately */
         patch: operations["update-profile"];
         trace?: never;
     };
@@ -4724,6 +4724,8 @@ export interface components {
             displayName?: string;
             /** @enum {string} */
             language?: "en" | "lv" | "ru";
+            /** Format: int64 */
+            recentCategories?: number;
             /** @enum {string} */
             theme?: "light" | "dark" | "system";
         };
@@ -4739,6 +4741,11 @@ export interface components {
             id: number;
             /** @enum {string} */
             language: "en" | "lv" | "ru";
+            /**
+             * Format: int64
+             * @description How many categories Used lately shows; 0 leaves it out
+             */
+            recentCategories: number;
             /** @enum {string} */
             theme: "light" | "dark" | "system";
             username: string;

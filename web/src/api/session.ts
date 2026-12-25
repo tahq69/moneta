@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { CATEGORIES } from './categories'
 import { api, SESSION_KEY, unwrap } from './client'
 import type { components } from './schema'
 
@@ -69,9 +70,15 @@ export function useLogOut() {
 }
 
 export function useUpdateProfile() {
+  const queryClient = useQueryClient()
+  const setUser = useSetUser()
   return useMutation({
     mutationFn: (body: Schemas['UpdateProfileInputBody']) => unwrap(api.PATCH('/api/profile', { body })),
-    onSuccess: useSetUser(),
+    onSuccess: async (user, { recentCategories }) => {
+      setUser(user)
+      // The server cuts "Used lately" to this number.
+      if (recentCategories !== undefined) await queryClient.invalidateQueries({ queryKey: CATEGORIES })
+    },
   })
 }
 

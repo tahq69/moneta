@@ -31,7 +31,10 @@ func me(body obj) obj { return body["people"].([]obj)[0] }
 type sessionBody struct {
 	SetupRequired   bool
 	DefaultLanguage string
-	User            *struct{ Username, DisplayName, Language, Theme string }
+	User            *struct {
+		Username, DisplayName, Language, Theme string
+		RecentCategories                       int
+	}
 }
 
 func (c *client) session() sessionBody {

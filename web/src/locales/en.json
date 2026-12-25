@@ -84,6 +84,11 @@
     "look": "Language and look",
     "lookDescription": "Only for you. A choice is saved at once."
   },
+  "recentCategories": {
+    "description": "The categories chosen last stand on top of every list of categories.",
+    "label": "Categories used lately",
+    "none": "Do not show"
+  },
   "report": {
     "title": "Report a problem",
     "description": "Tell us when something does not work as it should.",

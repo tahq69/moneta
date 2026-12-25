@@ -8,7 +8,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import i18n from '@/lib/i18n'
 import { queryClient } from '@/lib/query'
 
-const anna: User = { id: 1, username: 'anna', displayName: 'Anna', language: 'ru', theme: 'dark' }
+const anna: User = { id: 1, username: 'anna', displayName: 'Anna', language: 'ru', theme: 'dark', recentCategories: 4 }
 
 /** Answers API calls by "METHOD path"; a missing one is a 401. Returns the requests made. */
 function fakeApi(answers: Record<string, { status?: number; body: unknown }>) {

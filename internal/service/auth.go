@@ -249,6 +249,8 @@ type ProfileInput struct {
 	DisplayName *string
 	Language    *string
 	Theme       *string
+	// RecentCategories is how many categories "Used lately" shows, 0 to 10.
+	RecentCategories *int64
 }
 
 // UpdateProfile changes the user's own name and preferences.
@@ -256,6 +258,7 @@ func (a *Auth) UpdateProfile(ctx context.Context, user db.User, in ProfileInput)
 	p := db.UpdateUserProfileParams{
 		ID: user.ID, HouseholdID: user.HouseholdID,
 		DisplayName: user.DisplayName, Language: user.Language, Theme: user.Theme,
+		RecentCategories: user.RecentCategories,
 	}
 	if in.DisplayName != nil {
 		name, err := cleanName(*in.DisplayName)
@@ -275,6 +278,12 @@ func (a *Auth) UpdateProfile(ctx context.Context, user db.User, in ProfileInput)
 			return db.User{}, ErrInvalidInput
 		}
 		p.Theme = *in.Theme
+	}
+	if in.RecentCategories != nil {
+		if *in.RecentCategories < 0 || *in.RecentCategories > 10 {
+			return db.User{}, ErrInvalidInput
+		}
+		p.RecentCategories = *in.RecentCategories
 	}
 	updated, err := a.store.UpdateUserProfile(ctx, p)
 	if err != nil {

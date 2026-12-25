@@ -7,7 +7,8 @@ when a decision is in question, not at the start of a session.
 ## Current focus
 
 **Release 0.1.1** ([releases/v0.1.1.md](releases/v0.1.1.md)): the bug of the long first reading of a bank (9 of the plan) and the rule
-for repairs that also found deposits (1) are fixed, a whole year of transactions (6) and language and theme in the profile (8) are built; the other five improvements are not built yet. It is the first update of a published version. 0.1.0 is published (2026-12-24); what is left of it is step 6 of
+for repairs that also found deposits (1) are fixed, a whole year of transactions (6), the number of categories "Used
+lately" shows (7) and language and theme in the profile (8) are built; the other four improvements are not built yet. It is the first update of a published version. 0.1.0 is published (2026-12-24); what is left of it is step 6 of
 [releases/v0.1.0.md](releases/v0.1.0.md).
 
 **M0 Foundation**: everything is built, and `task smoke` installs 0.0.1, updates it to 0.0.2 from

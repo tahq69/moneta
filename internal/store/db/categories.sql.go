@@ -229,12 +229,17 @@ SELECT category_id FROM transactions
 WHERE household_id = ? AND source = 'manual' AND category_id IS NOT NULL
 GROUP BY category_id
 ORDER BY max(classified_at) DESC, category_id
-LIMIT 4
+LIMIT ?2
 `
 
+type RecentCategoriesParams struct {
+	HouseholdID int64
+	Most        int64
+}
+
 // The categories chosen by hand last, the newest first.
-func (q *Queries) RecentCategories(ctx context.Context, householdID int64) ([]sql.NullInt64, error) {
-	rows, err := q.db.QueryContext(ctx, recentCategories, householdID)
+func (q *Queries) RecentCategories(ctx context.Context, arg RecentCategoriesParams) ([]sql.NullInt64, error) {
+	rows, err := q.db.QueryContext(ctx, recentCategories, arg.HouseholdID, arg.Most)
 	if err != nil {
 		return nil, err
 	}

@@ -22,3 +22,12 @@ export const NotSaved = meta.story({
     await screen.findByText('Your choice was not saved. Please try again.')
   },
 })
+
+/** "Do not show" takes the group "Used lately" out of every list of categories. */
+export const NoRecentCategories = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('combobox', { name: /Categories used lately/ }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Do not show' }))
+    await canvas.findByText('Do not show')
+  },
+})

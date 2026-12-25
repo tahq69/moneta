@@ -331,15 +331,16 @@ type Undo struct {
 }
 
 type User struct {
-	ID              int64
-	HouseholdID     int64
-	Username        sql.NullString
-	DisplayName     string
-	PasswordHash    sql.NullString
-	Language        string
-	Theme           string
-	Active          bool
-	SessionVersion  int64
-	LastSeenVersion string
-	CreatedAt       string
+	ID               int64
+	HouseholdID      int64
+	Username         sql.NullString
+	DisplayName      string
+	PasswordHash     sql.NullString
+	Language         string
+	Theme            string
+	Active           bool
+	SessionVersion   int64
+	LastSeenVersion  string
+	CreatedAt        string
+	RecentCategories int64
 }

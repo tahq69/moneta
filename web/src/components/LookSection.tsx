@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { PanelSection } from '@/components/PanelSection'
+import { RecentCategoriesField } from '@/components/RecentCategoriesField'
 import { SelectField } from '@/components/SelectField'
 import { FieldGroup } from '@/components/ui/field'
 import { LANGUAGE_NAMES, LANGUAGES } from '@/lib/i18n'
@@ -26,6 +27,7 @@ export function LookSection() {
           value={theme}
           onValueChange={chooseTheme}
         />
+        <RecentCategoriesField />
       </FieldGroup>
     </PanelSection>
   )
