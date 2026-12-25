@@ -186,7 +186,8 @@ needs them; don't make empty ones.
 - Look ("Aura", spec §9.2): `src/index.css` has the jobs of the colours, the light behind the page and the `glass`
   utility. Glass is for the menu and one `Panel` per page, never inside another; divide a panel with
   `PanelSection`, not with cards. A page about one category sets `--tint` to its colour. Sizes of the
-  generated shadcn parts are changed there too, by `data-slot`. `src/theme.test.ts` checks that text is
+  generated shadcn parts are changed there too, by `data-slot`. The hand cursor of everything that can be pressed
+  is one rule there: no `cursor-pointer` is needed on a button. `src/theme.test.ts` checks that text is
   readable on the light in every tint: run it after changing a colour.
 - Router: TanStack Router, routes in code in `src/router.tsx`; `staticData.title` is the i18n key
   of the header title. `App.tsx` shows the first run or the login instead of the router.

@@ -190,6 +190,27 @@ body::before {
   height: 2.5rem;
   border-radius: 999px;
 }
+
+/* A hand over everything that can be pressed, also the labels that press what they name. It is here and not on
+   each part, so that new ones have it too. Not layered: it wins over cursor-default of the generated menus.
+   A handle for dragging keeps its own cursor. */
+:is(
+  button,
+  summary,
+  [role='button'],
+  [role^='menuitem'],
+  [role='option'],
+  [role='tab'],
+  [role='checkbox'],
+  [role='switch'],
+  [role='radio'],
+  [data-slot='checkbox'] + label,
+  [data-slot='field']:has(> [data-slot='switch']:not(:disabled)) [data-slot='field-label'],
+  [data-slot='field-label']:has(~ button:not(:disabled))
+):not(:disabled, [aria-disabled='true'], [data-disabled], .cursor-grab) {
+  cursor: pointer;
+}
+
 [data-slot='input'],
 [data-slot='input-group']:not(:has(textarea)) {
   height: 2.75rem;
