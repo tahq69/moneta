@@ -7,7 +7,7 @@ import { CategoryField } from '@/components/CategoryField'
 import { FormSheet, SheetForm } from '@/components/FormSheet'
 import { MoneyField } from '@/components/MoneyField'
 import { SearchField } from '@/components/SearchField'
-import { SelectField } from '@/components/SelectField'
+import { SelectField, SelectManyField } from '@/components/SelectField'
 import { TagChip } from '@/components/TagChip'
 import { Button } from '@/components/ui/button'
 import { type Account, accountName, type Person } from '@/lib/accounts'
@@ -110,7 +110,9 @@ function Chosen({ filters, accounts, people, categories, tags = [] }: ListsProps
   const views = useCategories(categories)
   const money = (cents: number) => formatMoney(cents, i18n.language)
   const { kind, category, amountFrom, amountTo } = filters
-  const account = accounts.find((a) => a.id === filters.account)
+  const chosen = accounts.filter((a) => filters.account?.includes(a.id))
+  const account =
+    chosen.length > 1 ? t('transactions.accountCount', { count: chosen.length }) : chosen[0] && accountName(chosen[0], people, t)
   const tag = tags.find((x) => x.id === filters.tag)
   const amount =
     amountFrom && amountTo
@@ -120,7 +122,7 @@ function Chosen({ filters, accounts, people, categories, tags = [] }: ListsProps
         : amountTo && t('transactions.upToAmount', { amount: money(amountTo) })
   const texts = [
     kind && t(`transactions.kinds.${kind}`),
-    account && accountName(account, people, t),
+    account,
     category === 'none' ? t('transactions.noCategory') : category && views.get(category)?.path,
     amount,
   ].filter(Boolean)
@@ -150,15 +152,14 @@ function Choices({ filters, onChange, accounts, people, categories, recent, tags
         value={filters.kind ?? 'all'}
         onValueChange={(value) => onChange({ kind: value === 'all' ? undefined : value })}
       />
-      <SelectField
+      <SelectManyField
         compact={compact}
         label={t('transactions.account')}
-        options={[
-          { value: 0, label: t('transactions.allAccounts') },
-          ...accounts.map((account) => ({ value: account.id, label: accountName(account, people, t) })),
-        ]}
-        value={filters.account ?? 0}
-        onValueChange={(value) => onChange({ account: value || undefined })}
+        placeholder={t('transactions.allAccounts')}
+        several={(count) => t('transactions.accountCount', { count })}
+        options={accounts.map((account) => ({ value: account.id, label: accountName(account, people, t) }))}
+        value={filters.account ?? []}
+        onValueChange={(account) => onChange({ account: account.length ? account : undefined })}
       />
       <CategoryField
         compact={compact}

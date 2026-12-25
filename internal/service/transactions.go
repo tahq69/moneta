@@ -47,14 +47,14 @@ var TransactionKinds = []string{"out", "in", "transfer", "debt"}
 
 // Filters say which payments the list shows.
 type Filters struct {
-	Month    string // "2026-03", a year "2026", "all", or empty: the newest month that has payments
-	Account  int64
-	Category int64 // with the ones inside it
-	None     bool  // only payments without a category
-	Rule     int64 // only payments this rule sorted
-	Debt     int64 // only payments of this debt
-	Series   int64 // only payments of this recurring payment
-	Tag      int64 // only payments with this tag
+	Month    string  // "2026-03", a year "2026", "all", or empty: the newest month that has payments
+	Accounts []int64 // none: all of them
+	Category int64   // with the ones inside it
+	None     bool    // only payments without a category
+	Rule     int64   // only payments this rule sorted
+	Debt     int64   // only payments of this debt
+	Series   int64   // only payments of this recurring payment
+	Tag      int64   // only payments with this tag
 	Kind     string
 	Search   string
 	// The smallest and the largest size in cents, whether money came in or went out. 0: no end.
@@ -149,7 +149,7 @@ func (s *Transactions) List(ctx context.Context, user db.User, f Filters) (Page,
 		page.Count = int64(len(fits))
 		for _, r := range fits {
 			page.Sum += r.Amount - r.Fee
-			if f.Account == 0 && isLeg(r) {
+			if f.joins(r) {
 				page.Sum -= r.Amount // between own accounts only the fee is gone
 			}
 		}
@@ -319,8 +319,20 @@ func rowOf(ctx context.Context, q *db.Queries, householdID, id int64) (db.ListTr
 	return db.ListTransactionsBetweenRow{}, ErrNotFound
 }
 
-// filter keeps the payments that fit. Without an account a transfer with both sides is one
-// line, the side the money left, and a side that Moneta added shows only in its account.
+// shows says whether the list has the payments of an account.
+func (f Filters) shows(account int64) bool {
+	return len(f.Accounts) == 0 || slices.Contains(f.Accounts, account)
+}
+
+// joins says whether a payment is a transfer of which the list has both accounts: in a list of
+// all accounts every one is, also to an account that is not in Moneta. With one account the list
+// shows what happened there.
+func (f Filters) joins(r db.ListTransactionsBetweenRow) bool {
+	return len(f.Accounts) != 1 && r.TransferID.Valid && f.shows(targetOf(r))
+}
+
+// filter keeps the payments that fit. A transfer that the list joins is one line, the side the
+// money left, and a side that Moneta added is not repeated.
 func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Filters, book tagBook) []db.ListTransactionsBetweenRow {
 	parentOf := map[int64]int64{}
 	for _, c := range categories {
@@ -329,10 +341,9 @@ func filter(rows []db.ListTransactionsBetweenRow, categories []db.Category, f Fi
 	words := fold(strings.TrimSpace(f.Search))
 	return slices.DeleteFunc(slices.Clone(rows), func(r db.ListTransactionsBetweenRow) bool {
 		category := r.CategoryID.Int64
-		leg := isLeg(r)
 		switch {
-		case f.Account != 0 && r.AccountID != f.Account,
-			f.Account == 0 && (r.Mirror || (leg && r.Amount > 0 && r.OtherID != 0)),
+		case !f.shows(r.AccountID),
+			f.joins(r) && (r.Mirror || (r.Amount > 0 && r.OtherID != 0)),
 			f.None && (r.CategoryID.Valid || r.TransferID.Valid || r.DebtID.Valid),
 			f.Rule != 0 && r.ClassifiedByRuleID.Int64 != f.Rule,
 			f.Debt != 0 && r.DebtID.Int64 != f.Debt,

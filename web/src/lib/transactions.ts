@@ -79,7 +79,8 @@ export const KINDS = [...DIRECTIONS, 'transfer', 'debt'] as const
 export type Filters = {
   /** "2026-03", or a whole year "2026". Without it the newest month that has payments. */
   month?: string
-  account?: number
+  /** Only payments of these accounts. Never empty. */
+  account?: number[]
   category?: number | 'none'
   kind?: (typeof KINDS)[number]
   /** Only payments that were sorted by this rule. The page of rules links here. */
@@ -133,11 +134,13 @@ export function monthInWords({ income, spent }: MonthSummary, t: TFunction, lang
 /** Reads the search part of an address; what makes no sense is left out. */
 export function readFilters(search: Record<string, unknown>): Filters {
   const id = (value: unknown) => (Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : undefined)
+  // One account is a number in the address, as in the links of Savings and Accounts; several are a list.
+  const accounts = [...new Set([search.account].flat().flatMap((value) => id(value) ?? []))]
   const month = String(search.month ?? '')
   const text = String(search.search ?? '').trim()
   const filters: Filters = {
     month: month === 'all' || /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(month) ? month : undefined,
-    account: id(search.account),
+    account: accounts.length ? accounts : undefined,
     category: search.category === 'none' ? 'none' : id(search.category),
     kind: KINDS.find((kind) => kind === search.kind),
     rule: id(search.rule),
@@ -153,10 +156,13 @@ export function readFilters(search: Record<string, unknown>): Filters {
 
 /**
  * The filters as the router takes them. It puts quotes around a text that reads as a number, so a year goes as a
- * number and the address says `month=2025`.
+ * number and the address says `month=2025`. One account stands alone: `account=3`.
  */
-export const toSearch = (filters: Filters) =>
-  filters.month?.length === 4 ? { ...filters, month: Number(filters.month) } : filters
+export const toSearch = ({ month, account, ...filters }: Filters) => ({
+  ...filters,
+  ...(month && { month: month.length === 4 ? Number(month) : month }),
+  ...(account && { account: account.length === 1 ? account[0] : account }),
+})
 
 /**
  * Two payments that may be one transfer. Several candidates: it is not clear which one it is. Moneta asks

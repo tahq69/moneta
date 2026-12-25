@@ -287,7 +287,7 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots and in ca
 
 **Keep**:
 
-- Filters in the URL: month (`month=2025-11`), a whole year (`month=2025`) or all, account, category (including "uncategorized"), kind
+- Filters in the URL: month (`month=2025-11`), a whole year (`month=2025`) or all, one account or several, category (including "uncategorized"), kind
   (all / spending / income / transfers / savings / debt), free-text search.
 - An amount from and to, each optional. The size counts, not the direction (from 1.00 hides both -0.45 and +0.45), and
   both ends are included.
@@ -303,9 +303,13 @@ Mirror legs (§7.3) are read-only rows the app creates in savings pots and in ca
 - **Row detail** (a side sheet on desktop, a full page on phones): all fields, the raw import row,
   the other leg of a transfer, the debt, the series, and **provenance**: "Category set by rule
   «Rimi → Groceries» · open rule", or "Set by hand · let rules decide again".
-- **A transfer is one line** when the list shows all accounts: its outgoing side, with the other account in the place of
-  the category, and an amount without a sign. With an account in the filters each side is shown as what it did there; a
-  mirror leg (§7.3) shows only in its account. Transfers are not in the month summary and need no category.
+- **A transfer is one line** when the list shows both of its accounts (all accounts, or several ticked ones): its
+  outgoing side, with the other account in the place of the category, and an amount without a sign. With one account in
+  the filters, or only one of its accounts ticked, a side is shown as what it did there; a mirror leg (§7.3) is not
+  repeated beside its other side. Transfers are not in the month summary and need no category. (Several ticked accounts:
+  assumed, confirm later.)
+- The **account filter** is a list with ticks. Nothing ticked: all accounts. The field shows one name, or "3 accounts";
+  with several ticked each row says which account it is in.
 - Pairs that may be a transfer but are not clear (§7.2) are offered at the top of the list: "1 payment may be a
   transfer", with yes or no for each.
 - **Ellipsis menu** on each row (where the list is wide enough; the row detail has the same actions):

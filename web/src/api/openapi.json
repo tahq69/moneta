@@ -11346,12 +11346,20 @@
             }
           },
           {
-            "explode": false,
+            "description": "Only payments of these accounts; missing: all",
+            "explode": true,
             "in": "query",
             "name": "account",
             "schema": {
-              "format": "int64",
-              "type": "integer"
+              "description": "Only payments of these accounts; missing: all",
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
             }
           },
           {

@@ -498,6 +498,8 @@
     "upToAmount": "Up to {{amount}}",
     "amountFrom": "Amount from",
     "amountTo": "Amount to",
+    "accountCount_one": "{{count}} account",
+    "accountCount_other": "{{count}} accounts",
     "amountOrder": "This is less than “Amount from”. Make it larger.",
     "search": "Search payments",
     "filters": "Filters",

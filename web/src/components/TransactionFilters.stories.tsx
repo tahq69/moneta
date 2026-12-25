@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { expect, screen, within } from 'storybook/test'
+import { expect, screen, waitFor, within } from 'storybook/test'
 
 import { accounts, people } from '#.storybook/fakeHousehold'
 import { tags } from '#.storybook/fakeTags'
@@ -34,7 +34,7 @@ const meta = preview.meta({
 })
 
 const onPhone = { viewport: { value: 'phone' } }
-const some: Filters = { search: 'card', kind: 'out', account: accounts[0].id, category: category('Subscriptions') }
+const some: Filters = { search: 'card', kind: 'out', account: [accounts[0].id], category: category('Subscriptions') }
 
 export const Default = meta.story()
 
@@ -77,6 +77,24 @@ export const Choose = meta.story({
     await userEvent.click(canvas.getByLabelText(/^Kind of payment/))
     await userEvent.click(await screen.findByRole('option', { name: 'Between own accounts' }))
     await expect(canvas.getByLabelText(/^Kind of payment/)).toHaveTextContent('Between own accounts')
+  },
+})
+
+/** Several accounts have ticks; the list stays open, and the field says how many are ticked. */
+export const SeveralAccounts = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Filters/ }))
+    await userEvent.click(canvas.getByLabelText(/^Account/))
+    const [first, second] = await screen.findAllByRole('option')
+    await userEvent.click(first)
+    await userEvent.click(second)
+    await expect(first).toHaveAttribute('aria-selected', 'true')
+    await expect(second).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+    await expect(canvas.getByLabelText(/^Account/)).toHaveTextContent('2 accounts')
+    await userEvent.click(canvas.getByRole('button', { name: /^Filters/ }))
+    await expect(canvas.getByRole('button', { name: /^Filters.*2 accounts/ })).toBeVisible()
   },
 })
 

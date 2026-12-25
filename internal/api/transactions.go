@@ -112,16 +112,16 @@ type MonthSummary struct {
 }
 
 type TransactionsInput struct {
-	Month    string `query:"month" pattern:"^(all|[0-9]{4}(-(0[1-9]|1[0-2]))?)$" doc:"A month, a whole year (2025) or all. Missing: the newest month that has payments"`
-	Account  int64  `query:"account"`
-	Category string `query:"category" pattern:"^(none|[1-9][0-9]*)$" doc:"A category with the ones inside it, or none"`
-	Rule     int64  `query:"rule" doc:"Only payments this rule sorted"`
-	Debt     int64  `query:"debt" doc:"Only payments of this debt"`
-	Series   int64  `query:"series" doc:"Only payments of this recurring payment"`
-	Tag      int64  `query:"tag" doc:"Only payments with this tag"`
-	Kind     string `query:"kind" enum:"out,in,transfer,debt"`
-	Search   string `query:"search" maxLength:"100"`
-	Offset   int    `query:"offset" minimum:"0"`
+	Month    string  `query:"month" pattern:"^(all|[0-9]{4}(-(0[1-9]|1[0-2]))?)$" doc:"A month, a whole year (2025) or all. Missing: the newest month that has payments"`
+	Account  []int64 `query:"account,explode" doc:"Only payments of these accounts; missing: all"`
+	Category string  `query:"category" pattern:"^(none|[1-9][0-9]*)$" doc:"A category with the ones inside it, or none"`
+	Rule     int64   `query:"rule" doc:"Only payments this rule sorted"`
+	Debt     int64   `query:"debt" doc:"Only payments of this debt"`
+	Series   int64   `query:"series" doc:"Only payments of this recurring payment"`
+	Tag      int64   `query:"tag" doc:"Only payments with this tag"`
+	Kind     string  `query:"kind" enum:"out,in,transfer,debt"`
+	Search   string  `query:"search" maxLength:"100"`
+	Offset   int     `query:"offset" minimum:"0"`
 
 	AmountFrom int64 `query:"amountFrom" minimum:"0" doc:"Cents: the smallest size, of money in or out"`
 	AmountTo   int64 `query:"amountTo" minimum:"0" doc:"Cents: the largest size, of money in or out"`
@@ -223,7 +223,7 @@ func registerTransactions(a huma.API, d Deps) {
 		Tags:        tags,
 	}, func(ctx context.Context, in *TransactionsInput) (*TransactionsOutput, error) {
 		f := service.Filters{
-			Month: in.Month, Account: in.Account, Rule: in.Rule, Debt: in.Debt, Series: in.Series, Tag: in.Tag, Kind: in.Kind, Search: in.Search, Offset: in.Offset,
+			Month: in.Month, Accounts: in.Account, Rule: in.Rule, Debt: in.Debt, Series: in.Series, Tag: in.Tag, Kind: in.Kind, Search: in.Search, Offset: in.Offset,
 			AmountFrom: in.AmountFrom, AmountTo: in.AmountTo,
 		}
 		if in.Category == "none" {

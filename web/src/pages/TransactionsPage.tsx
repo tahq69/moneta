@@ -75,8 +75,8 @@ type Undoable = Pick<Done, 'undo'>
 
 type Data = {
   /**
-   * The pages that are loaded so far, the newest first. Without an account in the filters a transfer with both
-   * sides is one line, its outgoing one; a line that Moneta added shows only in its account.
+   * The pages that are loaded so far, the newest first. Unless one account is chosen, a transfer between two
+   * accounts that the list shows is one line, its outgoing one, and a line that Moneta added is not repeated.
    */
   transactions: Transaction[]
   /** How many payments fit the filters, also those that are not loaded yet, and their sum without transfers. */
@@ -318,6 +318,10 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
     }
   }
   const all = month === 'all'
+  const oneAccount = filters.account?.length === 1 ? filters.account[0] : undefined
+  // A transfer is one line, neither in nor out, when the list has both of its accounts.
+  const isWhole = ({ transfer }: Transaction) =>
+    !!transfer && !oneAccount && (!filters.account || filters.account.includes(Number(transfer.with)))
   // Only what is on the page: nobody should change a payment without seeing it.
   const possible = transactions.filter((x) => !x.mirror).map((x) => x.id)
   const picked = several?.filter((id) => possible.includes(id)) ?? []
@@ -504,7 +508,7 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
               aria-haspopup="dialog"
               aria-label={phone ? t('cash.one') : undefined}
               className={phone ? 'size-11!' : 'h-11!'}
-              onClick={() => cash.pay(walletsOf(accounts, people).find((a) => a.id === filters.account)?.id)}
+              onClick={() => cash.pay(walletsOf(accounts, people).find((a) => a.id === oneAccount)?.id)}
             >
               <PlusIcon aria-hidden className={phone ? 'size-5' : undefined} />
               {!phone && t('cash.one')}
@@ -603,8 +607,8 @@ function TransactionList({ filters, ...props }: Data & Actions & { filters: Filt
                     category={transaction.category === undefined ? undefined : views.get(transaction.category)}
                     other={other?.name}
                     debt={debtOf(transaction)}
-                    whole={other && !filters.account}
-                    account={filters.account || accounts.length < 2 ? undefined : accountOf(transaction.account)}
+                    whole={isWhole(transaction)}
+                    account={oneAccount || accounts.length < 2 ? undefined : accountOf(transaction.account)}
                     tags={transaction.tags?.flatMap((link) => tagOf(link.id) ?? [])}
                     choosing={choosing}
                     onOpen={open}

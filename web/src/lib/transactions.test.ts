@@ -1,4 +1,4 @@
-import { defaultStringifySearch } from '@tanstack/react-router'
+import { defaultParseSearch, defaultStringifySearch } from '@tanstack/react-router'
 import { changeLanguage, t } from 'i18next'
 
 import '@/lib/i18n'
@@ -27,7 +27,7 @@ describe('readFilters', () => {
   it('reads an address', () => {
     expect(readFilters({ month: '2026-11', account: 3, category: '12', kind: 'transfer', search: ' rent ' })).toEqual({
       month: '2026-11',
-      account: 3,
+      account: [3],
       category: 12,
       kind: 'transfer',
       search: 'rent',
@@ -43,10 +43,17 @@ describe('readFilters', () => {
     })
   })
 
+  it('takes one account or several', () => {
+    expect(readFilters({ account: ['1', 2, 'x', 2] })).toEqual({ account: [1, 2] })
+    expect(readFilters({ account: [] })).toEqual({})
+    const address = defaultStringifySearch(toSearch({ account: [1, 2] }))
+    expect(readFilters(defaultParseSearch(address))).toEqual({ account: [1, 2] })
+  })
+
   it('takes a whole year, which the router writes without quotes', () => {
     // The router reads `month=2025` as a number, and would write the text "2025" with quotes around it.
     expect(readFilters({ month: 2025 })).toEqual({ month: '2025' })
-    expect(defaultStringifySearch(toSearch({ month: '2025', account: 3 }))).toBe('?month=2025&account=3')
+    expect(defaultStringifySearch(toSearch({ month: '2025', account: [3] }))).toBe('?month=2025&account=3')
     expect(toSearch({ month: '2025-11' })).toEqual({ month: '2025-11' })
     expect(readFilters({ month: 20255 })).toEqual({})
   })

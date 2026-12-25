@@ -8596,7 +8596,8 @@ export interface operations {
             query?: {
                 /** @description A month, a whole year (2025) or all. Missing: the newest month that has payments */
                 month?: string;
-                account?: number;
+                /** @description Only payments of these accounts; missing: all */
+                account?: number[] | null;
                 /** @description A category with the ones inside it, or none */
                 category?: string;
                 /** @description Only payments this rule sorted */

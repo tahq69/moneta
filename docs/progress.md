@@ -9,7 +9,7 @@ when a decision is in question, not at the start of a session.
 **Release 0.1.1** ([releases/v0.1.1.md](releases/v0.1.1.md)): the bug of the long first reading of a bank (9 of the plan) and the rule
 for repairs that also found deposits (1) are fixed, a filter by amount (2), a category for several payments at once (4),
 categories in people's own order (5), a whole year of transactions (6), the number of categories "Used lately" shows (7)
-and language and theme in the profile (8) are built; the filter by several accounts (3) is not built yet. It is the first
+and language and theme in the profile (8) are built; the filter by several accounts (3) is built too. It is the first
 update of a published version. 0.1.0 is published (2026-12-24); what is left of it is step 6 of
 [releases/v0.1.0.md](releases/v0.1.0.md).
 

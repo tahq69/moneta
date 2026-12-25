@@ -31,7 +31,7 @@ type Options = {
 const soon = () => new Promise((resolve) => setTimeout(resolve, 200))
 const total = (list: Transaction[]) => list.reduce((sum, x) => sum + x.amount - (x.fee ?? 0), 0)
 /** Of a transfer only the fee is spent. */
-const totalSpent = (list: Transaction[]) => total(list.map((x) => (x.transfer ? { ...x, amount: 0 } : x)))
+const totalSpent = (list: Transaction[], joins: (x: Transaction) => boolean) => total(list.map((x) => (joins(x) ? { ...x, amount: 0 } : x)))
 
 /** Tags that were taken off by hand: no rule adds them again. Only the server needs to know. */
 type Remembered = Transaction & { untagged?: number[] }
@@ -117,13 +117,16 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
         : transfer
           ? !!fee && filters.category === fees
           : own !== undefined && (own === filters.category || parentOf(own) === filters.category)
-    // Without an account a transfer is one line: the side the money left. A line Moneta added shows only there.
+    // Unless one account is chosen, a transfer between shown accounts is one line: the side the money left.
+    const shows = (id: number) => !filters.account || filters.account.includes(id)
+    const joins = ({ transfer }: Transaction) => filters.account?.length !== 1 && !!transfer && shows(Number(transfer.with))
     const isKind = ({ amount, transfer, debt }: Transaction) =>
       filters.kind === 'debt' ? !!debt : filters.kind === (transfer ? 'transfer' : amount > 0 ? 'in' : 'out')
-    const isDouble = ({ amount, mirror, transfer }: Transaction) => mirror || (amount > 0 && transfer?.other)
+    const isDouble = (x: Transaction) => joins(x) && (x.mirror || (x.amount > 0 && x.transfer?.other))
     const fits = inMonth.filter(
       (x) =>
-        (filters.account ? x.account === filters.account : !isDouble(x)) &&
+        shows(x.account) &&
+        !isDouble(x) &&
         (!filters.kind || isKind(x)) &&
         (!filters.debt || x.debt?.id === filters.debt) &&
         (!filters.series || x.series === filters.series) &&
@@ -140,7 +143,7 @@ export function useFakeTransactions({ transactions: some = someTransactions, old
       data: {
         transactions: fits.slice(0, pages * PAGE_SIZE),
         count: fits.length,
-        sum: filters.account ? total(fits) : totalSpent(fits),
+        sum: totalSpent(fits, joins),
         month,
         months,
         summary: summarize(inMonth, plain),

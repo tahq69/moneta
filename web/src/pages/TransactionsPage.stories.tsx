@@ -343,6 +343,21 @@ export const OneAccount = meta.story({
   },
 })
 
+/** Several accounts: a transfer between two of them is one line, and each row says where it is. */
+export const SeveralAccounts = meta.story({
+  args: { path: '/transactions?account=%5B1%2C2%5D' },
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: /^Filters.*2 accounts/ })
+    await expect(canvas.queryByText('+€100.00')).not.toBeInTheDocument()
+  },
+})
+export const SeveralAccountsOnPhone = SeveralAccounts.extend({
+  globals: onPhone,
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Filters: 1 is on' })
+  },
+})
+
 /** A pot without statements: Moneta adds its side of the transfers itself. */
 export const AccountWithoutStatements = meta.story({
   args: { path: '/transactions?account=6' },
